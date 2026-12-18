@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Compass } from "lucide-react";
 
 export function Footer() {
   return (
@@ -8,9 +7,11 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
           <div className="md:col-span-2">
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--primary)] text-white">
-                <Compass className="h-4 w-4" />
-              </span>
+              <img
+                src="/images/logo.png"
+                alt="Braj Saarthi"
+                className="h-9 w-9 rounded-xl object-cover shadow-xs"
+              />
               <span className="text-lg font-semibold tracking-tight text-[var(--foreground)]">
                 Braj Saarthi
               </span>

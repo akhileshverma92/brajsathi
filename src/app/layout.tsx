@@ -6,6 +6,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { MobileBottomNavigation } from "@/components/layout/MobileBottomNavigation";
 import { PwaInstallBanner } from "@/components/shared/PwaInstallBanner";
+import { EarlyAccessGate } from "@/components/shared/EarlyAccessGate";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -36,16 +37,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[var(--background)] text-[var(--foreground)]">
         <AppProviders>
-          <PwaInstallBanner />
           <Suspense fallback={null}>
-            <Navbar />
-          </Suspense>
-          <main className="flex-1">
-            <Suspense fallback={null}>{children}</Suspense>
-          </main>
-          <Footer />
-          <Suspense fallback={null}>
-            <MobileBottomNavigation />
+            <EarlyAccessGate
+              chromeTop={
+                <>
+                  <PwaInstallBanner />
+                  <Navbar />
+                </>
+              }
+              chromeBottom={
+                <>
+                  <Footer />
+                  <MobileBottomNavigation />
+                </>
+              }
+            >
+              {children}
+            </EarlyAccessGate>
           </Suspense>
         </AppProviders>
       </body>

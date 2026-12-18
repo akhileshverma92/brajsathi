@@ -36,6 +36,7 @@ import {
   deleteTemple,
   deleteTravelGuide,
   fetchDestinations,
+  fetchEarlyAccessSignups,
   fetchLocalPlaces,
   fetchTemples,
   fetchTravelGuides,
@@ -54,6 +55,7 @@ import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import {
   Destination,
   DestinationName,
+  EarlyAccessEntry,
   LocalPlace,
   LocalPlaceCategory,
   Temple,
@@ -133,6 +135,7 @@ export default function AdminDashboardPage() {
   const [templesList, setTemplesList] = useState<Temple[]>([]);
   const [localList, setLocalList] = useState<LocalPlace[]>([]);
   const [guidesList, setGuidesList] = useState<TravelGuide[]>([]);
+  const [waitlist, setWaitlist] = useState<EarlyAccessEntry[]>([]);
 
   // Destination Form State
   const [editingDestId, setEditingDestId] = useState<string | null>(null);
@@ -246,18 +249,20 @@ export default function AdminDashboardPage() {
     setBusy(true);
     setError(null);
     try {
-      const [c, d, t, l, g] = await Promise.all([
+      const [c, d, t, l, g, w] = await Promise.all([
         getFirestoreCollectionCounts(),
         fetchDestinations(),
         fetchTemples(),
         fetchLocalPlaces(),
         fetchTravelGuides(),
+        fetchEarlyAccessSignups(),
       ]);
       setCounts(c);
       setDestinationsList(d);
       setTemplesList(t);
       setLocalList(l);
       setGuidesList(g);
+      setWaitlist(w);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load Firestore data.");
     } finally {
@@ -889,11 +894,43 @@ export default function AdminDashboardPage() {
               </div>
             ))}
           </div>
-          {templesList.length > 0 && (
-            <div className="lg:col-span-12">
-              <AdminVideoForm temples={templesList} />
+
+          {/* Early Access Waitlist Signups */}
+          <div className="pt-4 border-t border-[var(--border)] space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-serif text-lg font-bold text-[var(--foreground)]">
+                Early Access Waitlist ({waitlist.length})
+              </h3>
             </div>
-          )}
+            {waitlist.length === 0 ? (
+              <p className="text-xs text-[var(--muted)]">
+                No early access signups yet.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {waitlist.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/60 p-3 text-xs"
+                  >
+                    <p className="font-semibold text-[var(--foreground)]">
+                      {entry.name}
+                    </p>
+                    <p className="text-[var(--muted)] truncate">{entry.email}</p>
+                    {entry.createdAt && (
+                      <p className="mt-1 text-[10px] text-[var(--muted)]">
+                        {new Date(entry.createdAt).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

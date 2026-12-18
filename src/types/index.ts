@@ -29,6 +29,13 @@ export type AttractionCategory =
   | "Historical Places"
   | "Spiritual Attractions";
 
+export interface EarlyAccessEntry {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+}
+
 export interface Destination {
   id: string;
   slug: string;

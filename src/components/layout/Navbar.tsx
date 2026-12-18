@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Compass, Heart, Globe, Search, X, Menu, User, ShieldCheck } from "lucide-react";
+import { Heart, Globe, Search, X, Menu, User, ShieldCheck } from "lucide-react";
 import { mainNavItems, translations } from "@/data/navigation";
 import { useAppContext } from "@/components/shared/AppProviders";
 import { SearchBar } from "@/components/shared/SearchBar";
@@ -29,9 +29,11 @@ export function Navbar() {
       <div className="mx-auto flex h-14 sm:h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
-          <span className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[var(--primary)] text-white">
-            <Compass className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
-          </span>
+          <img
+            src="/images/logo.png"
+            alt="Braj Saarthi"
+            className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl object-cover shadow-xs"
+          />
           <div className="leading-tight">
             <span className="block text-base sm:text-lg font-semibold tracking-tight text-[var(--foreground)]">
               {t.brand}

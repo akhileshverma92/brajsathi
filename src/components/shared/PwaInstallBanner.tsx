@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Smartphone, X } from "lucide-react";
+import { Download, X } from "lucide-react";
 import { useIsClient } from "@/lib/use-is-client";
 
 const DISMISSED_KEY = "braj_saarthi_pwa_banner_dismissed_v1";
@@ -101,9 +101,11 @@ export function PwaInstallBanner() {
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-white shadow-xs">
-            <Smartphone className="h-4 w-4" />
-          </span>
+          <img
+            src="/images/logo.png"
+            alt="Braj Saarthi"
+            className="h-8 w-8 shrink-0 rounded-xl object-cover shadow-xs"
+          />
           <div className="min-w-0">
             <p className="truncate text-xs sm:text-sm font-semibold text-[var(--foreground)]">
               Install Braj Saarthi App

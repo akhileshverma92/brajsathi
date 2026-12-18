@@ -42,6 +42,14 @@ rules_version = '2';
 //     - createdAt: timestamp | string | null (optional)
 //     - updatedAt: timestamp | string | null (optional)
 //
+// Collection: earlyAccessWaitlist/{docId}
+//   - Publicly creatable (unauthenticated signup); admin-only read, update, delete.
+//   Fields:
+//     - name: string (required, 1..100 chars)
+//     - email: string (required, 5..160 chars, valid email format)
+//     - ipHash: string (optional, 1..128 chars)
+//     - createdAt: string (required, 1..64 chars)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -156,6 +164,16 @@ service cloud.firestore {
         && (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is timestamp || validStringLength(data.updatedAt, 1, 64));
     }
 
+    function isValidEarlyAccessWaitlistEntry(data) {
+      return hasRequiredFields(['name', 'email', 'createdAt'])
+        && hasOnlyAllowedFields(['name', 'email', 'ipHash', 'createdAt'])
+        && validStringLength(data.name, 1, 100)
+        && validStringLength(data.email, 5, 160)
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && (!('ipHash' in data) || validStringLength(data.ipHash, 1, 128))
+        && validStringLength(data.createdAt, 1, 64);
+    }
+
     // Public read access for Braj Saarthi catalog collections; admin-only write
     match /destinations/{docId} {
       allow read: if true;
@@ -195,6 +213,13 @@ service cloud.firestore {
     match /travelGuides/{docId} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // Early access waitlist: public signup create with strict validation; admin-only read/update/delete
+    match /earlyAccessWaitlist/{docId} {
+      allow create: if isValidEarlyAccessWaitlistEntry(request.resource.data);
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin() && isValidEarlyAccessWaitlistEntry(request.resource.data);
     }
 
     // Per-user private saved places & itineraries

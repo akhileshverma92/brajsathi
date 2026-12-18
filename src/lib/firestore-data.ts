@@ -19,6 +19,7 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
 import {
   Destination,
+  EarlyAccessEntry,
   ItineraryPlan,
   LocalPlace,
   SavedItem,
@@ -1093,4 +1094,39 @@ export async function deleteTempleGalleryVideo(
   await deleteDoc(
     doc(db, COLLECTIONS.temples, templeId, "galleryVideos", videoId)
   );
+}
+
+// Early Access Waitlist
+export async function submitEarlyAccessSignup(input: {
+  name: string;
+  email: string;
+}): Promise<void> {
+  const email = input.email.trim().toLowerCase();
+  const docId = email.replace(/[^a-z0-9._-]/g, "_");
+  await setDoc(doc(db, "earlyAccessWaitlist", docId), {
+    name: input.name.trim().slice(0, 100),
+    email: email.slice(0, 160),
+    createdAt: new Date().toISOString(),
+  });
+}
+
+export async function fetchEarlyAccessSignups(): Promise<EarlyAccessEntry[]> {
+  try {
+    const q = query(
+      collection(db, "earlyAccessWaitlist"),
+      orderBy("createdAt", "desc")
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        name: String(data.name || ""),
+        email: String(data.email || ""),
+        createdAt: String(data.createdAt || ""),
+      };
+    });
+  } catch {
+    return [];
+  }
 }
