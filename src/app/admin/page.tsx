@@ -1,0 +1,2243 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
+import {
+  Building2,
+  BookOpen,
+  CheckCircle2,
+  AlertCircle,
+  Database,
+  MapPin,
+  Plus,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  Store,
+  Trash2,
+  Edit3,
+  ImagePlus,
+} from "lucide-react";
+import { SafeImage } from "@/components/shared/SafeImage";
+import { JsonAutofillBox } from "@/components/admin/JsonAutofillBox";
+import {
+  deleteDestination,
+  deleteLocalPlace,
+  deleteTemple,
+  deleteTravelGuide,
+  fetchDestinations,
+  fetchLocalPlaces,
+  fetchTemples,
+  fetchTravelGuides,
+  formatNearbyPlacesList,
+  formatTempleBestTime,
+  formatTempleCrowd,
+  formatTempleDuration,
+  formatTempleFacility,
+  formatTemplePolicy,
+  formatTempleTransportList,
+  formatTempleTransportPlace,
+  getFirestoreCollectionCounts,
+  upsertDestination,
+  upsertLocalPlace,
+  upsertTemple,
+  upsertTravelGuide,
+  uploadCoverImage,
+  type SeedResult,
+} from "@/lib/firestore-data";
+import { useAppContext } from "@/components/shared/AppProviders";
+import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
+import {
+  Destination,
+  DestinationName,
+  LocalPlace,
+  LocalPlaceCategory,
+  Temple,
+  TravelGuide,
+} from "@/types";
+import { cn } from "@/lib/utils";
+
+type AdminTab =
+  | "overview"
+  | "destinations"
+  | "temples"
+  | "local-guide"
+  | "travel-guides";
+
+const DESTINATIONS: DestinationName[] = [
+  "Vrindavan",
+  "Mathura",
+  "Barsana",
+  "Govardhan",
+  "Nandgaon",
+];
+
+const LOCAL_CATEGORIES: LocalPlaceCategory[] = [
+  "Food & Restaurants",
+  "Prasad Shops",
+  "Sweet Shops",
+  "Hotels & Accommodation",
+  "Dharamshalas",
+  "Parking",
+  "Medical Stores",
+  "Public Facilities",
+  "Local Transport",
+];
+
+const TEMPLE_IMAGE_PRESETS = [
+  { label: "Banke Bihari Style", value: "/images/temples/banke-bihari.svg" },
+  { label: "Prem Mandir Marble", value: "/images/temples/prem-mandir.svg" },
+  { label: "ISKCON Style", value: "/images/temples/iskcon.svg" },
+  { label: "Radha Raman Heritage", value: "/images/temples/radha-raman.svg" },
+  { label: "Barsana Hilltop", value: "/images/temples/radha-rani.svg" },
+  { label: "Mathura Ghat Shrine", value: "/images/temples/dwarkadhish.svg" },
+  { label: "Rangji Gopuram", value: "/images/temples/rangji.svg" },
+  { label: "Nidhivan Sacred Grove", value: "/images/temples/nidhivan.svg" },
+];
+
+function safeStr(val: unknown, fallback = ""): string {
+  if (val === null || val === undefined) return fallback;
+  return String(val).trim();
+}
+
+function slugify(text: string): string {
+  const slug = text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+  return slug || `item-${Date.now()}`;
+}
+
+function formatFirestoreError(err: unknown, fallback: string): string {
+  const msg = err instanceof Error ? err.message : fallback;
+  if (msg.includes("permission-denied") || msg.includes("Missing or insufficient permissions")) {
+    return "Permission denied by Firestore Rules. Open Firebase Console → Firestore Database → Rules, paste firestore.rules, and click Publish.";
+  }
+  return msg;
+}
+
+export default function AdminDashboardPage() {
+  const { user, isAdmin, authLoading } = useAppContext();
+
+  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [counts, setCounts] = useState<SeedResult | null>(null);
+  const [destinationsList, setDestinationsList] = useState<Destination[]>([]);
+  const [templesList, setTemplesList] = useState<Temple[]>([]);
+  const [localList, setLocalList] = useState<LocalPlace[]>([]);
+  const [guidesList, setGuidesList] = useState<TravelGuide[]>([]);
+
+  // Destination Form State
+  const [editingDestId, setEditingDestId] = useState<string | null>(null);
+  const [dName, setDName] = useState<DestinationName>("Vrindavan");
+  const [dTagline, setDTagline] = useState("");
+  const [dDesc, setDDesc] = useState("");
+  const [dHistory, setDHistory] = useState("");
+  const [dImage, setDImage] = useState("/images/destinations/vrindavan.svg");
+  const [dBestTime, setDBestTime] = useState("October to March");
+  const [dRail, setDRail] = useState("Mathura Junction");
+  const [dDist, setDDist] = useState("14 km");
+  const [dHighlights, setDHighlights] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Temple Form State (Full Detailed Info)
+  const [editingTempleId, setEditingTempleId] = useState<string | null>(null);
+  const [tName, setTName] = useState("");
+  const [tDest, setTDest] = useState<DestinationName>("Vrindavan");
+  const [tCat, setTCat] = useState("Krishna Temple");
+  const [tAttractionCat, setTAttractionCat] =
+    useState<Temple["attractionCategory"]>("Temples");
+  const [tVerification, setTVerification] =
+    useState<Temple["verificationStatus"]>("verified");
+  const [tIsPopular, setTIsPopular] = useState(true);
+  const [tImage, setTImage] = useState("/images/temples/banke-bihari.svg");
+  const [tMapQuery, setTMapQuery] = useState("");
+  const [tDesc, setTDesc] = useState("");
+  const [tHistory, setTHistory] = useState("");
+  const [tMorning, setTMorning] = useState("7:30 AM – 12:00 PM");
+  const [tEvening, setTEvening] = useState("4:30 PM – 8:30 PM");
+  const [tWinterMorning, setTWinterMorning] = useState("8:30 AM – 1:00 PM");
+  const [tWinterEvening, setTWinterEvening] = useState("4:00 PM – 8:00 PM");
+  const [tTimingNote, setTTimingNote] = useState(
+    "Timings shift seasonally and on festival days. Confirm locally."
+  );
+  const [tBestTime, setTBestTime] = useState("Weekday mornings or evening aarti");
+  const [tFee, setTFee] = useState("Free");
+  const [tAartiLines, setTAartiLines] = useState(
+    "Mangala Aarti | 5:30 AM | Early morning darshan\nSandhya Aarti | 7:00 PM | Evening lamps and kirtan"
+  );
+  const [tRulesLines, setTRulesLines] = useState(
+    "Dress modestly and respectfully.\nRemove footwear at designated stands outside.\nFollow temple photography and mobile guidelines."
+  );
+  const [tTipsLines, setTTipsLines] = useState(
+    "Arrive 20–30 minutes early on weekends and Ekadashi.\nKeep spectacles and phones secure in crowded lanes."
+  );
+  const [tNearby, setTNearby] = useState("");
+  const [tDistancesLines, setTDistancesLines] = useState(
+    "Mathura Junction | 14 km | 35 min by auto/cab"
+  );
+  // Visit Guide
+  const [tRecommendedDuration, setTRecommendedDuration] = useState("");
+  const [tCrowdInfo, setTCrowdInfo] = useState("");
+  const [tFirstTimeGuideLines, setTFirstTimeGuideLines] = useState("");
+  const [tFamilyTipsLines, setTFamilyTipsLines] = useState("");
+  const [tElderlyTipsLines, setTElderlyTipsLines] = useState("");
+  // How to Reach
+  const [tNearestRail, setTNearestRail] = useState("");
+  const [tNearestBus, setTNearestBus] = useState("");
+  const [tAirport, setTAirport] = useState("");
+  const [tLocalTransportLines, setTLocalTransportLines] = useState("");
+  const [tParkingInfo, setTParkingInfo] = useState("");
+  const [tDirectionsUrl, setTDirectionsUrl] = useState("");
+  // Facilities
+  const [tDrinkingWater, setTDrinkingWater] = useState("");
+  const [tToilets, setTToilets] = useState("");
+  const [tFootwearStorage, setTFootwearStorage] = useState("");
+  const [tWheelchairAccess, setTWheelchairAccess] = useState("");
+  const [tSeating, setTSeating] = useState("");
+  const [tCloakroom, setTCloakroom] = useState("");
+  // Visitor Policies
+  const [tPhotography, setTPhotography] = useState("");
+  const [tMobilePhones, setTMobilePhones] = useState("");
+  const [tDressCode, setTDressCode] = useState("");
+  const [tLuggageRestrictions, setTLuggageRestrictions] = useState("");
+  // Verification Details
+  const [tVerificationDetailStatus, setTVerificationDetailStatus] = useState("needs_review");
+  const [tLastVerifiedAt, setTLastVerifiedAt] = useState("");
+  const [tVerifiedFields, setTVerifiedFields] = useState("");
+
+  // Local Place / Shop Form State
+  const [editingLocalId, setEditingLocalId] = useState<string | null>(null);
+  const [lName, setLName] = useState("");
+  const [lCat, setLCat] = useState<LocalPlaceCategory>("Prasad Shops");
+  const [lDest, setLDest] = useState<DestinationName>("Vrindavan");
+  const [lLocation, setLLocation] = useState("");
+  const [lDesc, setLDesc] = useState("");
+  const [lPrice, setLPrice] = useState("₹100 – ₹400");
+  const [lHours, setLHours] = useState("7:00 AM – 9:30 PM");
+  const [lContact, setLContact] = useState("+91 00000 00000");
+  const [lImage, setLImage] = useState("/images/local-places/prasad.svg");
+
+  // Travel Guide Form State
+  const [gTitle, setGTitle] = useState("");
+  const [gSubtitle, setGSubtitle] = useState("");
+  const [gCat, setGCat] = useState<TravelGuide["category"]>("Planning");
+  const [gSummary, setGSummary] = useState("");
+  const [gBody, setGBody] = useState("");
+
+  const loadAll = useCallback(async () => {
+    if (!isAdmin) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const [c, d, t, l, g] = await Promise.all([
+        getFirestoreCollectionCounts(),
+        fetchDestinations(),
+        fetchTemples(),
+        fetchLocalPlaces(),
+        fetchTravelGuides(),
+      ]);
+      setCounts(c);
+      setDestinationsList(d);
+      setTemplesList(t);
+      setLocalList(l);
+      setGuidesList(g);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load Firestore data.");
+    } finally {
+      setBusy(false);
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (isAdmin) {
+      loadAll();
+    }
+  }, [isAdmin, loadAll]);
+
+  // Strict gate: never expose admin UI to normal or unauthenticated users
+  if (authLoading) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-20 text-center text-sm text-[var(--muted)]">
+        Loading...
+      </div>
+    );
+  }
+
+  if (!user || !isAdmin) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-20 text-center">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--muted)]">
+          <ShieldAlert className="h-7 w-7" />
+        </div>
+        <h1 className="mt-5 font-serif text-2xl font-bold text-[var(--foreground)]">
+          Access Restricted
+        </h1>
+        <p className="mt-2 text-sm text-[var(--muted)]">
+          This page is restricted to authorized administrators.
+        </p>
+        <div className="mt-6 flex justify-center gap-3">
+          <Link
+            href="/"
+            className="rounded-full bg-[var(--primary)] px-6 py-2.5 text-sm font-semibold text-white"
+          >
+            Go Home
+          </Link>
+          {!user && (
+            <Link
+              href="/auth"
+              className="rounded-full border border-[var(--border)] bg-white px-6 py-2.5 text-sm font-semibold text-[var(--foreground)]"
+            >
+              Sign In
+            </Link>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const handleSaveDestination = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const id = editingDestId || dName.toLowerCase();
+      const payload: Destination = {
+        id,
+        slug: dName.toLowerCase(),
+        name: dName,
+        tagline: dTagline.trim() || `Explore ${dName}`,
+        description: dDesc.trim() || `Sacred town of ${dName} in Braj Bhoomi.`,
+        history: dHistory.trim() || dDesc.trim() || `${dName} in Braj.`,
+        image: dImage.trim() || "/images/destinations/vrindavan.svg",
+        attractionCount: templesList.filter((t) => t.destination === dName).length,
+        bestTimeToVisit: dBestTime.trim() || "October to March",
+        nearestRailStation: dRail.trim() || "Mathura Junction",
+        distanceFromMathura: dDist.trim() || "14 km",
+        highlights: dHighlights
+          .split("\n")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        mapQuery: `${dName} Uttar Pradesh`,
+        featuredCategories: ["Temples", "Ghats", "Spiritual Attractions"],
+      };
+      await upsertDestination(payload);
+      setEditingDestId(null);
+      setDTagline("");
+      setDDesc("");
+      setDHistory("");
+      setDHighlights("");
+      await loadAll();
+      setMessage(`Saved destination "${payload.name}" to Firestore.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save destination.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const parseTempleFromJson = (raw: Record<string, any>): Temple => {
+    const isBilingual = typeof raw.name === "object" && raw.name !== null;
+    const name = isBilingual ? raw.name.en || raw.name.hi || "Temple" : String(raw.name || "Temple");
+    const description =
+      typeof raw.shortDescription === "object" && raw.shortDescription !== null
+        ? raw.shortDescription.en || raw.shortDescription.hi || ""
+        : typeof raw.description === "object" && raw.description !== null
+          ? raw.description.en || raw.description.hi || ""
+          : String(raw.description || "");
+    const history =
+      typeof raw.description === "object" && raw.description !== null
+        ? raw.description.en || raw.description.hi || description
+        : String(raw.history || description);
+    const destRaw = String(raw.destination || raw.location?.city || "Vrindavan");
+    const destination: DestinationName = DESTINATIONS.includes(destRaw as DestinationName)
+      ? (destRaw as DestinationName)
+      : "Vrindavan";
+    const sm = raw.darshan?.seasonalSchedules?.summer?.morning;
+    const se = raw.darshan?.seasonalSchedules?.summer?.evening;
+    const wm = raw.darshan?.seasonalSchedules?.winter?.morning;
+    const we = raw.darshan?.seasonalSchedules?.winter?.evening;
+
+    const morningTiming =
+      raw.morningTiming ||
+      (sm?.openingTime && sm?.closingTime ? `${sm.openingTime} – ${sm.closingTime}` : "7:30 AM – 12:00 PM");
+    const eveningTiming =
+      raw.eveningTiming ||
+      (se?.openingTime && se?.closingTime ? `${se.openingTime} – ${se.closingTime}` : "4:30 PM – 8:30 PM");
+
+    const tips: string[] = Array.isArray(raw.visitorTips)
+      ? raw.visitorTips
+      : Array.isArray(raw.visitorTips?.en)
+        ? raw.visitorTips.en
+        : [];
+
+    const aartiInfo = Array.isArray(raw.aartiInfo)
+      ? raw.aartiInfo
+      : Array.isArray(raw.aartiAndRituals)
+        ? raw.aartiAndRituals.map((a: { name?: string; time?: string; description?: string }) => ({
+            name: a.name || "Aarti",
+            timing: a.time || "See schedule",
+            description: a.description || "",
+          }))
+        : [];
+
+    return {
+      id: String(raw.id || slugify(name)),
+      slug: String(raw.slug || slugify(name)),
+      name,
+      destination,
+      description,
+      history,
+      image: raw.image || raw.media?.coverImage || "/images/temples/banke-bihari.svg",
+      morningTiming,
+      eveningTiming,
+      bestVisitingTime:
+        formatTempleBestTime(raw.bestVisitingTime ?? raw.visitGuide?.bestVisitingTime) ||
+        "Morning or Evening Aarti",
+      entryFee: String(
+        formatTempleFacility(raw.entryFee ?? raw.visitorInformation?.entryFee) ||
+          "Free"
+      ),
+      category: String(raw.category || raw.identity?.type?.replace(/_/g, " ") || "Krishna Temple"),
+      attractionCategory: raw.attractionCategory || "Temples",
+      verificationStatus:
+        raw.verificationStatus ||
+        (raw.verification?.status === "verified" ? "verified" : "unverified"),
+      lastUpdated: new Date().toISOString().split("T")[0],
+      timingsBreakdown: Array.isArray(raw.timingsBreakdown)
+        ? raw.timingsBreakdown
+        : [
+            {
+              season: "Summer Schedule",
+              morning: morningTiming,
+              evening: eveningTiming,
+              note: raw.darshan?.scheduleNote || "Confirm locally.",
+            },
+            {
+              season: "Winter Schedule",
+              morning: wm?.openingTime && wm?.closingTime ? `${wm.openingTime} – ${wm.closingTime}` : "8:30 AM – 1:00 PM",
+              evening: we?.openingTime && we?.closingTime ? `${we.openingTime} – ${we.closingTime}` : "4:00 PM – 8:00 PM",
+              note: raw.darshan?.scheduleNote || "Confirm locally.",
+            },
+          ],
+      aartiInfo,
+      templeRules:
+        Array.isArray(raw.templeRules) && raw.templeRules.length > 0
+          ? raw.templeRules
+          : Array.isArray(raw.visitorPolicies?.generalRules)
+            ? raw.visitorPolicies.generalRules
+            : [],
+      visitorTips: tips,
+      nearbyPlaces: formatNearbyPlacesList(raw.nearbyPlaces),
+      distancesFromNearby: Array.isArray(raw.distancesFromNearby) ? raw.distancesFromNearby : [],
+      mapQuery: raw.mapQuery || raw.howToReach?.address || `${name} ${destination}`,
+      isPopular: Boolean(raw.isPopular ?? raw.metadata?.isFeatured ?? false),
+      visitGuide: {
+        recommendedDuration: formatTempleDuration(raw.visitGuide?.recommendedDuration),
+        bestVisitingTime: formatTempleBestTime(raw.visitGuide?.bestVisitingTime),
+        crowdInformation: formatTempleCrowd(raw.visitGuide?.crowdInformation),
+        firstTimeVisitorGuide: Array.isArray(raw.visitGuide?.firstTimeVisitorGuide)
+          ? raw.visitGuide.firstTimeVisitorGuide
+          : [],
+        familyTips: Array.isArray(raw.visitGuide?.familyTips)
+          ? raw.visitGuide.familyTips
+          : [],
+        elderlyVisitorTips: Array.isArray(raw.visitGuide?.elderlyVisitorTips)
+          ? raw.visitGuide.elderlyVisitorTips
+          : [],
+      },
+      howToReach: {
+        nearestRailwayStation: formatTempleTransportPlace(
+          raw.howToReach?.nearestRailwayStation
+        ),
+        nearestBusStand: formatTempleTransportPlace(raw.howToReach?.nearestBusStand),
+        airport: formatTempleTransportPlace(raw.howToReach?.airport),
+        localTransport: formatTempleTransportList(raw.howToReach?.localTransport),
+        parkingInformation: formatTempleFacility(raw.howToReach?.parkingInformation),
+        directionsUrl:
+          typeof raw.howToReach?.directionsUrl === "string"
+            ? raw.howToReach.directionsUrl
+            : null,
+      },
+      facilities: {
+        drinkingWater: formatTempleFacility(raw.facilities?.drinkingWater),
+        toilets: formatTempleFacility(raw.facilities?.toilets),
+        footwearStorage: formatTempleFacility(raw.facilities?.footwearStorage),
+        wheelchairAccess: formatTempleFacility(raw.facilities?.wheelchairAccess),
+        seating: formatTempleFacility(raw.facilities?.seating),
+        cloakroom: formatTempleFacility(raw.facilities?.cloakroom),
+      },
+      visitorPolicies: {
+        photography: formatTemplePolicy(raw.visitorPolicies?.photography),
+        mobilePhones: formatTemplePolicy(raw.visitorPolicies?.mobilePhones),
+        dressCode: formatTemplePolicy(raw.visitorPolicies?.dressCode),
+        luggageRestrictions: formatTemplePolicy(raw.visitorPolicies?.luggageRestrictions),
+      },
+      verification: {
+        status: raw.verification?.status || "needs_review",
+        lastVerifiedAt: raw.verification?.lastVerifiedAt ?? null,
+        verifiedFields: Array.isArray(raw.verification?.verifiedFields)
+          ? raw.verification.verifiedFields
+          : [],
+      },
+    };
+  };
+
+  const loadTempleIntoForm = (t: Temple, idOverride?: string | null) => {
+    setEditingTempleId(idOverride !== undefined ? idOverride : t.id);
+    setTName(t.name);
+    setTDest(t.destination);
+    setTCat(t.category);
+    setTAttractionCat(t.attractionCategory);
+    setTVerification(t.verificationStatus);
+    setTIsPopular(Boolean(t.isPopular));
+    setTImage(t.image);
+    setTMapQuery(t.mapQuery);
+    setTDesc(t.description);
+    setTHistory(t.history);
+    setTMorning(t.morningTiming);
+    setTEvening(t.eveningTiming);
+    setTWinterMorning(t.timingsBreakdown?.[1]?.morning || "");
+    setTWinterEvening(t.timingsBreakdown?.[1]?.evening || "");
+    setTTimingNote(String(t.timingsBreakdown?.[0]?.note || ""));
+    setTBestTime(String(t.bestVisitingTime || "Morning or Evening Aarti"));
+    setTFee(String(t.entryFee ?? "Free"));
+    setTAartiLines(
+      (t.aartiInfo || [])
+        .map((a) => `${a.name} | ${a.timing} | ${a.description}`)
+        .join("\n")
+    );
+    setTRulesLines((t.templeRules || []).join("\n"));
+    setTTipsLines((t.visitorTips || []).join("\n"));
+    setTNearby((t.nearbyPlaces || []).join(", "));
+    setTDistancesLines(
+      (t.distancesFromNearby || [])
+        .map((d) => `${d.place} | ${d.distance} | ${d.estimatedTime}`)
+        .join("\n")
+    );
+    // Visit Guide
+    setTRecommendedDuration(t.visitGuide?.recommendedDuration || "");
+    setTCrowdInfo(t.visitGuide?.crowdInformation || "");
+    setTFirstTimeGuideLines((t.visitGuide?.firstTimeVisitorGuide || []).join("\n"));
+    setTFamilyTipsLines((t.visitGuide?.familyTips || []).join("\n"));
+    setTElderlyTipsLines((t.visitGuide?.elderlyVisitorTips || []).join("\n"));
+    // How to Reach
+    setTNearestRail(t.howToReach?.nearestRailwayStation || "");
+    setTNearestBus(t.howToReach?.nearestBusStand || "");
+    setTAirport(t.howToReach?.airport || "");
+    setTLocalTransportLines((t.howToReach?.localTransport || []).join("\n"));
+    setTParkingInfo(t.howToReach?.parkingInformation || "");
+    setTDirectionsUrl(t.howToReach?.directionsUrl || "");
+    // Facilities
+    setTDrinkingWater(t.facilities?.drinkingWater || "");
+    setTToilets(t.facilities?.toilets || "");
+    setTFootwearStorage(t.facilities?.footwearStorage || "");
+    setTWheelchairAccess(t.facilities?.wheelchairAccess || "");
+    setTSeating(t.facilities?.seating || "");
+    setTCloakroom(t.facilities?.cloakroom || "");
+    // Visitor Policies
+    setTPhotography(t.visitorPolicies?.photography || "");
+    setTMobilePhones(t.visitorPolicies?.mobilePhones || "");
+    setTDressCode(t.visitorPolicies?.dressCode || "");
+    setTLuggageRestrictions(t.visitorPolicies?.luggageRestrictions || "");
+    // Verification
+    setTVerificationDetailStatus(t.verification?.status || "needs_review");
+    setTLastVerifiedAt(t.verification?.lastVerifiedAt || "");
+    setTVerifiedFields((t.verification?.verifiedFields || []).join(", "));
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const autofillTempleForm = (raw: Record<string, any>) => {
+    const t = parseTempleFromJson(raw);
+    loadTempleIntoForm(t, raw.id ? String(raw.id) : null);
+    setMessage(`Autofilled temple form for "${t.name}". Review and click Save Temple.`);
+  };
+
+  const resetTempleForm = () => {
+    setEditingTempleId(null);
+    setTName("");
+    setTDest("Vrindavan");
+    setTCat("Krishna Temple");
+    setTAttractionCat("Temples");
+    setTVerification("verified");
+    setTIsPopular(true);
+    setTImage("/images/temples/banke-bihari.svg");
+    setTMapQuery("");
+    setTDesc("");
+    setTHistory("");
+    setTMorning("7:30 AM – 12:00 PM");
+    setTEvening("4:30 PM – 8:30 PM");
+    setTWinterMorning("8:30 AM – 1:00 PM");
+    setTWinterEvening("4:00 PM – 8:00 PM");
+    setTTimingNote("Timings shift seasonally and on festival days. Confirm locally.");
+    setTBestTime("Weekday mornings or evening aarti");
+    setTFee("Free");
+    setTAartiLines(
+      "Mangala Aarti | 5:30 AM | Early morning darshan\nSandhya Aarti | 7:00 PM | Evening lamps and kirtan"
+    );
+    setTRulesLines(
+      "Dress modestly and respectfully.\nRemove footwear at designated stands outside.\nFollow temple photography and mobile guidelines."
+    );
+    setTTipsLines(
+      "Arrive 20–30 minutes early on weekends and Ekadashi.\nKeep spectacles and phones secure in crowded lanes."
+    );
+    setTNearby("");
+    setTDistancesLines("Mathura Junction | 14 km | 35 min by auto/cab");
+    setTRecommendedDuration("");
+    setTCrowdInfo("");
+    setTFirstTimeGuideLines("");
+    setTFamilyTipsLines("");
+    setTElderlyTipsLines("");
+    setTNearestRail("");
+    setTNearestBus("");
+    setTAirport("");
+    setTLocalTransportLines("");
+    setTParkingInfo("");
+    setTDirectionsUrl("");
+    setTDrinkingWater("");
+    setTToilets("");
+    setTFootwearStorage("");
+    setTWheelchairAccess("");
+    setTSeating("");
+    setTCloakroom("");
+    setTPhotography("");
+    setTMobilePhones("");
+    setTDressCode("");
+    setTLuggageRestrictions("");
+    setTVerificationDetailStatus("needs_review");
+    setTLastVerifiedAt("");
+    setTVerifiedFields("");
+  };
+
+  const handleSaveTemple = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tName.trim()) return;
+    setBusy(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const id = editingTempleId || slugify(tName);
+
+      const parsedAarti = tAartiLines
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const [name, timing, description] = line.split("|").map((s) => s.trim());
+          return {
+            name: name || "Aarti",
+            timing: timing || "See notice board",
+            description: description || "Traditional temple worship.",
+          };
+        });
+
+      const parsedRules = tRulesLines
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      const parsedTips = tTipsLines
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      const parsedNearby = tNearby
+        .split(",")
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      const parsedDistances = tDistancesLines
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const [place, distance, estimatedTime] = line.split("|").map((s) => s.trim());
+          return {
+            place: place || "Nearby Hub",
+            distance: distance || "—",
+            estimatedTime: estimatedTime || "By local transport",
+          };
+        });
+
+      const payload: Temple = {
+        id,
+        slug: slugify(safeStr(tName, "temple")),
+        name: safeStr(tName, "Temple"),
+        destination: tDest,
+        description: safeStr(tDesc) || `${safeStr(tName)} in ${tDest}.`,
+        history:
+          safeStr(tHistory) ||
+          safeStr(tDesc) ||
+          `${safeStr(tName)} is a sacred shrine in ${tDest}.`,
+        image: safeStr(tImage, "/images/temples/banke-bihari.svg"),
+        morningTiming: safeStr(tMorning, "Confirm locally"),
+        eveningTiming: safeStr(tEvening, "Confirm locally"),
+        bestVisitingTime: safeStr(tBestTime, "Morning or Evening Aarti"),
+        entryFee: safeStr(tFee, "Free"),
+        category: safeStr(tCat, "Krishna Temple"),
+        attractionCategory: tAttractionCat,
+        verificationStatus: tVerification,
+        lastUpdated: new Date().toISOString().split("T")[0],
+        timingsBreakdown: [
+          {
+            season: "Summer Schedule",
+            morning: safeStr(tMorning, "Confirm locally"),
+            evening: safeStr(tEvening, "Confirm locally"),
+            note: safeStr(tTimingNote, "Confirm locally."),
+          },
+          ...(safeStr(tWinterMorning) || safeStr(tWinterEvening)
+            ? [
+                {
+                  season: "Winter Schedule",
+                  morning: safeStr(tWinterMorning, "Confirm locally"),
+                  evening: safeStr(tWinterEvening, "Confirm locally"),
+                  note: safeStr(tTimingNote, "Confirm locally."),
+                },
+              ]
+            : []),
+        ],
+        aartiInfo: parsedAarti,
+        templeRules: parsedRules,
+        visitorTips: parsedTips,
+        nearbyPlaces: parsedNearby,
+        distancesFromNearby: parsedDistances,
+        mapQuery: safeStr(tMapQuery) || `${safeStr(tName)} ${tDest}`,
+        isPopular: tIsPopular,
+        visitGuide: {
+          recommendedDuration: safeStr(tRecommendedDuration) || null,
+          bestVisitingTime: safeStr(tBestTime) || null,
+          crowdInformation: safeStr(tCrowdInfo) || null,
+          firstTimeVisitorGuide: tFirstTimeGuideLines
+            .split("\n")
+            .map((l) => l.trim())
+            .filter(Boolean),
+          familyTips: tFamilyTipsLines
+            .split("\n")
+            .map((l) => l.trim())
+            .filter(Boolean),
+          elderlyVisitorTips: tElderlyTipsLines
+            .split("\n")
+            .map((l) => l.trim())
+            .filter(Boolean),
+        },
+        howToReach: {
+          nearestRailwayStation: safeStr(tNearestRail) || null,
+          nearestBusStand: safeStr(tNearestBus) || null,
+          airport: safeStr(tAirport) || null,
+          localTransport: tLocalTransportLines
+            .split("\n")
+            .map((l) => l.trim())
+            .filter(Boolean),
+          parkingInformation: safeStr(tParkingInfo) || null,
+          directionsUrl: safeStr(tDirectionsUrl) || null,
+        },
+        facilities: {
+          drinkingWater: safeStr(tDrinkingWater) || null,
+          toilets: safeStr(tToilets) || null,
+          footwearStorage: safeStr(tFootwearStorage) || null,
+          wheelchairAccess: safeStr(tWheelchairAccess) || null,
+          seating: safeStr(tSeating) || null,
+          cloakroom: safeStr(tCloakroom) || null,
+        },
+        visitorPolicies: {
+          photography: safeStr(tPhotography) || null,
+          mobilePhones: safeStr(tMobilePhones) || null,
+          dressCode: safeStr(tDressCode) || null,
+          luggageRestrictions: safeStr(tLuggageRestrictions) || null,
+        },
+        verification: {
+          status: safeStr(tVerificationDetailStatus, "needs_review"),
+          lastVerifiedAt: safeStr(tLastVerifiedAt) || null,
+          verifiedFields: tVerifiedFields
+            .split(",")
+            .map((l) => l.trim())
+            .filter(Boolean),
+        },
+      };
+      await upsertTemple(payload);
+      resetTempleForm();
+      await loadAll();
+      setMessage(`Saved detailed temple "${payload.name}" to Firestore.`);
+    } catch (err) {
+      setError(formatFirestoreError(err, "Failed to save temple."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveLocal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!lName.trim()) return;
+    setBusy(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const id = editingLocalId || `${slugify(lName)}-${Date.now().toString().slice(-4)}`;
+      const payload: LocalPlace = {
+        id,
+        name: lName.trim(),
+        category: lCat,
+        destination: lDest,
+        location: lLocation.trim() || `${lDest}, Uttar Pradesh`,
+        description: lDesc.trim() || `${lCat} in ${lDest}.`,
+        image:
+          lImage.trim() ||
+          (lCat === "Food & Restaurants"
+            ? "/images/local-places/food.svg"
+            : lCat === "Prasad Shops" || lCat === "Sweet Shops"
+              ? "/images/local-places/prasad.svg"
+              : lCat === "Hotels & Accommodation" || lCat === "Dharamshalas"
+                ? "/images/local-places/stay.svg"
+                : "/images/local-places/utility.svg"),
+        priceRange: lPrice,
+        openingHours: lHours,
+        contactPlaceholder: lContact,
+        rating: 4.5,
+        verificationStatus: "verified",
+        highlights: [lCat, lDest],
+        mapQuery: `${lName.trim()} ${lDest}`,
+      };
+      await upsertLocalPlace(payload);
+      setEditingLocalId(null);
+      setLName("");
+      setLLocation("");
+      setLDesc("");
+      await loadAll();
+      setMessage(`Saved "${payload.name}" to Firestore.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save local place.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveGuide = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!gTitle.trim()) return;
+    setBusy(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const id = slugify(gTitle);
+      const payload: TravelGuide = {
+        id,
+        slug: id,
+        title: gTitle.trim(),
+        subtitle: gSubtitle.trim() || "Practical Braj travel guidance",
+        category: gCat,
+        readTime: "4 min read",
+        image: "/images/guides/guide-default.svg",
+        summary: gSummary.trim() || gTitle.trim(),
+        keyTakeaways: [gSummary.trim() || "Plan ahead for comfortable darshan."],
+        sections: [
+          {
+            heading: "Overview",
+            content: [gBody.trim() || gSummary.trim() || gTitle.trim()],
+          },
+        ],
+        relatedDestinations: ["Vrindavan", "Mathura"],
+      };
+      await upsertTravelGuide(payload);
+      setGTitle("");
+      setGSubtitle("");
+      setGSummary("");
+      setGBody("");
+      await loadAll();
+      setMessage(`Published guide "${payload.title}" to Firestore.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save travel guide.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <Breadcrumbs items={[{ label: "Admin Dashboard" }]} />
+
+      {/* Admin Header */}
+      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs sm:flex-row sm:items-center">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
+            <ShieldCheck className="h-6 w-6" />
+          </span>
+          <div>
+            <h1 className="font-serif text-2xl font-bold text-[var(--foreground)]">
+              Braj Saarthi Admin
+            </h1>
+            <p className="text-xs text-[var(--muted)]">
+              Signed in as <strong>{user.email}</strong>
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={busy}
+          onClick={loadAll}
+          className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)] cursor-pointer"
+        >
+          <RefreshCw className={cn("h-3.5 w-3.5", busy && "animate-spin")} />
+          <span>Refresh Firestore</span>
+        </button>
+      </div>
+
+      {/* Feedback Alerts */}
+      {message && (
+        <div className="mt-4 flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-800">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{message}</span>
+        </div>
+      )}
+      {error && (
+        <div className="mt-4 flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {/* Navigation Tabs */}
+      <div className="mt-6 flex flex-nowrap gap-2 overflow-x-auto pb-1 no-scrollbar">
+        {[
+          { id: "overview" as const, label: "Overview", icon: Database },
+          { id: "destinations" as const, label: `Destinations (${destinationsList.length})`, icon: MapPin },
+          { id: "temples" as const, label: `Temples (${templesList.length})`, icon: Building2 },
+          { id: "local-guide" as const, label: `Shops & Local (${localList.length})`, icon: Store },
+          { id: "travel-guides" as const, label: `Guides (${guidesList.length})`, icon: BookOpen },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer",
+                active
+                  ? "border-[var(--primary)] bg-[var(--primary)] text-white"
+                  : "border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface)]"
+              )}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab 1: Overview */}
+      {activeTab === "overview" && (
+        <div className="mt-6 rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs space-y-4">
+          <h2 className="font-serif text-xl font-bold text-[var(--foreground)]">
+            Live Firestore Collections
+          </h2>
+          <p className="text-sm text-[var(--muted)]">
+            The public website loads exclusively from these Firestore collections. Use the tabs above to add or manage Destinations, Temples, Shops, and Travel Guides.
+          </p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { label: "Destinations", value: counts?.destinations ?? "—" },
+              { label: "Temples", value: counts?.temples ?? "—" },
+              { label: "Local Places", value: counts?.localPlaces ?? "—" },
+              { label: "Travel Guides", value: counts?.travelGuides ?? "—" },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-center"
+              >
+                <p className="text-2xl font-bold text-[var(--foreground)]">{stat.value}</p>
+                <p className="mt-1 text-xs text-[var(--muted)]">{stat.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Manage Destinations */}
+      {activeTab === "destinations" && (
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <form
+            onSubmit={handleSaveDestination}
+            className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs space-y-4 h-fit"
+          >
+            <h2 className="font-serif text-xl font-bold text-[var(--foreground)]">
+              {editingDestId ? "Edit Destination" : "Add Destination"}
+            </h2>
+            <JsonAutofillBox
+              label="Paste Destination JSON to Autofill"
+              disabled={busy}
+              onAutofillSingle={(raw) => {
+                const nameRaw = String(raw.name || "Vrindavan");
+                const validName = DESTINATIONS.includes(nameRaw as DestinationName)
+                  ? (nameRaw as DestinationName)
+                  : "Vrindavan";
+                setEditingDestId(raw.id ? String(raw.id) : null);
+                setDName(validName);
+                setDTagline(String(raw.tagline || ""));
+                setDDesc(String(raw.description || ""));
+                setDHistory(String(raw.history || ""));
+                setDImage(String(raw.image || `/images/destinations/${validName.toLowerCase()}.svg`));
+                setDBestTime(String(raw.bestTimeToVisit || "October to March"));
+                setDRail(String(raw.nearestRailStation || "Mathura Junction"));
+                setDDist(String(raw.distanceFromMathura || "14 km"));
+                setDHighlights(Array.isArray(raw.highlights) ? raw.highlights.join("\n") : "");
+                setMessage(`Autofilled destination "${validName}".`);
+              }}
+              onBulkImport={async (items) => {
+                setBusy(true);
+                try {
+                  for (const raw of items) {
+                    const nameRaw = String(raw.name || "Vrindavan");
+                    const validName = DESTINATIONS.includes(nameRaw as DestinationName)
+                      ? (nameRaw as DestinationName)
+                      : "Vrindavan";
+                    await upsertDestination({
+                      id: String(raw.id || validName.toLowerCase()),
+                      slug: String(raw.slug || validName.toLowerCase()),
+                      name: validName,
+                      tagline: String(raw.tagline || `Explore ${validName}`),
+                      description: String(raw.description || ""),
+                      history: String(raw.history || raw.description || ""),
+                      image: String(raw.image || `/images/destinations/${validName.toLowerCase()}.svg`),
+                      attractionCount: Number(raw.attractionCount || 0),
+                      bestTimeToVisit: String(raw.bestTimeToVisit || "October to March"),
+                      nearestRailStation: String(raw.nearestRailStation || "Mathura Junction"),
+                      distanceFromMathura: String(raw.distanceFromMathura || "14 km"),
+                      highlights: Array.isArray(raw.highlights) ? raw.highlights.map(String) : [],
+                      mapQuery: String(raw.mapQuery || `${validName} Uttar Pradesh`),
+                      featuredCategories: Array.isArray(raw.featuredCategories)
+                        ? (raw.featuredCategories as Destination["featuredCategories"])
+                        : ["Temples", "Ghats"],
+                    });
+                  }
+                  await loadAll();
+                  setMessage(`Imported ${items.length} destinations to Firestore.`);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            />
+            <select
+              value={dName}
+              onChange={(e) => setDName(e.target.value as DestinationName)}
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm"
+            >
+              {DESTINATIONS.map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+            <input
+              type="text"
+              required
+              value={dTagline}
+              onChange={(e) => setDTagline(e.target.value)}
+              placeholder="Tagline (e.g. Sacred Groves & Evening Aartis)"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm"
+            />
+            <textarea
+              rows={2}
+              value={dDesc}
+              onChange={(e) => setDDesc(e.target.value)}
+              placeholder="Short description..."
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm"
+            />
+            <textarea
+              rows={3}
+              value={dHistory}
+              onChange={(e) => setDHistory(e.target.value)}
+              placeholder="History & heritage..."
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={dBestTime}
+                onChange={(e) => setDBestTime(e.target.value)}
+                placeholder="Best time to visit"
+                className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+              />
+              <input
+                type="text"
+                value={dDist}
+                onChange={(e) => setDDist(e.target.value)}
+                placeholder="Distance from Mathura"
+                className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+              />
+            </div>
+            <input
+              type="text"
+              value={dRail}
+              onChange={(e) => setDRail(e.target.value)}
+              placeholder="Nearest railway station"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs"
+            />
+            <textarea
+              rows={2}
+              value={dHighlights}
+              onChange={(e) => setDHighlights(e.target.value)}
+              placeholder="Key highlights (1 per line)"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs"
+            />
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={dImage}
+                onChange={(e) => setDImage(e.target.value)}
+                placeholder="Cover image URL"
+                className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+              />
+              <label className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--primary)] cursor-pointer">
+                <ImagePlus className="h-3.5 w-3.5" />
+                <span>Upload</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setBusy(true);
+                    try {
+                      const { url, viaFallback } = await uploadCoverImage(file, "destinations");
+                      setDImage(url);
+                      setMessage(
+                        viaFallback
+                          ? "Image compressed & ready (saved inline—Firebase Storage not required)."
+                          : "Uploaded destination cover image to Firebase Storage."
+                      );
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : "Upload failed.");
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                />
+              </label>
+            </div>
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              <span>{editingDestId ? "Update Destination" : "Save Destination"}</span>
+            </button>
+          </form>
+
+          <div className="lg:col-span-7 space-y-3">
+            {destinationsList.map((d) => (
+              <div
+                key={d.id}
+                className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <p className="font-semibold text-[var(--foreground)]">{d.name}</p>
+                  <p className="text-xs text-[var(--muted)]">{d.tagline}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingDestId(d.id);
+                      setDName(d.name);
+                      setDTagline(d.tagline);
+                      setDDesc(d.description);
+                      setDHistory(d.history);
+                      setDImage(d.image);
+                      setDBestTime(d.bestTimeToVisit);
+                      setDRail(d.nearestRailStation);
+                      setDDist(d.distanceFromMathura);
+                      setDHighlights((d.highlights || []).join("\n"));
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--surface)] cursor-pointer"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setBusy(true);
+                      try {
+                        await deleteDestination(d.id);
+                        await loadAll();
+                        setMessage(`Deleted "${d.name}".`);
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : "Delete failed.");
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tab 2: Manage Temples */}
+      {activeTab === "temples" && (
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <form
+            onSubmit={handleSaveTemple}
+            className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs space-y-4 h-fit"
+          >
+            <h2 className="font-serif text-xl font-bold text-[var(--foreground)]">
+              {editingTempleId ? "Edit Detailed Temple" : "Add Detailed Temple"}
+            </h2>
+
+            <JsonAutofillBox
+              label="Paste Temple JSON (Autofill or Bulk Import)"
+              disabled={busy}
+              onAutofillSingle={autofillTempleForm}
+              onBulkImport={async (items) => {
+                setBusy(true);
+                setError(null);
+                try {
+                  for (const item of items) {
+                    const parsed = parseTempleFromJson(item);
+                    await upsertTemple(parsed);
+                  }
+                  await loadAll();
+                  setMessage(`Imported ${items.length} temples into Firestore.`);
+                } catch (err) {
+                  setError(formatFirestoreError(err, "Bulk temple import failed."));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            />
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[var(--muted)]">Temple Name *</label>
+              <input
+                type="text"
+                required
+                value={tName}
+                onChange={(e) => setTName(e.target.value)}
+                placeholder="e.g., Shri Banke Bihari Temple"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-base sm:text-sm"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[var(--muted)]">Destination</label>
+                <select
+                  value={tDest}
+                  onChange={(e) => setTDest(e.target.value as DestinationName)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm"
+                >
+                  {DESTINATIONS.map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[var(--muted)]">Temple Type</label>
+                <input
+                  type="text"
+                  value={tCat}
+                  onChange={(e) => setTCat(e.target.value)}
+                  placeholder="Krishna Temple"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[var(--muted)]">Explore Category</label>
+                <select
+                  value={tAttractionCat}
+                  onChange={(e) =>
+                    setTAttractionCat(e.target.value as Temple["attractionCategory"])
+                  }
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-xs"
+                >
+                  <option value="Temples">Temples</option>
+                  <option value="Ghats">Ghats</option>
+                  <option value="Gardens">Gardens</option>
+                  <option value="Historical Places">Historical Places</option>
+                  <option value="Spiritual Attractions">Spiritual Attractions</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[var(--muted)]">Verification</label>
+                <select
+                  value={tVerification}
+                  onChange={(e) =>
+                    setTVerification(e.target.value as Temple["verificationStatus"])
+                  }
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-xs"
+                >
+                  <option value="verified">Verified</option>
+                  <option value="sample">Sample listing</option>
+                  <option value="unverified">Details not verified</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[var(--muted)]">Short Description *</label>
+              <textarea
+                rows={2}
+                value={tDesc}
+                onChange={(e) => setTDesc(e.target.value)}
+                placeholder="Brief summary shown on temple cards..."
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-base sm:text-sm"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[var(--muted)]">History &amp; Significance</label>
+              <textarea
+                rows={3}
+                value={tHistory}
+                onChange={(e) => setTHistory(e.target.value)}
+                placeholder="Historical background, tradition, deities, architecture..."
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-base sm:text-sm"
+              />
+            </div>
+
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/60 p-3 space-y-2.5">
+              <p className="text-xs font-semibold text-[var(--foreground)]">Seasonal Darshan Timings</p>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={tMorning}
+                  onChange={(e) => setTMorning(e.target.value)}
+                  placeholder="Summer Morning"
+                  className="rounded-lg border border-[var(--border)] bg-white px-2.5 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  value={tEvening}
+                  onChange={(e) => setTEvening(e.target.value)}
+                  placeholder="Summer Evening"
+                  className="rounded-lg border border-[var(--border)] bg-white px-2.5 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  value={tWinterMorning}
+                  onChange={(e) => setTWinterMorning(e.target.value)}
+                  placeholder="Winter Morning"
+                  className="rounded-lg border border-[var(--border)] bg-white px-2.5 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  value={tWinterEvening}
+                  onChange={(e) => setTWinterEvening(e.target.value)}
+                  placeholder="Winter Evening"
+                  className="rounded-lg border border-[var(--border)] bg-white px-2.5 py-2 text-xs"
+                />
+              </div>
+              <input
+                type="text"
+                value={tTimingNote}
+                onChange={(e) => setTTimingNote(e.target.value)}
+                placeholder="Timing note..."
+                className="w-full rounded-lg border border-[var(--border)] bg-white px-2.5 py-2 text-xs"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[var(--muted)]">Best Visiting Time</label>
+                <input
+                  type="text"
+                  value={tBestTime}
+                  onChange={(e) => setTBestTime(e.target.value)}
+                  placeholder="Weekday mornings"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[var(--muted)]">Entry Fee</label>
+                <input
+                  type="text"
+                  value={tFee}
+                  onChange={(e) => setTFee(e.target.value)}
+                  placeholder="Free"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[var(--muted)]">
+                Aarti Schedule (1 per line: Name | Time | Description)
+              </label>
+              <textarea
+                rows={2}
+                value={tAartiLines}
+                onChange={(e) => setTAartiLines(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-mono"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[var(--muted)]">
+                Temple Rules (1 per line)
+              </label>
+              <textarea
+                rows={2}
+                value={tRulesLines}
+                onChange={(e) => setTRulesLines(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[var(--muted)]">
+                Visitor Tips (1 per line)
+              </label>
+              <textarea
+                rows={2}
+                value={tTipsLines}
+                onChange={(e) => setTTipsLines(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[var(--muted)]">Nearby Places (comma separated)</label>
+                <input
+                  type="text"
+                  value={tNearby}
+                  onChange={(e) => setTNearby(e.target.value)}
+                  placeholder="Nidhivan, Keshi Ghat"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[var(--muted)]">Google Maps Query</label>
+                <input
+                  type="text"
+                  value={tMapQuery}
+                  onChange={(e) => setTMapQuery(e.target.value)}
+                  placeholder="Temple Name Vrindavan"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[var(--muted)]">
+                Distances (1 per line: Place | Distance | Est. Time)
+              </label>
+              <textarea
+                rows={2}
+                value={tDistancesLines}
+                onChange={(e) => setTDistancesLines(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-mono"
+              />
+            </div>
+
+            {/* Visit Guide */}
+            <details className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/50 p-3.5">
+              <summary className="cursor-pointer text-xs font-semibold text-[var(--foreground)]">
+                Visit Guide (Duration, Crowd &amp; Visitor Tips)
+              </summary>
+              <div className="mt-3 space-y-2.5">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    placeholder="Recommended Duration (e.g. 1.5 - 2 hours)"
+                    value={tRecommendedDuration}
+                    onChange={(e) => setTRecommendedDuration(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Crowd Info (e.g. High on weekends/festivals)"
+                    value={tCrowdInfo}
+                    onChange={(e) => setTCrowdInfo(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+                <textarea
+                  rows={2}
+                  placeholder="First-Time Visitor Guide (1 per line)"
+                  value={tFirstTimeGuideLines}
+                  onChange={(e) => setTFirstTimeGuideLines(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+                <textarea
+                  rows={2}
+                  placeholder="Family Tips (1 per line)"
+                  value={tFamilyTipsLines}
+                  onChange={(e) => setTFamilyTipsLines(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+                <textarea
+                  rows={2}
+                  placeholder="Elderly Visitor Tips (1 per line)"
+                  value={tElderlyTipsLines}
+                  onChange={(e) => setTElderlyTipsLines(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+              </div>
+            </details>
+
+            {/* How to Reach */}
+            <details className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/50 p-3.5">
+              <summary className="cursor-pointer text-xs font-semibold text-[var(--foreground)]">
+                How to Reach (Rail, Bus, Airport, Parking)
+              </summary>
+              <div className="mt-3 space-y-2.5">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    placeholder="Nearest Railway Station"
+                    value={tNearestRail}
+                    onChange={(e) => setTNearestRail(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Nearest Bus Stand"
+                    value={tNearestBus}
+                    onChange={(e) => setTNearestBus(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    placeholder="Nearest Airport"
+                    value={tAirport}
+                    onChange={(e) => setTAirport(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Parking Information"
+                    value={tParkingInfo}
+                    onChange={(e) => setTParkingInfo(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+                <textarea
+                  rows={2}
+                  placeholder="Local Transport options (1 per line)"
+                  value={tLocalTransportLines}
+                  onChange={(e) => setTLocalTransportLines(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Directions URL (optional)"
+                  value={tDirectionsUrl}
+                  onChange={(e) => setTDirectionsUrl(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+              </div>
+            </details>
+
+            {/* Facilities */}
+            <details className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/50 p-3.5">
+              <summary className="cursor-pointer text-xs font-semibold text-[var(--foreground)]">
+                Facilities (Water, Toilets, Footwear, Wheelchair, Cloakroom)
+              </summary>
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <input
+                  type="text"
+                  placeholder="Drinking Water"
+                  value={tDrinkingWater}
+                  onChange={(e) => setTDrinkingWater(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Toilets"
+                  value={tToilets}
+                  onChange={(e) => setTToilets(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Footwear Storage"
+                  value={tFootwearStorage}
+                  onChange={(e) => setTFootwearStorage(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Wheelchair Access"
+                  value={tWheelchairAccess}
+                  onChange={(e) => setTWheelchairAccess(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Seating"
+                  value={tSeating}
+                  onChange={(e) => setTSeating(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Cloakroom"
+                  value={tCloakroom}
+                  onChange={(e) => setTCloakroom(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+              </div>
+            </details>
+
+            {/* Visitor Policies */}
+            <details className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/50 p-3.5">
+              <summary className="cursor-pointer text-xs font-semibold text-[var(--foreground)]">
+                Visitor Policies (Photography, Mobile, Dress Code, Luggage)
+              </summary>
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <input
+                  type="text"
+                  placeholder="Photography Policy"
+                  value={tPhotography}
+                  onChange={(e) => setTPhotography(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Mobile Phones Policy"
+                  value={tMobilePhones}
+                  onChange={(e) => setTMobilePhones(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Dress Code"
+                  value={tDressCode}
+                  onChange={(e) => setTDressCode(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Luggage Restrictions"
+                  value={tLuggageRestrictions}
+                  onChange={(e) => setTLuggageRestrictions(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+              </div>
+            </details>
+
+            {/* Verification Details */}
+            <details className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/50 p-3.5">
+              <summary className="cursor-pointer text-xs font-semibold text-[var(--foreground)]">
+                Verification Metadata (Status, Last Verified, Fields)
+              </summary>
+              <div className="mt-3 space-y-2.5">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <select
+                    value={tVerificationDetailStatus}
+                    onChange={(e) => setTVerificationDetailStatus(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                  >
+                    <option value="needs_review">needs_review</option>
+                    <option value="verified">verified</option>
+                    <option value="unverified">unverified</option>
+                    <option value="sample">sample</option>
+                  </select>
+                  <input
+                    type="text"
+                    placeholder="Last Verified At (YYYY-MM-DD)"
+                    value={tLastVerifiedAt}
+                    onChange={(e) => setTLastVerifiedAt(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+                <input
+                  type="text"
+                  placeholder="Verified Fields (comma-separated, e.g. timings, aarti, address)"
+                  value={tVerifiedFields}
+                  onChange={(e) => setTVerifiedFields(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+              </div>
+            </details>
+
+            {/* Mandir Cover Image Upload, Preset & Live Preview */}
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/60 p-3.5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-[var(--foreground)]">
+                  Mandir Cover Image
+                </label>
+                <label className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[var(--border)] px-3 py-1 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)] cursor-pointer">
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  <span>Upload Photo</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setBusy(true);
+                      setError(null);
+                      try {
+                        const { url, viaFallback } = await uploadCoverImage(file, "temples");
+                        setTImage(url);
+                        setMessage(
+                          viaFallback
+                            ? "Image compressed & ready (saved inline—Firebase Storage not required)."
+                            : "Uploaded Mandir cover image to Firebase Storage."
+                        );
+                      } catch (err) {
+                        setError(
+                          err instanceof Error
+                            ? err.message
+                            : "Image upload failed. Check Firebase Storage rules or paste an image URL."
+                        );
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+
+              <div className="relative h-32 w-full overflow-hidden rounded-xl border border-[var(--border)] bg-white">
+                <SafeImage
+                  src={tImage || "/images/temples/banke-bihari.svg"}
+                  alt={tName || "Mandir cover preview"}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <select
+                  value={
+                    TEMPLE_IMAGE_PRESETS.some((p) => p.value === tImage)
+                      ? tImage
+                      : ""
+                  }
+                  onChange={(e) => {
+                    if (e.target.value) setTImage(e.target.value);
+                  }}
+                  className="rounded-xl border border-[var(--border)] bg-white px-2.5 py-2 text-xs"
+                >
+                  <option value="">Custom / Uploaded URL</option>
+                  {TEMPLE_IMAGE_PRESETS.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={tImage}
+                  onChange={(e) => setTImage(e.target.value)}
+                  placeholder="https://... or /images/temples/..."
+                  className="rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-medium text-[var(--foreground)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={tIsPopular}
+                  onChange={(e) => setTIsPopular(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--primary)]"
+                />
+                <span>Mark as Popular Temple</span>
+              </label>
+            </div>
+
+            {error && (
+              <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+            {message && (
+              <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{message}</span>
+              </div>
+            )}
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="submit"
+                disabled={busy}
+                className="flex-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white cursor-pointer disabled:opacity-60"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{busy ? "Saving..." : editingTempleId ? "Update Temple" : "Save Temple"}</span>
+              </button>
+              {editingTempleId && (
+                <button
+                  type="button"
+                  onClick={resetTempleForm}
+                  className="rounded-full border border-[var(--border)] px-4 py-2 text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+          </form>
+
+          <div className="lg:col-span-7 space-y-3">
+            {templesList.map((t) => (
+              <div
+                key={t.id}
+                className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="font-semibold text-[var(--foreground)]">{t.name}</p>
+                    <span className="rounded-full bg-[var(--surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]">
+                      {t.verificationStatus}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--muted)]">
+                    {t.destination} • {t.category} • {t.aartiInfo?.length || 0} aartis •{" "}
+                    {t.templeRules?.length || 0} rules • {t.visitorTips?.length || 0} tips
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => loadTempleIntoForm(t)}
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--surface)] cursor-pointer"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setBusy(true);
+                      try {
+                        await deleteTemple(t.id);
+                        await loadAll();
+                        setMessage(`Deleted "${t.name}".`);
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : "Delete failed.");
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tab 3: Manage Local Guide / Shops */}
+      {activeTab === "local-guide" && (
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <form
+            onSubmit={handleSaveLocal}
+            className="rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs space-y-4 h-fit"
+          >
+            <h2 className="font-serif text-xl font-bold text-[var(--foreground)]">
+              {editingLocalId ? "Edit Shop / Place" : "Add Shop / Local Place"}
+            </h2>
+            <JsonAutofillBox
+              label="Paste Shop / Local Place JSON"
+              disabled={busy}
+              onAutofillSingle={(raw) => {
+                setEditingLocalId(raw.id ? String(raw.id) : null);
+                setLName(String(raw.name || ""));
+                const cat = String(raw.category || "Prasad Shops");
+                setLCat(LOCAL_CATEGORIES.includes(cat as LocalPlaceCategory) ? (cat as LocalPlaceCategory) : "Prasad Shops");
+                const dst = String(raw.destination || "Vrindavan");
+                setLDest(DESTINATIONS.includes(dst as DestinationName) ? (dst as DestinationName) : "Vrindavan");
+                setLLocation(String(raw.location || ""));
+                setLDesc(String(raw.description || ""));
+                setLPrice(String(raw.priceRange || "₹100 – ₹400"));
+                setLHours(String(raw.openingHours || "7:00 AM – 9:30 PM"));
+                setLContact(String(raw.contactPlaceholder || "+91 00000 00000"));
+                setMessage(`Autofilled "${String(raw.name || "Local Place")}".`);
+              }}
+              onBulkImport={async (items) => {
+                setBusy(true);
+                try {
+                  for (const raw of items) {
+                    const name = String(raw.name || "Local Place");
+                    const cat = LOCAL_CATEGORIES.includes(String(raw.category) as LocalPlaceCategory)
+                      ? (String(raw.category) as LocalPlaceCategory)
+                      : "Prasad Shops";
+                    const dst = DESTINATIONS.includes(String(raw.destination) as DestinationName)
+                      ? (String(raw.destination) as DestinationName)
+                      : "Vrindavan";
+                    await upsertLocalPlace({
+                      id: String(raw.id || `${slugify(name)}-${Date.now().toString().slice(-4)}`),
+                      name,
+                      category: cat,
+                      destination: dst,
+                      location: String(raw.location || `${dst}, Uttar Pradesh`),
+                      description: String(raw.description || ""),
+                      image: String(raw.image || "/images/local-places/prasad.svg"),
+                      priceRange: String(raw.priceRange || "₹100 – ₹400"),
+                      openingHours: String(raw.openingHours || "7:00 AM – 9:30 PM"),
+                      contactPlaceholder: String(raw.contactPlaceholder || "+91 00000 00000"),
+                      rating: Number(raw.rating || 4.5),
+                      verificationStatus: (raw.verificationStatus as LocalPlace["verificationStatus"]) || "verified",
+                      highlights: Array.isArray(raw.highlights) ? raw.highlights.map(String) : [cat, dst],
+                      mapQuery: String(raw.mapQuery || `${name} ${dst}`),
+                    });
+                  }
+                  await loadAll();
+                  setMessage(`Imported ${items.length} local places to Firestore.`);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            />
+            <input
+              type="text"
+              required
+              value={lName}
+              onChange={(e) => setLName(e.target.value)}
+              placeholder="Shop, Hotel, or Service Name"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-base sm:text-sm"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={lCat}
+                onChange={(e) => setLCat(e.target.value as LocalPlaceCategory)}
+                className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2.5 text-xs"
+              >
+                {LOCAL_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+              <select
+                value={lDest}
+                onChange={(e) => setLDest(e.target.value as DestinationName)}
+                className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2.5 text-xs"
+              >
+                {DESTINATIONS.map((d) => (
+                  <option key={d} value={d}>{d}</option>
+                ))}
+              </select>
+            </div>
+            <input
+              type="text"
+              value={lLocation}
+              onChange={(e) => setLLocation(e.target.value)}
+              placeholder="Street / Area Address"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm"
+            />
+            <textarea
+              rows={2}
+              value={lDesc}
+              onChange={(e) => setLDesc(e.target.value)}
+              placeholder="Description..."
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={lPrice}
+                onChange={(e) => setLPrice(e.target.value)}
+                placeholder="Price range"
+                className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+              />
+              <input
+                type="text"
+                value={lHours}
+                onChange={(e) => setLHours(e.target.value)}
+                placeholder="Opening hours"
+                className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+              />
+            </div>
+            <input
+              type="text"
+              value={lContact}
+              onChange={(e) => setLContact(e.target.value)}
+              placeholder="Contact phone"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm"
+            />
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/60 p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--foreground)]">Cover Image</span>
+                <label className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-white px-3 py-1 text-xs font-semibold text-[var(--primary)] cursor-pointer">
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  <span>Upload Photo</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setBusy(true);
+                      try {
+                        const { url, viaFallback } = await uploadCoverImage(file, "local-places");
+                        setLImage(url);
+                        setMessage(
+                          viaFallback
+                            ? "Image compressed & ready."
+                            : "Uploaded image to Firebase Storage."
+                        );
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : "Upload failed.");
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+              <div className="relative h-24 w-full overflow-hidden rounded-xl border border-[var(--border)] bg-white">
+                <SafeImage src={lImage} alt={lName || "Shop preview"} />
+              </div>
+              <input
+                type="text"
+                value={lImage}
+                onChange={(e) => setLImage(e.target.value)}
+                placeholder="https://... or /images/local-places/..."
+                className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
+              />
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={busy}
+                className="flex-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{editingLocalId ? "Update Place" : "Add Place"}</span>
+              </button>
+              {editingLocalId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingLocalId(null);
+                    setLName("");
+                    setLLocation("");
+                    setLDesc("");
+                  }}
+                  className="rounded-full border border-[var(--border)] px-4 py-2 text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+          </form>
+
+          <div className="lg:col-span-2 space-y-3">
+            {localList.map((p) => (
+              <div
+                key={p.id}
+                className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <p className="font-semibold text-[var(--foreground)]">{p.name}</p>
+                  <p className="text-xs text-[var(--muted)]">
+                    {p.category} • {p.destination} • {p.priceRange}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingLocalId(p.id);
+                      setLName(p.name);
+                      setLCat(p.category);
+                      setLDest(p.destination);
+                      setLLocation(p.location);
+                      setLDesc(p.description);
+                      setLPrice(p.priceRange);
+                      setLHours(p.openingHours);
+                      setLContact(p.contactPlaceholder);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--surface)] cursor-pointer"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setBusy(true);
+                      try {
+                        await deleteLocalPlace(p.id);
+                        await loadAll();
+                        setMessage(`Deleted "${p.name}".`);
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : "Delete failed.");
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tab 4: Manage Travel Guides */}
+      {activeTab === "travel-guides" && (
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <form
+            onSubmit={handleSaveGuide}
+            className="rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs space-y-4 h-fit"
+          >
+            <h2 className="font-serif text-xl font-bold text-[var(--foreground)]">
+              Add Travel Guide
+            </h2>
+            <JsonAutofillBox
+              label="Paste Travel Guide JSON"
+              disabled={busy}
+              onAutofillSingle={(raw) => {
+                setGTitle(String(raw.title || ""));
+                setGSubtitle(String(raw.subtitle || ""));
+                setGCat((raw.category as TravelGuide["category"]) || "Planning");
+                setGSummary(String(raw.summary || ""));
+                const firstSec = Array.isArray(raw.sections) && raw.sections[0]?.content
+                  ? Array.isArray(raw.sections[0].content)
+                    ? raw.sections[0].content.join("\n\n")
+                    : String(raw.sections[0].content)
+                  : "";
+                setGBody(firstSec);
+                setMessage(`Autofilled guide "${String(raw.title || "Guide")}".`);
+              }}
+              onBulkImport={async (items) => {
+                setBusy(true);
+                try {
+                  for (const raw of items) {
+                    const title = String(raw.title || "Travel Guide");
+                    const id = String(raw.id || slugify(title));
+                    await upsertTravelGuide({
+                      id,
+                      slug: String(raw.slug || id),
+                      title,
+                      subtitle: String(raw.subtitle || ""),
+                      category: (raw.category as TravelGuide["category"]) || "Planning",
+                      readTime: String(raw.readTime || "4 min read"),
+                      image: String(raw.image || "/images/guides/guide-default.svg"),
+                      summary: String(raw.summary || title),
+                      keyTakeaways: Array.isArray(raw.keyTakeaways) ? raw.keyTakeaways.map(String) : [],
+                      sections: Array.isArray(raw.sections)
+                        ? raw.sections
+                        : [{ heading: "Overview", content: [String(raw.summary || title)] }],
+                      relatedDestinations: Array.isArray(raw.relatedDestinations)
+                        ? (raw.relatedDestinations as DestinationName[])
+                        : ["Vrindavan"],
+                    });
+                  }
+                  await loadAll();
+                  setMessage(`Imported ${items.length} travel guides to Firestore.`);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            />
+            <input
+              type="text"
+              required
+              value={gTitle}
+              onChange={(e) => setGTitle(e.target.value)}
+              placeholder="Guide Title"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-base sm:text-sm"
+            />
+            <input
+              type="text"
+              value={gSubtitle}
+              onChange={(e) => setGSubtitle(e.target.value)}
+              placeholder="Subtitle"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm"
+            />
+            <select
+              value={gCat}
+              onChange={(e) => setGCat(e.target.value as TravelGuide["category"])}
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm"
+            >
+              <option value="Getting Around">Getting Around</option>
+              <option value="Temple Etiquette">Temple Etiquette</option>
+              <option value="Planning">Planning</option>
+              <option value="Safety & Care">Safety &amp; Care</option>
+            </select>
+            <textarea
+              rows={2}
+              value={gSummary}
+              onChange={(e) => setGSummary(e.target.value)}
+              placeholder="Short summary..."
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm"
+            />
+            <textarea
+              rows={4}
+              value={gBody}
+              onChange={(e) => setGBody(e.target.value)}
+              placeholder="Article content..."
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm"
+            />
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Publish Guide</span>
+            </button>
+          </form>
+
+          <div className="lg:col-span-2 space-y-3">
+            {guidesList.map((g) => (
+              <div
+                key={g.id}
+                className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <p className="font-semibold text-[var(--foreground)]">{g.title}</p>
+                  <p className="text-xs text-[var(--muted)]">
+                    {g.category} • {g.readTime}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await deleteTravelGuide(g.id);
+                      await loadAll();
+                      setMessage(`Deleted "${g.title}".`);
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : "Delete failed.");
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 self-start sm:self-auto rounded-full border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,228 @@
+export type DestinationName =
+  | "Vrindavan"
+  | "Mathura"
+  | "Barsana"
+  | "Govardhan"
+  | "Nandgaon";
+
+export type VerificationStatus = "sample" | "unverified" | "verified";
+
+export type AttractionCategory =
+  | "Temples"
+  | "Ghats"
+  | "Gardens"
+  | "Historical Places"
+  | "Spiritual Attractions";
+
+export interface Destination {
+  id: string;
+  slug: string;
+  name: DestinationName;
+  tagline: string;
+  description: string;
+  history: string;
+  image: string;
+  attractionCount: number;
+  bestTimeToVisit: string;
+  nearestRailStation: string;
+  distanceFromMathura: string;
+  highlights: string[];
+  mapQuery: string;
+  featuredCategories: AttractionCategory[];
+}
+
+export interface TempleTiming {
+  season: string;
+  morning: string;
+  evening: string;
+  note: string;
+}
+
+export interface AartiSchedule {
+  name: string;
+  timing: string;
+  description: string;
+}
+
+export interface TempleVisitGuide {
+  recommendedDuration: string | null;
+  bestVisitingTime: string | null;
+  crowdInformation: string | null;
+  firstTimeVisitorGuide: string[];
+  familyTips: string[];
+  elderlyVisitorTips: string[];
+}
+
+export interface TempleHowToReach {
+  nearestRailwayStation: string | null;
+  nearestBusStand: string | null;
+  airport: string | null;
+  localTransport: string[];
+  parkingInformation: string | null;
+  directionsUrl: string | null;
+}
+
+export interface TempleFacilities {
+  drinkingWater: string | null;
+  toilets: string | null;
+  footwearStorage: string | null;
+  wheelchairAccess: string | null;
+  seating: string | null;
+  cloakroom: string | null;
+}
+
+export interface TempleVisitorPolicies {
+  photography: string | null;
+  mobilePhones: string | null;
+  dressCode: string | null;
+  luggageRestrictions: string | null;
+}
+
+export interface TempleVerificationInfo {
+  status: string;
+  lastVerifiedAt: string | null;
+  verifiedFields: string[];
+}
+
+export interface TempleReview {
+  id: string;
+  templeId: string;
+  authorId: string;
+  authorName: string;
+  text: string;
+  tag?: string;
+  upvoterIds: string[];
+  downvoterIds: string[];
+  createdAt: string;
+}
+
+export interface Temple {
+  id: string;
+  slug: string;
+  name: string;
+  destination: DestinationName;
+  description: string;
+  history: string;
+  image: string;
+  morningTiming: string;
+  eveningTiming: string;
+  bestVisitingTime: string;
+  entryFee: string;
+  category: string;
+  attractionCategory: AttractionCategory;
+  verificationStatus: VerificationStatus;
+  lastUpdated: string | null;
+  timingsBreakdown: TempleTiming[];
+  aartiInfo: AartiSchedule[];
+  templeRules: string[];
+  visitorTips: string[];
+  nearbyPlaces: string[];
+  distancesFromNearby: { place: string; distance: string; estimatedTime: string }[];
+  mapQuery: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  isPopular?: boolean;
+  visitGuide?: TempleVisitGuide;
+  howToReach?: TempleHowToReach;
+  facilities?: TempleFacilities;
+  visitorPolicies?: TempleVisitorPolicies;
+  verification?: TempleVerificationInfo;
+}
+
+export type LocalPlaceCategory =
+  | "Food & Restaurants"
+  | "Prasad Shops"
+  | "Sweet Shops"
+  | "Hotels & Accommodation"
+  | "Dharamshalas"
+  | "Parking"
+  | "Medical Stores"
+  | "Public Facilities"
+  | "Local Transport";
+
+export interface LocalPlace {
+  id: string;
+  name: string;
+  category: LocalPlaceCategory;
+  destination: DestinationName;
+  location: string;
+  description: string;
+  image: string;
+  priceRange: string;
+  openingHours: string;
+  contactPlaceholder: string;
+  rating: number;
+  verificationStatus: VerificationStatus;
+  highlights: string[];
+  mapQuery: string;
+}
+
+export interface TravelGuide {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string;
+  category: "Getting Around" | "Temple Etiquette" | "Planning" | "Safety & Care";
+  readTime: string;
+  image: string;
+  summary: string;
+  keyTakeaways: string[];
+  sections: {
+    heading: string;
+    content: string[];
+  }[];
+  relatedDestinations: DestinationName[];
+  featured?: boolean;
+}
+
+export type TripDuration = 1 | 2 | 3 | 4 | 5;
+export type TravellerType = "Solo" | "Family" | "Friends" | "Senior Citizens";
+export type BudgetTier = "Budget" | "Comfort" | "Premium";
+export type TransportPreference = "Walking" | "E-rickshaw" | "Auto" | "Private Car";
+
+export interface ItineraryStop {
+  id: string;
+  timeSlot: string;
+  title: string;
+  type: "Temple" | "Rest" | "Food" | "Travel" | "Ghat";
+  destination: DestinationName;
+  duration: string;
+  notes: string;
+  mapQuery?: string;
+}
+
+export interface ItineraryDay {
+  day: number;
+  title: string;
+  focusDestination: DestinationName;
+  estimatedTravelDuration: string;
+  stops: ItineraryStop[];
+  foodSuggestion: string;
+}
+
+export interface ItineraryPlan {
+  id: string;
+  title: string;
+  destinations: DestinationName[];
+  duration: TripDuration;
+  travellerType: TravellerType;
+  budget: BudgetTier;
+  transport: TransportPreference;
+  estimatedBudgetRange: string;
+  days: ItineraryDay[];
+  createdAt?: string;
+}
+
+export type SavedItemType = "temple" | "destination" | "local-place";
+
+export interface SavedItem {
+  id: string;
+  type: SavedItemType;
+  title: string;
+  subtitle: string;
+  image: string;
+  href: string;
+  savedAt: string;
+}
+
+export type Language = "en" | "hi";

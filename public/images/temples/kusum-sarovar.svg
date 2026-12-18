@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F5ECE2"/>
+      <stop offset="100%" stop-color="#E3CCB2"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#g)"/>
+  <circle cx="640" cy="95" r="72" fill="#6E1E2A" opacity="0.14"/>
+  <circle cx="640" cy="95" r="46" fill="#6E1E2A" opacity="0.18"/>
+  
+      <path d="M0 290 L800 290 L800 450 L0 450 Z" fill="#6E1E2A" opacity="0.15"/>
+      <path d="M0 325 Q150 310 300 325 T600 325 T800 325" stroke="#6E1E2A" stroke-width="3" fill="none" opacity="0.35"/>
+      <path d="M0 355 Q150 340 300 355 T600 355 T800 355" stroke="#6E1E2A" stroke-width="2" fill="none" opacity="0.25"/>
+      <rect x="140" y="190" width="90" height="100" rx="8" fill="#6E1E2A" opacity="0.25"/>
+      <path d="M130 190 L185 140 L240 190 Z" fill="#6E1E2A" opacity="0.35"/>
+      <rect x="520" y="170" width="110" height="120" rx="8" fill="#6E1E2A" opacity="0.25"/>
+      <path d="M510 170 L575 115 L640 170 Z" fill="#6E1E2A" opacity="0.35"/>
+    
+  <text x="48" y="395" font-family="Georgia, serif" font-size="30" font-weight="700" fill="#2B1E16" opacity="0.88">Kusum Sarovar</text>
+  <text x="48" y="423" font-family="system-ui, sans-serif" font-size="16" font-weight="500" fill="#5A4638" opacity="0.82">Govardhan • Sandstone Stepwell & Chhatris</text>
+</svg>

@@ -1,0 +1,134 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: destinations/{docId}, temples/{docId}, verifiedTemples/{docId},
+//             localPlaces/{docId}, travelGuides/{docId}
+//   - Publicly readable catalog collections; admin-only write.
+//
+// Collection: users/{userId}/{document=**}
+//   - Private per-user saved places & itineraries; owner-only read/write.
+//
+// Subcollection: temples/{templeId}/reviews/{reviewId}
+//   Fields:
+//     - authorId: string (required, immutable, == request.auth.uid on create, 1..128 chars)
+//     - authorName: string (required, immutable, 1..80 chars)
+//     - text: string (required, immutable, 3..1000 chars)
+//     - upvoterIds: list (required, size == 0 on create, size <= 5000 on update)
+//     - downvoterIds: list (required, size == 0 on create, size <= 5000 on update)
+//     - createdAt: string (required, immutable, 1..64 chars)
+//     - tag: string (optional, immutable, <= 50 chars)
+//     - templeId: string (optional, immutable, == templeId, <= 128 chars)
+//     - id: string (optional, immutable, == reviewId, <= 128 chars)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == "akhileshverma734867@gmail.com";
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(value, minLen, maxLen) {
+      return value is string && value.size() >= minLen && value.size() <= maxLen;
+    }
+
+    function isValidList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidTempleReview(data, templeId, reviewId) {
+      return hasRequiredFields([
+          'authorId',
+          'authorName',
+          'text',
+          'upvoterIds',
+          'downvoterIds',
+          'createdAt'
+        ])
+        && hasOnlyAllowedFields([
+          'id',
+          'templeId',
+          'authorId',
+          'authorName',
+          'text',
+          'tag',
+          'upvoterIds',
+          'downvoterIds',
+          'createdAt'
+        ])
+        && validStringLength(data.authorId, 1, 128)
+        && validStringLength(data.authorName, 1, 80)
+        && validStringLength(data.text, 3, 1000)
+        && validStringLength(data.createdAt, 1, 64)
+        && isValidList(data.upvoterIds, 5000)
+        && isValidList(data.downvoterIds, 5000)
+        && (!('tag' in data) || validStringLength(data.tag, 0, 50))
+        && (!('templeId' in data) || (validStringLength(data.templeId, 1, 128) && data.templeId == templeId))
+        && (!('id' in data) || (validStringLength(data.id, 1, 128) && data.id == reviewId));
+    }
+
+    // Public read access for Braj Saarthi catalog collections; admin-only write
+    match /destinations/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /temples/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /temples/{templeId}/reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isAuthenticated()
+        && isValidTempleReview(request.resource.data, templeId, reviewId)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.upvoterIds.size() == 0
+        && request.resource.data.downvoterIds.size() == 0;
+      allow update: if isAuthenticated()
+        && isValidTempleReview(request.resource.data, templeId, reviewId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvoterIds', 'downvoterIds']);
+      allow delete: if (isAuthenticated() && resource.data.authorId == request.auth.uid)
+        || isAdmin();
+    }
+    match /verifiedTemples/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /localPlaces/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /travelGuides/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Per-user private saved places & itineraries
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

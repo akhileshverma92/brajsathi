@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDECD8"/>
+      <stop offset="100%" stop-color="#F4CFA8"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#g)"/>
+  <circle cx="640" cy="95" r="72" fill="#C85A17" opacity="0.14"/>
+  <circle cx="640" cy="95" r="46" fill="#C85A17" opacity="0.18"/>
+  
+      <path d="M120 340 L120 230 L165 230 L165 180 L210 120 L255 180 L255 230 L300 230 L300 340 Z" fill="#C85A17" opacity="0.22"/>
+      <path d="M260 340 L260 200 L315 200 L315 145 L370 75 L425 145 L425 200 L480 200 L480 340 Z" fill="#C85A17" opacity="0.34"/>
+      <path d="M440 340 L440 230 L485 230 L485 180 L530 120 L575 180 L575 230 L620 230 L620 340 Z" fill="#C85A17" opacity="0.22"/>
+      <rect x="345" y="255" width="50" height="85" rx="25" fill="#FDECD8" opacity="0.55"/>
+      <circle cx="370" cy="65" r="7" fill="#C85A17" opacity="0.65"/>
+      <path d="M0 340 Q200 320 400 340 T800 340 L800 450 L0 450 Z" fill="#C85A17" opacity="0.16"/>
+    
+  <text x="48" y="395" font-family="Georgia, serif" font-size="30" font-weight="700" fill="#2B1E16" opacity="0.88">Vrindavan</text>
+  <text x="48" y="423" font-family="system-ui, sans-serif" font-size="16" font-weight="500" fill="#5A4638" opacity="0.82">Land of Sacred Groves & Evening Aarti</text>
+</svg>

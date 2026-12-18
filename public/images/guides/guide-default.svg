@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FBF0E4"/>
+      <stop offset="100%" stop-color="#EED4B8"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#g)"/>
+  <circle cx="640" cy="95" r="72" fill="#C85A17" opacity="0.14"/>
+  <circle cx="640" cy="95" r="46" fill="#C85A17" opacity="0.18"/>
+  
+      <rect x="180" y="100" width="440" height="260" rx="18" fill="#C85A17" opacity="0.15"/>
+      <path d="M230 175 L570 175 M230 215 L510 215 M230 255 L450 255" stroke="#C85A17" stroke-width="8" stroke-linecap="round" opacity="0.3"/>
+      <circle cx="560" cy="285" r="36" fill="#C85A17" opacity="0.28"/>
+    
+  <text x="48" y="395" font-family="Georgia, serif" font-size="30" font-weight="700" fill="#2B1E16" opacity="0.88">Braj Travel Guide</text>
+  <text x="48" y="423" font-family="system-ui, sans-serif" font-size="16" font-weight="500" fill="#5A4638" opacity="0.82">Practical Advice for First-Time Visitors</text>
+</svg>
