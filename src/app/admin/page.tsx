@@ -19,7 +19,17 @@ import {
   ImagePlus,
 } from "lucide-react";
 import { SafeImage } from "@/components/shared/SafeImage";
+import { MarkdownContent } from "@/components/shared/MarkdownContent";
 import { JsonAutofillBox } from "@/components/admin/JsonAutofillBox";
+import { AdminVideoForm } from "@/components/admin/AdminVideoForm";
+import {
+  compactTranslations,
+  TranslationsEditor,
+} from "@/components/admin/TranslationsEditor";
+import {
+  guideSectionsToMarkdown,
+  parseMarkdownToGuide,
+} from "@/lib/markdown-guide";
 import {
   deleteDestination,
   deleteLocalPlace,
@@ -29,15 +39,9 @@ import {
   fetchLocalPlaces,
   fetchTemples,
   fetchTravelGuides,
-  formatNearbyPlacesList,
-  formatTempleBestTime,
-  formatTempleCrowd,
-  formatTempleDuration,
-  formatTempleFacility,
-  formatTemplePolicy,
-  formatTempleTransportList,
-  formatTempleTransportPlace,
+  formatTempleGallery,
   getFirestoreCollectionCounts,
+  normalizeTempleDoc,
   upsertDestination,
   upsertLocalPlace,
   upsertTemple,
@@ -53,6 +57,7 @@ import {
   LocalPlace,
   LocalPlaceCategory,
   Temple,
+  TranslationsMap,
   TravelGuide,
 } from "@/types";
 import { cn } from "@/lib/utils";
@@ -140,6 +145,7 @@ export default function AdminDashboardPage() {
   const [dRail, setDRail] = useState("Mathura Junction");
   const [dDist, setDDist] = useState("14 km");
   const [dHighlights, setDHighlights] = useState("");
+  const [dTranslations, setDTranslations] = useState<TranslationsMap>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -209,6 +215,8 @@ export default function AdminDashboardPage() {
   const [tVerificationDetailStatus, setTVerificationDetailStatus] = useState("needs_review");
   const [tLastVerifiedAt, setTLastVerifiedAt] = useState("");
   const [tVerifiedFields, setTVerifiedFields] = useState("");
+  const [tGalleryLines, setTGalleryLines] = useState("");
+  const [tTranslations, setTTranslations] = useState<TranslationsMap>({});
 
   // Local Place / Shop Form State
   const [editingLocalId, setEditingLocalId] = useState<string | null>(null);
@@ -221,13 +229,17 @@ export default function AdminDashboardPage() {
   const [lHours, setLHours] = useState("7:00 AM – 9:30 PM");
   const [lContact, setLContact] = useState("+91 00000 00000");
   const [lImage, setLImage] = useState("/images/local-places/prasad.svg");
+  const [lTranslations, setLTranslations] = useState<TranslationsMap>({});
 
   // Travel Guide Form State
+  const [editingGuideId, setEditingGuideId] = useState<string | null>(null);
   const [gTitle, setGTitle] = useState("");
   const [gSubtitle, setGSubtitle] = useState("");
   const [gCat, setGCat] = useState<TravelGuide["category"]>("Planning");
   const [gSummary, setGSummary] = useState("");
   const [gBody, setGBody] = useState("");
+  const [gPreview, setGPreview] = useState(false);
+  const [gTranslations, setGTranslations] = useState<TranslationsMap>({});
 
   const loadAll = useCallback(async () => {
     if (!isAdmin) return;
@@ -325,6 +337,9 @@ export default function AdminDashboardPage() {
           .filter(Boolean),
         mapQuery: `${dName} Uttar Pradesh`,
         featuredCategories: ["Temples", "Ghats", "Spiritual Attractions"],
+        ...(compactTranslations(dTranslations)
+          ? { translations: compactTranslations(dTranslations) }
+          : {}),
       };
       await upsertDestination(payload);
       setEditingDestId(null);
@@ -332,6 +347,7 @@ export default function AdminDashboardPage() {
       setDDesc("");
       setDHistory("");
       setDHighlights("");
+      setDTranslations({});
       await loadAll();
       setMessage(`Saved destination "${payload.name}" to Firestore.`);
     } catch (err) {
@@ -343,149 +359,23 @@ export default function AdminDashboardPage() {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const parseTempleFromJson = (raw: Record<string, any>): Temple => {
-    const isBilingual = typeof raw.name === "object" && raw.name !== null;
-    const name = isBilingual ? raw.name.en || raw.name.hi || "Temple" : String(raw.name || "Temple");
-    const description =
-      typeof raw.shortDescription === "object" && raw.shortDescription !== null
-        ? raw.shortDescription.en || raw.shortDescription.hi || ""
-        : typeof raw.description === "object" && raw.description !== null
-          ? raw.description.en || raw.description.hi || ""
-          : String(raw.description || "");
-    const history =
-      typeof raw.description === "object" && raw.description !== null
-        ? raw.description.en || raw.description.hi || description
-        : String(raw.history || description);
-    const destRaw = String(raw.destination || raw.location?.city || "Vrindavan");
-    const destination: DestinationName = DESTINATIONS.includes(destRaw as DestinationName)
-      ? (destRaw as DestinationName)
+    const rawName =
+      typeof raw.name === "object" && raw.name !== null
+        ? raw.name.en || raw.name.hi || "Temple"
+        : String(raw.name || "Temple");
+    const normalized = normalizeTempleDoc(
+      String(raw.id || slugify(rawName)),
+      raw
+    );
+    const destination: DestinationName = DESTINATIONS.includes(
+      normalized.destination as DestinationName
+    )
+      ? (normalized.destination as DestinationName)
       : "Vrindavan";
-    const sm = raw.darshan?.seasonalSchedules?.summer?.morning;
-    const se = raw.darshan?.seasonalSchedules?.summer?.evening;
-    const wm = raw.darshan?.seasonalSchedules?.winter?.morning;
-    const we = raw.darshan?.seasonalSchedules?.winter?.evening;
-
-    const morningTiming =
-      raw.morningTiming ||
-      (sm?.openingTime && sm?.closingTime ? `${sm.openingTime} – ${sm.closingTime}` : "7:30 AM – 12:00 PM");
-    const eveningTiming =
-      raw.eveningTiming ||
-      (se?.openingTime && se?.closingTime ? `${se.openingTime} – ${se.closingTime}` : "4:30 PM – 8:30 PM");
-
-    const tips: string[] = Array.isArray(raw.visitorTips)
-      ? raw.visitorTips
-      : Array.isArray(raw.visitorTips?.en)
-        ? raw.visitorTips.en
-        : [];
-
-    const aartiInfo = Array.isArray(raw.aartiInfo)
-      ? raw.aartiInfo
-      : Array.isArray(raw.aartiAndRituals)
-        ? raw.aartiAndRituals.map((a: { name?: string; time?: string; description?: string }) => ({
-            name: a.name || "Aarti",
-            timing: a.time || "See schedule",
-            description: a.description || "",
-          }))
-        : [];
-
     return {
-      id: String(raw.id || slugify(name)),
-      slug: String(raw.slug || slugify(name)),
-      name,
+      ...normalized,
       destination,
-      description,
-      history,
-      image: raw.image || raw.media?.coverImage || "/images/temples/banke-bihari.svg",
-      morningTiming,
-      eveningTiming,
-      bestVisitingTime:
-        formatTempleBestTime(raw.bestVisitingTime ?? raw.visitGuide?.bestVisitingTime) ||
-        "Morning or Evening Aarti",
-      entryFee: String(
-        formatTempleFacility(raw.entryFee ?? raw.visitorInformation?.entryFee) ||
-          "Free"
-      ),
-      category: String(raw.category || raw.identity?.type?.replace(/_/g, " ") || "Krishna Temple"),
-      attractionCategory: raw.attractionCategory || "Temples",
-      verificationStatus:
-        raw.verificationStatus ||
-        (raw.verification?.status === "verified" ? "verified" : "unverified"),
       lastUpdated: new Date().toISOString().split("T")[0],
-      timingsBreakdown: Array.isArray(raw.timingsBreakdown)
-        ? raw.timingsBreakdown
-        : [
-            {
-              season: "Summer Schedule",
-              morning: morningTiming,
-              evening: eveningTiming,
-              note: raw.darshan?.scheduleNote || "Confirm locally.",
-            },
-            {
-              season: "Winter Schedule",
-              morning: wm?.openingTime && wm?.closingTime ? `${wm.openingTime} – ${wm.closingTime}` : "8:30 AM – 1:00 PM",
-              evening: we?.openingTime && we?.closingTime ? `${we.openingTime} – ${we.closingTime}` : "4:00 PM – 8:00 PM",
-              note: raw.darshan?.scheduleNote || "Confirm locally.",
-            },
-          ],
-      aartiInfo,
-      templeRules:
-        Array.isArray(raw.templeRules) && raw.templeRules.length > 0
-          ? raw.templeRules
-          : Array.isArray(raw.visitorPolicies?.generalRules)
-            ? raw.visitorPolicies.generalRules
-            : [],
-      visitorTips: tips,
-      nearbyPlaces: formatNearbyPlacesList(raw.nearbyPlaces),
-      distancesFromNearby: Array.isArray(raw.distancesFromNearby) ? raw.distancesFromNearby : [],
-      mapQuery: raw.mapQuery || raw.howToReach?.address || `${name} ${destination}`,
-      isPopular: Boolean(raw.isPopular ?? raw.metadata?.isFeatured ?? false),
-      visitGuide: {
-        recommendedDuration: formatTempleDuration(raw.visitGuide?.recommendedDuration),
-        bestVisitingTime: formatTempleBestTime(raw.visitGuide?.bestVisitingTime),
-        crowdInformation: formatTempleCrowd(raw.visitGuide?.crowdInformation),
-        firstTimeVisitorGuide: Array.isArray(raw.visitGuide?.firstTimeVisitorGuide)
-          ? raw.visitGuide.firstTimeVisitorGuide
-          : [],
-        familyTips: Array.isArray(raw.visitGuide?.familyTips)
-          ? raw.visitGuide.familyTips
-          : [],
-        elderlyVisitorTips: Array.isArray(raw.visitGuide?.elderlyVisitorTips)
-          ? raw.visitGuide.elderlyVisitorTips
-          : [],
-      },
-      howToReach: {
-        nearestRailwayStation: formatTempleTransportPlace(
-          raw.howToReach?.nearestRailwayStation
-        ),
-        nearestBusStand: formatTempleTransportPlace(raw.howToReach?.nearestBusStand),
-        airport: formatTempleTransportPlace(raw.howToReach?.airport),
-        localTransport: formatTempleTransportList(raw.howToReach?.localTransport),
-        parkingInformation: formatTempleFacility(raw.howToReach?.parkingInformation),
-        directionsUrl:
-          typeof raw.howToReach?.directionsUrl === "string"
-            ? raw.howToReach.directionsUrl
-            : null,
-      },
-      facilities: {
-        drinkingWater: formatTempleFacility(raw.facilities?.drinkingWater),
-        toilets: formatTempleFacility(raw.facilities?.toilets),
-        footwearStorage: formatTempleFacility(raw.facilities?.footwearStorage),
-        wheelchairAccess: formatTempleFacility(raw.facilities?.wheelchairAccess),
-        seating: formatTempleFacility(raw.facilities?.seating),
-        cloakroom: formatTempleFacility(raw.facilities?.cloakroom),
-      },
-      visitorPolicies: {
-        photography: formatTemplePolicy(raw.visitorPolicies?.photography),
-        mobilePhones: formatTemplePolicy(raw.visitorPolicies?.mobilePhones),
-        dressCode: formatTemplePolicy(raw.visitorPolicies?.dressCode),
-        luggageRestrictions: formatTemplePolicy(raw.visitorPolicies?.luggageRestrictions),
-      },
-      verification: {
-        status: raw.verification?.status || "needs_review",
-        lastVerifiedAt: raw.verification?.lastVerifiedAt ?? null,
-        verifiedFields: Array.isArray(raw.verification?.verifiedFields)
-          ? raw.verification.verifiedFields
-          : [],
-      },
     };
   };
 
@@ -550,6 +440,12 @@ export default function AdminDashboardPage() {
     setTVerificationDetailStatus(t.verification?.status || "needs_review");
     setTLastVerifiedAt(t.verification?.lastVerifiedAt || "");
     setTVerifiedFields((t.verification?.verifiedFields || []).join(", "));
+    setTGalleryLines(
+      (t.gallery || [])
+        .map((g) => [g.url, g.type, g.caption].filter(Boolean).join(" | "))
+        .join("\n")
+    );
+    setTTranslations(t.translations || {});
   };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -613,6 +509,8 @@ export default function AdminDashboardPage() {
     setTVerificationDetailStatus("needs_review");
     setTLastVerifiedAt("");
     setTVerifiedFields("");
+    setTGalleryLines("");
+    setTTranslations({});
   };
 
   const handleSaveTemple = async (e: React.FormEvent) => {
@@ -665,6 +563,19 @@ export default function AdminDashboardPage() {
           };
         });
 
+      const parsedGallery = formatTempleGallery(
+        tGalleryLines
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((line) => {
+            const [url, typeRaw, caption] = line.split("|").map((s) => s.trim());
+            const type =
+              typeRaw === "video" || typeRaw === "image" ? typeRaw : undefined;
+            return { url, ...(type ? { type } : {}), ...(caption ? { caption } : {}) };
+          })
+      );
+
       const payload: Temple = {
         id,
         slug: slugify(safeStr(tName, "temple")),
@@ -676,6 +587,7 @@ export default function AdminDashboardPage() {
           safeStr(tDesc) ||
           `${safeStr(tName)} is a sacred shrine in ${tDest}.`,
         image: safeStr(tImage, "/images/temples/banke-bihari.svg"),
+        gallery: parsedGallery,
         morningTiming: safeStr(tMorning, "Confirm locally"),
         eveningTiming: safeStr(tEvening, "Confirm locally"),
         bestVisitingTime: safeStr(tBestTime, "Morning or Evening Aarti"),
@@ -759,6 +671,9 @@ export default function AdminDashboardPage() {
             .map((l) => l.trim())
             .filter(Boolean),
         },
+        ...(compactTranslations(tTranslations)
+          ? { translations: compactTranslations(tTranslations) }
+          : {}),
       };
       await upsertTemple(payload);
       resetTempleForm();
@@ -802,12 +717,16 @@ export default function AdminDashboardPage() {
         verificationStatus: "verified",
         highlights: [lCat, lDest],
         mapQuery: `${lName.trim()} ${lDest}`,
+        ...(compactTranslations(lTranslations)
+          ? { translations: compactTranslations(lTranslations) }
+          : {}),
       };
       await upsertLocalPlace(payload);
       setEditingLocalId(null);
       setLName("");
       setLLocation("");
       setLDesc("");
+      setLTranslations({});
       await loadAll();
       setMessage(`Saved "${payload.name}" to Firestore.`);
     } catch (err) {
@@ -819,35 +738,48 @@ export default function AdminDashboardPage() {
 
   const handleSaveGuide = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!gTitle.trim()) return;
+    const parsedMd = parseMarkdownToGuide(gBody);
+    const resolvedTitle = gTitle.trim() || parsedMd.title || "";
+    if (!resolvedTitle) return;
     setBusy(true);
     setMessage(null);
     setError(null);
     try {
-      const id = slugify(gTitle);
+      const id = editingGuideId || slugify(resolvedTitle);
+      const fallbackSummary = gSummary.trim() || resolvedTitle;
+      const sections =
+        parsedMd.sections.length > 0
+          ? parsedMd.sections
+          : [{ heading: "Overview", content: [gBody.trim() || fallbackSummary] }];
+      const keyTakeaways =
+        parsedMd.keyTakeaways.length > 0
+          ? parsedMd.keyTakeaways
+          : [gSummary.trim() || "Plan ahead for comfortable darshan."];
+
       const payload: TravelGuide = {
         id,
-        slug: id,
-        title: gTitle.trim(),
+        slug: slugify(resolvedTitle),
+        title: resolvedTitle,
         subtitle: gSubtitle.trim() || "Practical Braj travel guidance",
         category: gCat,
-        readTime: "4 min read",
+        readTime: parsedMd.readTime || "4 min read",
         image: "/images/guides/guide-default.svg",
-        summary: gSummary.trim() || gTitle.trim(),
-        keyTakeaways: [gSummary.trim() || "Plan ahead for comfortable darshan."],
-        sections: [
-          {
-            heading: "Overview",
-            content: [gBody.trim() || gSummary.trim() || gTitle.trim()],
-          },
-        ],
+        summary: fallbackSummary,
+        keyTakeaways,
+        sections,
         relatedDestinations: ["Vrindavan", "Mathura"],
+        ...(compactTranslations(gTranslations)
+          ? { translations: compactTranslations(gTranslations) }
+          : {}),
       };
       await upsertTravelGuide(payload);
+      setEditingGuideId(null);
       setGTitle("");
       setGSubtitle("");
       setGSummary("");
       setGBody("");
+      setGPreview(false);
+      setGTranslations({});
       await loadAll();
       setMessage(`Published guide "${payload.title}" to Firestore.`);
     } catch (err) {
@@ -957,6 +889,11 @@ export default function AdminDashboardPage() {
               </div>
             ))}
           </div>
+          {templesList.length > 0 && (
+            <div className="lg:col-span-12">
+              <AdminVideoForm temples={templesList} />
+            </div>
+          )}
         </div>
       )}
 
@@ -1121,6 +1058,11 @@ export default function AdminDashboardPage() {
                 />
               </label>
             </div>
+            <TranslationsEditor
+              entityKind="destination"
+              value={dTranslations}
+              onChange={setDTranslations}
+            />
             <button
               type="submit"
               disabled={busy}
@@ -1155,6 +1097,7 @@ export default function AdminDashboardPage() {
                       setDRail(d.nearestRailStation);
                       setDDist(d.distanceFromMathura);
                       setDHighlights((d.highlights || []).join("\n"));
+                      setDTranslations(d.translations || {});
                     }}
                     className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--surface)] cursor-pointer"
                   >
@@ -1184,6 +1127,11 @@ export default function AdminDashboardPage() {
               </div>
             ))}
           </div>
+          {templesList.length > 0 && (
+            <div className="lg:col-span-12">
+              <AdminVideoForm temples={templesList} />
+            </div>
+          )}
         </div>
       )}
 
@@ -1757,6 +1705,30 @@ export default function AdminDashboardPage() {
               </label>
             </div>
 
+            <TranslationsEditor
+              entityKind="temple"
+              value={tTranslations}
+              onChange={setTTranslations}
+            />
+
+            {/* Temple Gallery (Photo & Video CDN URLs) */}
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/60 p-3.5 space-y-2">
+              <label className="block text-xs font-semibold text-[var(--foreground)]">
+                Photos &amp; Videos Gallery (CDN URLs, 1 per line)
+              </label>
+              <p className="text-[11px] text-[var(--muted)]">
+                Paste image/video CDN or YouTube URLs. Optional format:{" "}
+                <code className="font-mono">URL | image or video | Caption</code>
+              </p>
+              <textarea
+                rows={3}
+                value={tGalleryLines}
+                onChange={(e) => setTGalleryLines(e.target.value)}
+                placeholder={`https://cdn.example.com/prem-mandir-night.jpg | image | Evening illumination\nhttps://cdn.example.com/aarti.mp4 | video | Evening Aarti`}
+                className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 font-mono text-xs"
+              />
+            </div>
+
             {error && (
               <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -1841,6 +1813,11 @@ export default function AdminDashboardPage() {
               </div>
             ))}
           </div>
+          {templesList.length > 0 && (
+            <div className="lg:col-span-12">
+              <AdminVideoForm temples={templesList} />
+            </div>
+          )}
         </div>
       )}
 
@@ -2013,6 +1990,11 @@ export default function AdminDashboardPage() {
                 className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
               />
             </div>
+            <TranslationsEditor
+              entityKind="localPlace"
+              value={lTranslations}
+              onChange={setLTranslations}
+            />
             <div className="flex gap-2">
               <button
                 type="submit"
@@ -2064,6 +2046,8 @@ export default function AdminDashboardPage() {
                       setLPrice(p.priceRange);
                       setLHours(p.openingHours);
                       setLContact(p.contactPlaceholder);
+                      setLImage(p.image);
+                      setLTranslations(p.translations || {});
                     }}
                     className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--surface)] cursor-pointer"
                   >
@@ -2093,6 +2077,11 @@ export default function AdminDashboardPage() {
               </div>
             ))}
           </div>
+          {templesList.length > 0 && (
+            <div className="lg:col-span-12">
+              <AdminVideoForm temples={templesList} />
+            </div>
+          )}
         </div>
       )}
 
@@ -2104,7 +2093,7 @@ export default function AdminDashboardPage() {
             className="rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs space-y-4 h-fit"
           >
             <h2 className="font-serif text-xl font-bold text-[var(--foreground)]">
-              Add Travel Guide
+              {editingGuideId ? "Edit Travel Guide" : "Add Travel Guide"}
             </h2>
             <JsonAutofillBox
               label="Paste Travel Guide JSON"
@@ -2185,21 +2174,84 @@ export default function AdminDashboardPage() {
               placeholder="Short summary..."
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm"
             />
-            <textarea
-              rows={4}
-              value={gBody}
-              onChange={(e) => setGBody(e.target.value)}
-              placeholder="Article content..."
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm"
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-[var(--muted)]">
+                  Article Content (Markdown supported)
+                </label>
+                <div className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface)] p-0.5 text-[11px] font-medium">
+                  <button
+                    type="button"
+                    onClick={() => setGPreview(false)}
+                    className={`rounded-full px-2.5 py-0.5 cursor-pointer ${
+                      !gPreview ? "bg-white text-[var(--foreground)] shadow-xs" : "text-[var(--muted)]"
+                    }`}
+                  >
+                    Write
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGPreview(true)}
+                    className={`rounded-full px-2.5 py-0.5 cursor-pointer ${
+                      gPreview ? "bg-white text-[var(--foreground)] shadow-xs" : "text-[var(--muted)]"
+                    }`}
+                  >
+                    Preview
+                  </button>
+                </div>
+              </div>
+
+              {gPreview ? (
+                <div className="min-h-[160px] max-h-[340px] overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
+                  {gBody.trim() ? (
+                    <MarkdownContent content={gBody} />
+                  ) : (
+                    <p className="text-xs text-[var(--muted)]">
+                      Paste Markdown in the Write tab to preview it here.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <textarea
+                  rows={8}
+                  value={gBody}
+                  onChange={(e) => setGBody(e.target.value)}
+                  placeholder={`Paste Markdown here...\n\n## Key Takeaways\n- First tip\n\n## Getting Started\nWrite **bold**, *italic*, - bullets, or > quotes.`}
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 font-mono text-xs"
+                />
+              )}
+            </div>
+            <TranslationsEditor
+              entityKind="travelGuide"
+              value={gTranslations}
+              onChange={setGTranslations}
             />
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white cursor-pointer"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Publish Guide</span>
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={busy}
+                className="flex-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{editingGuideId ? "Update Guide" : "Publish Guide"}</span>
+              </button>
+              {editingGuideId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingGuideId(null);
+                    setGTitle("");
+                    setGSubtitle("");
+                    setGSummary("");
+                    setGBody("");
+                    setGPreview(false);
+                  }}
+                  className="rounded-full border border-[var(--border)] px-4 py-2 text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
           </form>
 
           <div className="lg:col-span-2 space-y-3">
@@ -2214,28 +2266,52 @@ export default function AdminDashboardPage() {
                     {g.category} • {g.readTime}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setBusy(true);
-                    try {
-                      await deleteTravelGuide(g.id);
-                      await loadAll();
-                      setMessage(`Deleted "${g.title}".`);
-                    } catch (err) {
-                      setError(err instanceof Error ? err.message : "Delete failed.");
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingGuideId(g.id);
+                      setGTitle(g.title);
+                      setGSubtitle(g.subtitle);
+                      setGCat(g.category);
+                      setGSummary(g.summary);
+                      setGBody(guideSectionsToMarkdown(g));
+                      setGPreview(false);
+                      setGTranslations(g.translations || {});
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--surface)] cursor-pointer"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setBusy(true);
+                      try {
+                        await deleteTravelGuide(g.id);
+                        await loadAll();
+                        setMessage(`Deleted "${g.title}".`);
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : "Delete failed.");
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
                   className="inline-flex items-center gap-1 self-start sm:self-auto rounded-full border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Delete
                 </button>
+                </div>
               </div>
             ))}
           </div>
+          {templesList.length > 0 && (
+            <div className="lg:col-span-12">
+              <AdminVideoForm temples={templesList} />
+            </div>
+          )}
         </div>
       )}
     </div>

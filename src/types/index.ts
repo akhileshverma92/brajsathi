@@ -5,6 +5,21 @@ export type DestinationName =
   | "Govardhan"
   | "Nandgaon";
 
+export interface LocalizedContentFields {
+  name?: string;
+  title?: string;
+  subtitle?: string;
+  tagline?: string;
+  description?: string;
+  history?: string;
+  summary?: string;
+  highlights?: string[];
+  templeRules?: string[];
+  visitorTips?: string[];
+}
+
+export type TranslationsMap = Record<string, LocalizedContentFields>;
+
 export type VerificationStatus = "sample" | "unverified" | "verified";
 
 export type AttractionCategory =
@@ -29,6 +44,8 @@ export interface Destination {
   highlights: string[];
   mapQuery: string;
   featuredCategories: AttractionCategory[];
+  translations?: TranslationsMap;
+  gallery?: TempleMediaItem[];
 }
 
 export interface TempleTiming {
@@ -96,6 +113,33 @@ export interface TempleReview {
   createdAt: string;
 }
 
+export type VideoPlatform = "instagram" | "youtube";
+export type VideoAspectRatio = "9:16" | "16:9";
+
+export interface TempleGalleryVideo {
+  id: string;
+  type: "video";
+  platform: VideoPlatform;
+  kind?: "reel" | "post" | "short" | "video";
+  title: string;
+  url: string;
+  embedId: string;
+  thumbnailUrl: string | null;
+  caption?: string;
+  creatorCredit?: string;
+  aspectRatio: VideoAspectRatio;
+  displayOrder: number;
+  isPublished: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface TempleMediaItem {
+  url: string;
+  type: "image" | "video";
+  caption?: string;
+}
+
 export interface Temple {
   id: string;
   slug: string;
@@ -127,6 +171,8 @@ export interface Temple {
   facilities?: TempleFacilities;
   visitorPolicies?: TempleVisitorPolicies;
   verification?: TempleVerificationInfo;
+  translations?: TranslationsMap;
+  gallery?: TempleMediaItem[];
 }
 
 export type LocalPlaceCategory =
@@ -155,6 +201,8 @@ export interface LocalPlace {
   verificationStatus: VerificationStatus;
   highlights: string[];
   mapQuery: string;
+  translations?: TranslationsMap;
+  gallery?: TempleMediaItem[];
 }
 
 export interface TravelGuide {
@@ -173,6 +221,8 @@ export interface TravelGuide {
   }[];
   relatedDestinations: DestinationName[];
   featured?: boolean;
+  translations?: TranslationsMap;
+  gallery?: TempleMediaItem[];
 }
 
 export type TripDuration = 1 | 2 | 3 | 4 | 5;

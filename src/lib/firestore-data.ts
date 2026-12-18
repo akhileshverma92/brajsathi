@@ -23,6 +23,8 @@ import {
   LocalPlace,
   SavedItem,
   Temple,
+  TempleGalleryVideo,
+  TempleMediaItem,
   TempleReview,
   TravelGuide,
 } from "@/types";
@@ -83,20 +85,67 @@ export function formatTempleDuration(val: unknown): string | null {
   return null;
 }
 
+function pickLocalizedText(val: unknown, lang: "en" | "hi" = "en"): string {
+  if (typeof val === "string") return val.trim();
+  if (typeof val === "object" && val !== null) {
+    const obj = val as Record<string, unknown>;
+    const preferred = obj[lang];
+    if (typeof preferred === "string" && preferred.trim()) return preferred.trim();
+    const fallback = lang === "en" ? obj.hi : obj.en;
+    if (typeof fallback === "string" && fallback.trim()) return fallback.trim();
+  }
+  return "";
+}
+
+function extractBilingualList(val: unknown): { en: string[]; hi: string[] } {
+  const en: string[] = [];
+  const hi: string[] = [];
+  if (Array.isArray(val)) {
+    for (const item of val) {
+      if (typeof item === "string" && item.trim()) {
+        en.push(item.trim());
+      } else if (typeof item === "object" && item !== null) {
+        const obj = item as Record<string, unknown>;
+        if (typeof obj.en === "string" && obj.en.trim()) en.push(obj.en.trim());
+        if (typeof obj.hi === "string" && obj.hi.trim()) hi.push(obj.hi.trim());
+      }
+    }
+  } else if (typeof val === "object" && val !== null) {
+    const obj = val as Record<string, unknown>;
+    if (Array.isArray(obj.en)) {
+      en.push(...obj.en.map((x) => String(x || "").trim()).filter(Boolean));
+    }
+    if (Array.isArray(obj.hi)) {
+      hi.push(...obj.hi.map((x) => String(x || "").trim()).filter(Boolean));
+    }
+  }
+  return { en, hi };
+}
+
 export function formatTempleBestTime(val: unknown): string | null {
   if (!val) return null;
   if (typeof val === "string") return val.trim() || null;
   if (typeof val === "object") {
     const obj = val as Record<string, unknown>;
     if (typeof obj.en === "string" && obj.en.trim()) return obj.en.trim();
+    const season = pickLocalizedText(obj.season, "en");
+    const timeOfDay = pickLocalizedText(obj.timeOfDay, "en");
     const parts = [
       typeof obj.recommendedSeason === "string" ? obj.recommendedSeason.trim() : "",
       typeof obj.recommendedSession === "string" ? obj.recommendedSession.trim() : "",
       typeof obj.recommendedArrival === "string" ? obj.recommendedArrival.trim() : "",
+      season,
+      timeOfDay,
     ].filter(Boolean);
     if (parts.length > 0) return parts.join(" • ");
+    if (Array.isArray(obj.months) && obj.months.length > 0) {
+      return `${obj.months[0]} – ${obj.months[obj.months.length - 1]}`;
+    }
+    const desc = pickLocalizedText(obj.description, "en");
+    if (desc) return desc;
     if (typeof obj.reason === "string" && obj.reason.trim()) return obj.reason.trim();
-    if (typeof obj.note === "string" && obj.note.trim()) return obj.note.trim();
+    const note = pickLocalizedText(obj.note, "en");
+    if (note) return note;
   }
   return null;
 }
@@ -106,6 +155,7 @@ export function formatTempleCrowd(val: unknown): string | null {
   if (typeof val === "string") return val.trim() || null;
   if (typeof val === "object") {
     const obj = val as Record<string, unknown>;
+    if (typeof obj.en === "string" && obj.en.trim()) return obj.en.trim();
     const parts = [
       typeof obj.weekends === "string" ? obj.weekends.trim() : "",
       typeof obj.festivals === "string" ? obj.festivals.trim() : "",
@@ -122,11 +172,37 @@ export function formatTempleTransportPlace(val: unknown): string | null {
   if (typeof val === "string") return val.trim() || null;
   if (typeof val === "object") {
     const obj = val as Record<string, unknown>;
-    const name = typeof obj.name === "string" ? obj.name.trim() : "";
-    const code = typeof obj.code === "string" ? obj.code.trim() : "";
-    const distance = typeof obj.distance === "string" ? obj.distance.trim() : "";
-    const alt = typeof obj.alternative === "string" ? obj.alternative.trim() : "";
-    const note = typeof obj.note === "string" ? obj.note.trim() : "";
+    const name =
+      (typeof obj.name === "string" && obj.name.trim()) ||
+      (typeof obj.nearestMajorStation === "string" && obj.nearestMajorStation.trim()) ||
+      (typeof obj.nearestStation === "string" && obj.nearestStation.trim()) ||
+      (typeof obj.nearestMajorBusStation === "string" && obj.nearestMajorBusStation.trim()) ||
+      (typeof obj.nearestBusPoint === "string" && obj.nearestBusPoint.trim()) ||
+      (typeof obj.nearestAirport === "string" && obj.nearestAirport.trim()) ||
+      (Array.isArray(obj.nearestAirports) && obj.nearestAirports.length > 0
+        ? obj.nearestAirports.join(" / ")
+        : "");
+    const code =
+      (typeof obj.code === "string" && obj.code.trim()) ||
+      (typeof obj.stationCode === "string" && obj.stationCode.trim()) ||
+      (typeof obj.airportCode === "string" && obj.airportCode.trim()) ||
+      "";
+    const distance =
+      typeof obj.distance === "string" && obj.distance.trim()
+        ? obj.distance.trim()
+        : typeof obj.approxDistance === "string" && obj.approxDistance.trim()
+          ? obj.approxDistance.trim()
+          : typeof obj.approxDistanceKm === "number"
+            ? `${obj.approxDistanceKm} km`
+            : "";
+    const alt =
+      (typeof obj.alternative === "string" && obj.alternative.trim()) ||
+      (typeof obj.otherAirport === "string" && obj.otherAirport.trim()) ||
+      "";
+    const note =
+      (typeof obj.note === "string" && obj.note.trim()) ||
+      (typeof obj.description === "string" && obj.description.trim()) ||
+      "";
     const label = [
       name ? (code ? `${name} (${code})` : name) : "",
       distance,
@@ -163,6 +239,9 @@ export function formatTempleFacility(val: unknown): string | null {
   if (typeof val === "string") return val.trim() || null;
   if (typeof val === "object") {
     const obj = val as Record<string, unknown>;
+    if (typeof obj.display === "string" && obj.display.trim()) {
+      return obj.display.trim();
+    }
     const prefix =
       obj.available === true
         ? "Available"
@@ -170,7 +249,10 @@ export function formatTempleFacility(val: unknown): string | null {
           ? "Not available"
           : "";
     const charges = typeof obj.charges === "string" ? obj.charges.trim() : "";
-    const note = typeof obj.note === "string" ? obj.note.trim() : "";
+    const note =
+      (typeof obj.note === "string" && obj.note.trim()) ||
+      (typeof obj.description === "string" && obj.description.trim()) ||
+      "";
     const parts = [prefix, charges, note].filter(Boolean);
     return parts.join(" — ") || null;
   }
@@ -226,11 +308,54 @@ export function formatNearbyPlacesList(val: unknown): string[] {
     .filter(Boolean);
 }
 
+function inferMediaType(url: string): "image" | "video" {
+  const lower = url.toLowerCase();
+  if (
+    /\.(mp4|webm|ogg|mov|m4v)(\?|$)/.test(lower) ||
+    lower.includes("youtube.com/") ||
+    lower.includes("youtu.be/") ||
+    lower.includes("vimeo.com/")
+  ) {
+    return "video";
+  }
+  return "image";
+}
+
+export function formatTempleGallery(val: unknown): TempleMediaItem[] {
+  if (!Array.isArray(val)) return [];
+  const out: TempleMediaItem[] = [];
+  for (const item of val) {
+    if (typeof item === "string" && item.trim()) {
+      const url = item.trim();
+      out.push({ url, type: inferMediaType(url) });
+    } else if (typeof item === "object" && item !== null) {
+      const obj = item as Record<string, unknown>;
+      const url =
+        (typeof obj.url === "string" && obj.url.trim()) ||
+        (typeof obj.src === "string" && obj.src.trim()) ||
+        "";
+      if (!url) continue;
+      const type =
+        obj.type === "video" || obj.type === "image"
+          ? obj.type
+          : inferMediaType(url);
+      const caption =
+        typeof obj.caption === "string" && obj.caption.trim()
+          ? obj.caption.trim()
+          : undefined;
+      out.push({ url, type, ...(caption ? { caption } : {}) });
+    }
+  }
+  return out;
+}
+
 function normalizeTextField(value: unknown, fallback: string): string {
   if (typeof value === "string") return value.trim() || fallback;
   if (typeof value === "number") return String(value);
   if (typeof value === "object" && value !== null) {
     const obj = value as Record<string, unknown>;
+    if (typeof obj.displayText === "string" && obj.displayText.trim()) return obj.displayText.trim();
+    if (typeof obj.display === "string" && obj.display.trim()) return obj.display.trim();
     if (typeof obj.en === "string" && obj.en.trim()) return obj.en.trim();
     if (typeof obj.hi === "string" && obj.hi.trim()) return obj.hi.trim();
     if (typeof obj.label === "string" && obj.label.trim()) return obj.label.trim();
@@ -243,7 +368,7 @@ function normalizeTextField(value: unknown, fallback: string): string {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function normalizeTempleDoc(docId: string, raw: Record<string, any>): Temple {
+export function normalizeTempleDoc(docId: string, raw: Record<string, any>): Temple {
   const isBilingual = typeof raw.name === "object" && raw.name !== null;
   const name = isBilingual ? raw.name.en || raw.name.hi || docId : raw.name || docId;
   const description =
@@ -253,31 +378,100 @@ function normalizeTempleDoc(docId: string, raw: Record<string, any>): Temple {
         ? raw.description.en || raw.description.hi || ""
         : raw.description || "";
   const history =
-    typeof raw.description === "object" && raw.description !== null
-      ? raw.description.en || raw.description.hi || description
-      : raw.history || description;
+    typeof raw.historyAndSignificance === "object" && raw.historyAndSignificance !== null
+      ? raw.historyAndSignificance.en || raw.historyAndSignificance.hi || description
+      : typeof raw.historyAndSignificance === "string"
+        ? raw.historyAndSignificance
+        : typeof raw.history === "object" && raw.history !== null
+          ? raw.history.en || raw.history.hi || description
+          : raw.history || description;
 
   const destination =
     raw.destination || raw.location?.city || "Vrindavan";
 
-  const summerMorning = raw.darshan?.seasonalSchedules?.summer?.morning;
-  const summerEvening = raw.darshan?.seasonalSchedules?.summer?.evening;
+  const seasonalArr = Array.isArray(raw.darshan?.seasonalTimings)
+    ? raw.darshan.seasonalTimings
+    : [];
+  const summerEntry =
+    seasonalArr.find(
+      (s: { season?: string }) =>
+        typeof s?.season === "string" && s.season.toLowerCase().includes("summer")
+    ) || seasonalArr[0];
+  const summerMorning =
+    summerEntry?.morning ??
+    raw.darshan?.seasonalTimings?.summer?.morning ??
+    raw.darshan?.seasonalSchedules?.summer?.morning;
+  const summerEvening =
+    summerEntry?.evening ??
+    raw.darshan?.seasonalTimings?.summer?.evening ??
+    raw.darshan?.seasonalSchedules?.summer?.evening;
+  const morningOpen = summerMorning?.open || summerMorning?.openingTime;
+  const morningClose = summerMorning?.close || summerMorning?.closingTime;
+  const eveningOpen = summerEvening?.open || summerEvening?.openingTime;
+  const eveningClose = summerEvening?.close || summerEvening?.closingTime;
+
   const morningTiming =
     raw.morningTiming ||
-    (summerMorning?.openingTime && summerMorning?.closingTime
-      ? `${summerMorning.openingTime} – ${summerMorning.closingTime}`
+    (morningOpen && morningClose
+      ? `${morningOpen} – ${morningClose}`
       : "Confirm locally");
   const eveningTiming =
     raw.eveningTiming ||
-    (summerEvening?.openingTime && summerEvening?.closingTime
-      ? `${summerEvening.openingTime} – ${summerEvening.closingTime}`
+    (eveningOpen && eveningClose
+      ? `${eveningOpen} – ${eveningClose}`
       : "Confirm locally");
 
-  const visitorTips: string[] = Array.isArray(raw.visitorTips)
-    ? raw.visitorTips
-    : Array.isArray(raw.visitorTips?.en)
-      ? raw.visitorTips.en
-      : [];
+  const parsedRules = extractBilingualList(
+    Array.isArray(raw.templeRules) && raw.templeRules.length > 0
+      ? raw.templeRules
+      : raw.visitorPolicies?.generalRules
+  );
+  const parsedTips = extractBilingualList(raw.visitorTips);
+  const visitorTips = parsedTips.en;
+
+  const rawVerStatus = String(
+    raw.verificationStatus || raw.verification?.status || "verified"
+  ).toLowerCase();
+  const verificationStatus: Temple["verificationStatus"] =
+    rawVerStatus === "verified"
+      ? "verified"
+      : rawVerStatus === "sample"
+        ? "sample"
+        : "unverified";
+
+  const scheduleNote = normalizeTextField(
+    raw.darshan?.scheduleNote,
+    "Confirm locally before visiting."
+  );
+  const timingsBreakdown = Array.isArray(raw.timingsBreakdown)
+    ? raw.timingsBreakdown
+    : seasonalArr.length > 0
+      ? seasonalArr.map(
+          (s: {
+            season?: string;
+            morning?: { open?: string; close?: string; openingTime?: string; closingTime?: string };
+            evening?: { open?: string; close?: string; openingTime?: string; closingTime?: string };
+          }) => {
+            const mo = s.morning?.open || s.morning?.openingTime;
+            const mc = s.morning?.close || s.morning?.closingTime;
+            const eo = s.evening?.open || s.evening?.openingTime;
+            const ec = s.evening?.close || s.evening?.closingTime;
+            return {
+              season: s.season || "Schedule",
+              morning: mo && mc ? `${mo} – ${mc}` : morningTiming,
+              evening: eo && ec ? `${eo} – ${ec}` : eveningTiming,
+              note: scheduleNote,
+            };
+          }
+        )
+      : [
+          {
+            season: "General Schedule",
+            morning: morningTiming,
+            evening: eveningTiming,
+            note: scheduleNote,
+          },
+        ];
 
   return {
     id: raw.id || docId,
@@ -289,7 +483,9 @@ function normalizeTempleDoc(docId: string, raw: Record<string, any>): Temple {
     image:
       raw.image ||
       raw.media?.coverImage ||
+      raw.media?.coverImageUrl ||
       "/images/temples/banke-bihari.svg",
+    gallery: formatTempleGallery(raw.gallery ?? raw.media?.gallery),
     morningTiming,
     eveningTiming,
     bestVisitingTime:
@@ -300,22 +496,16 @@ function normalizeTempleDoc(docId: string, raw: Record<string, any>): Temple {
       "Free"
     ),
     category: normalizeTextField(
-      raw.category || raw.identity?.type?.replace(/_/g, " "),
+      raw.category || raw.templeType || raw.identity?.type?.replace(/_/g, " "),
       "Krishna Temple"
     ),
-    attractionCategory: raw.attractionCategory || "Temples",
-    verificationStatus: raw.verificationStatus || "verified",
+    attractionCategory:
+      raw.attractionCategory ||
+      (Array.isArray(raw.categories) ? raw.categories[0] : null) ||
+      "Temples",
+    verificationStatus,
     lastUpdated: raw.lastUpdated || null,
-    timingsBreakdown: Array.isArray(raw.timingsBreakdown)
-      ? raw.timingsBreakdown
-      : [
-          {
-            season: "General Schedule",
-            morning: morningTiming,
-            evening: eveningTiming,
-            note: raw.darshan?.scheduleNote || "Confirm locally before visiting.",
-          },
-        ],
+    timingsBreakdown,
     aartiInfo: Array.isArray(raw.aartiInfo)
       ? raw.aartiInfo
       : Array.isArray(raw.aartiAndRituals)
@@ -325,17 +515,26 @@ function normalizeTempleDoc(docId: string, raw: Record<string, any>): Temple {
             description: a.description || "",
           }))
         : [],
-    templeRules: Array.isArray(raw.templeRules) && raw.templeRules.length > 0
-      ? raw.templeRules
-      : Array.isArray(raw.visitorPolicies?.generalRules)
-        ? raw.visitorPolicies.generalRules
-        : [],
+    templeRules: parsedRules.en,
     visitorTips,
     nearbyPlaces: formatNearbyPlacesList(raw.nearbyPlaces),
     distancesFromNearby: Array.isArray(raw.distancesFromNearby)
       ? raw.distancesFromNearby
-      : [],
-    mapQuery: raw.mapQuery || `${name} ${destination}`,
+      : Array.isArray(raw.distances)
+        ? raw.distances.map(
+            (d: { place?: string; distance?: string | null; estimatedTime?: string | null }) => ({
+              place: d.place || "Nearby",
+              distance: d.distance || "—",
+              estimatedTime: d.estimatedTime || "Confirm locally",
+            })
+          )
+        : [],
+    mapQuery:
+      raw.mapQuery ||
+      raw.googleMapsQuery ||
+      raw.location?.googleMapsQuery ||
+      raw.location?.address ||
+      `${name} ${destination}`,
     latitude:
       typeof raw.latitude === "number"
         ? raw.latitude
@@ -353,10 +552,14 @@ function normalizeTempleDoc(docId: string, raw: Record<string, any>): Temple {
       ? {
           recommendedDuration: formatTempleDuration(raw.visitGuide.recommendedDuration),
           bestVisitingTime: formatTempleBestTime(raw.visitGuide.bestVisitingTime),
-          crowdInformation: formatTempleCrowd(raw.visitGuide.crowdInformation),
+          crowdInformation: formatTempleCrowd(
+            raw.visitGuide.crowdInformation ?? raw.visitGuide.crowdLevel
+          ),
           firstTimeVisitorGuide: Array.isArray(raw.visitGuide.firstTimeVisitorGuide)
             ? raw.visitGuide.firstTimeVisitorGuide
-            : [],
+            : Array.isArray(raw.visitGuide.visitorTips)
+              ? raw.visitGuide.visitorTips
+              : [],
           familyTips: Array.isArray(raw.visitGuide.familyTips)
             ? raw.visitGuide.familyTips
             : [],
@@ -368,24 +571,47 @@ function normalizeTempleDoc(docId: string, raw: Record<string, any>): Temple {
     howToReach: raw.howToReach
       ? {
           nearestRailwayStation: formatTempleTransportPlace(
-            raw.howToReach.nearestRailwayStation
+            raw.howToReach.nearestRailwayStation ??
+              raw.howToReach.byRail ??
+              raw.howToReach.rail
           ),
-          nearestBusStand: formatTempleTransportPlace(raw.howToReach.nearestBusStand),
-          airport: formatTempleTransportPlace(raw.howToReach.airport),
-          localTransport: formatTempleTransportList(raw.howToReach.localTransport),
-          parkingInformation: formatTempleFacility(raw.howToReach.parkingInformation),
+          nearestBusStand: formatTempleTransportPlace(
+            raw.howToReach.nearestBusStand ??
+              raw.howToReach.byBus ??
+              raw.howToReach.bus
+          ),
+          airport: formatTempleTransportPlace(
+            raw.howToReach.airport ??
+              raw.howToReach.byAir ??
+              raw.howToReach.air
+          ),
+          localTransport:
+            formatTempleTransportList(raw.howToReach.localTransport).length > 0
+              ? formatTempleTransportList(raw.howToReach.localTransport)
+              : raw.howToReach.byRoad?.description
+                ? [String(raw.howToReach.byRoad.description)]
+                : [],
+          parkingInformation: formatTempleFacility(
+            raw.howToReach.parkingInformation ?? raw.howToReach.parking
+          ),
           directionsUrl:
             typeof raw.howToReach.directionsUrl === "string"
               ? raw.howToReach.directionsUrl
-              : null,
+              : typeof raw.location?.googleMapsUrl === "string"
+                ? raw.location.googleMapsUrl
+                : null,
         }
       : undefined,
     facilities: raw.facilities
       ? {
           drinkingWater: formatTempleFacility(raw.facilities.drinkingWater),
           toilets: formatTempleFacility(raw.facilities.toilets),
-          footwearStorage: formatTempleFacility(raw.facilities.footwearStorage),
-          wheelchairAccess: formatTempleFacility(raw.facilities.wheelchairAccess),
+          footwearStorage: formatTempleFacility(
+            raw.facilities.footwearStorage ?? raw.facilities.footwearStand
+          ),
+          wheelchairAccess: formatTempleFacility(
+            raw.facilities.wheelchairAccess ?? raw.facilities.wheelchairAccessibility
+          ),
           seating: formatTempleFacility(raw.facilities.seating),
           cloakroom: formatTempleFacility(raw.facilities.cloakroom),
         }
@@ -395,7 +621,9 @@ function normalizeTempleDoc(docId: string, raw: Record<string, any>): Temple {
           photography: formatTemplePolicy(raw.visitorPolicies.photography),
           mobilePhones: formatTemplePolicy(raw.visitorPolicies.mobilePhones),
           dressCode: formatTemplePolicy(raw.visitorPolicies.dressCode),
-          luggageRestrictions: formatTemplePolicy(raw.visitorPolicies.luggageRestrictions),
+          luggageRestrictions: formatTemplePolicy(
+            raw.visitorPolicies.luggageRestrictions ?? raw.visitorPolicies.luggage
+          ),
         }
       : undefined,
     verification: raw.verification
@@ -407,6 +635,32 @@ function normalizeTempleDoc(docId: string, raw: Record<string, any>): Temple {
             : [],
         }
       : undefined,
+    translations:
+      raw.translations && typeof raw.translations === "object"
+        ? raw.translations
+        : isBilingual
+          ? {
+              hi: {
+                ...(raw.name?.hi ? { name: raw.name.hi } : {}),
+                ...(raw.shortDescription?.hi
+                  ? { description: raw.shortDescription.hi }
+                  : raw.description?.hi
+                    ? { description: raw.description.hi }
+                    : {}),
+                ...(raw.historyAndSignificance?.hi
+                  ? { history: raw.historyAndSignificance.hi }
+                  : raw.history?.hi
+                    ? { history: raw.history.hi }
+                    : {}),
+                ...(parsedRules.hi.length > 0
+                  ? { templeRules: parsedRules.hi }
+                  : {}),
+                ...(parsedTips.hi.length > 0
+                  ? { visitorTips: parsedTips.hi }
+                  : {}),
+              },
+            }
+          : undefined,
   };
 }
 
@@ -758,4 +1012,85 @@ export async function clearCollection(
   const batch = writeBatch(db);
   snap.docs.forEach((d) => batch.delete(d.ref));
   await batch.commit();
+}
+
+function mapGalleryVideoDoc(id: string, data: Record<string, unknown>): TempleGalleryVideo {
+  return {
+    id,
+    type: "video",
+    platform: data.platform === "instagram" ? "instagram" : "youtube",
+    kind:
+      data.kind === "reel" ||
+      data.kind === "post" ||
+      data.kind === "short" ||
+      data.kind === "video"
+        ? data.kind
+        : undefined,
+    title: String(data.title || "Temple Video"),
+    url: String(data.url || ""),
+    embedId: String(data.embedId || ""),
+    thumbnailUrl:
+      typeof data.thumbnailUrl === "string" && data.thumbnailUrl.trim()
+        ? data.thumbnailUrl.trim()
+        : null,
+    caption: typeof data.caption === "string" ? data.caption : undefined,
+    creatorCredit:
+      typeof data.creatorCredit === "string" ? data.creatorCredit : undefined,
+    aspectRatio: data.aspectRatio === "9:16" ? "9:16" : "16:9",
+    displayOrder: typeof data.displayOrder === "number" ? data.displayOrder : 1,
+    isPublished: Boolean(data.isPublished),
+    createdAt: typeof data.createdAt === "string" ? data.createdAt : null,
+    updatedAt: typeof data.updatedAt === "string" ? data.updatedAt : null,
+  };
+}
+
+export async function fetchPublishedTempleVideos(
+  templeId: string
+): Promise<TempleGalleryVideo[]> {
+  try {
+    const q = query(
+      collection(db, COLLECTIONS.temples, templeId, "galleryVideos"),
+      where("isPublished", "==", true)
+    );
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => mapGalleryVideoDoc(d.id, d.data()))
+      .sort((a, b) => a.displayOrder - b.displayOrder);
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchAllTempleVideos(
+  templeId: string
+): Promise<TempleGalleryVideo[]> {
+  try {
+    const snap = await getDocs(
+      collection(db, COLLECTIONS.temples, templeId, "galleryVideos")
+    );
+    return snap.docs
+      .map((d) => mapGalleryVideoDoc(d.id, d.data()))
+      .sort((a, b) => a.displayOrder - b.displayOrder);
+  } catch {
+    return [];
+  }
+}
+
+export async function upsertTempleGalleryVideo(
+  templeId: string,
+  video: TempleGalleryVideo
+): Promise<void> {
+  await setDoc(
+    doc(db, COLLECTIONS.temples, templeId, "galleryVideos", video.id),
+    video
+  );
+}
+
+export async function deleteTempleGalleryVideo(
+  templeId: string,
+  videoId: string
+): Promise<void> {
+  await deleteDoc(
+    doc(db, COLLECTIONS.temples, templeId, "galleryVideos", videoId)
+  );
 }

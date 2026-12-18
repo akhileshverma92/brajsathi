@@ -3,7 +3,15 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Calendar, ExternalLink, MapPin, Train, CheckCircle2 } from "lucide-react";
+import {
+  Building2,
+  Calendar,
+  CheckCircle2,
+  Compass,
+  ExternalLink,
+  MapPin,
+  Train,
+} from "lucide-react";
 import {
   fetchDestinationBySlug,
   fetchLocalPlaces,
@@ -17,7 +25,17 @@ import { TempleCard } from "@/components/temples/TempleCard";
 import { LocalPlaceCard } from "@/components/local-guide/LocalPlaceCard";
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { getGoogleMapsUrl } from "@/lib/utils";
+import { cn, getGoogleMapsUrl } from "@/lib/utils";
+
+type DestTab = "info" | "temples";
+
+function cleanHighlightText(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^["'`]+/, "")
+    .replace(/["'`,]+$/, "")
+    .trim();
+}
 
 function DestinationDetailContent() {
   const params = useParams<{ slug: string }>();
@@ -27,6 +45,7 @@ function DestinationDetailContent() {
   const [destTemples, setDestTemples] = useState<Temple[]>([]);
   const [destLocalPlaces, setDestLocalPlaces] = useState<LocalPlace[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<DestTab>("info");
 
   useEffect(() => {
     if (!slug) return;
@@ -83,120 +102,204 @@ function DestinationDetailContent() {
         ]}
       />
 
-      <div className="overflow-hidden rounded-3xl border border-[var(--border)] bg-white shadow-xs">
-        <div className="relative h-64 sm:h-80 bg-[var(--surface)]">
-          <SafeImage src={dest.image} alt={dest.name} />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
-          <div className="absolute bottom-6 left-6 right-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="text-white">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 backdrop-blur-md px-3 py-1 text-xs font-medium">
-                <MapPin className="h-3.5 w-3.5" />
-                Braj Bhoomi • {dest.distanceFromMathura} from Mathura
-              </span>
-              <h1 className="mt-2 font-serif text-3xl font-bold sm:text-5xl">
-                {dest.name}
-              </h1>
-              <p className="mt-1 text-sm text-white/90 sm:text-base">{dest.tagline}</p>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <SaveButton
-                id={`dest-${dest.id}`}
-                type="destination"
-                title={dest.name}
-                subtitle={`${dest.attractionCount} attractions • ${dest.distanceFromMathura}`}
-                image={dest.image}
-                href={`/destinations/${dest.slug}`}
-                variant="pill"
-              />
-              <a
-                href={getGoogleMapsUrl(dest.mapQuery)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--primary-hover)] transition-colors"
-              >
-                <span>Maps</span>
-                <ExternalLink className="h-4 w-4" />
-              </a>
-            </div>
-          </div>
-        </div>
+      {/* Unobstructed Hero Cover Image */}
+      <div className="relative h-60 sm:h-80 lg:h-[380px] w-full overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-xs">
+        <SafeImage src={dest.image} alt={dest.name} />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-black/15" />
 
-        <div className="grid grid-cols-1 gap-8 p-6 sm:p-8 lg:grid-cols-3">
-          <div className="lg:col-span-2 space-y-5">
-            <div>
-              <h2 className="font-serif text-2xl font-semibold text-[var(--foreground)]">
-                About {dest.name}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--muted)] sm:text-base">
-                {dest.history}
-              </p>
-            </div>
-
-            {dest.highlights?.length > 0 && (
-              <div>
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--foreground)]">
-                  Key Highlights
-                </h3>
-                <ul className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {dest.highlights.map((item) => (
-                    <li
-                      key={item}
-                      className="flex items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--foreground)]"
-                    >
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 h-fit">
-            <h3 className="font-serif text-lg font-semibold text-[var(--foreground)]">
-              Quick Travel Facts
-            </h3>
-            <div className="space-y-3 text-sm">
-              <div className="flex items-start gap-2.5">
-                <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
-                <div>
-                  <p className="font-medium text-[var(--foreground)]">Best Time to Visit</p>
-                  <p className="text-[var(--muted)]">{dest.bestTimeToVisit}</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <Train className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
-                <div>
-                  <p className="font-medium text-[var(--foreground)]">Nearest Rail Hub</p>
-                  <p className="text-[var(--muted)]">{dest.nearestRailStation}</p>
-                </div>
-              </div>
-            </div>
-            <Link
-              href="/plan-yatra"
-              className="mt-2 flex w-full items-center justify-center rounded-full bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--primary-hover)] transition-colors"
-            >
-              Add {dest.name} to Yatra Plan
-            </Link>
-          </div>
+        <div className="absolute right-4 top-4 flex items-center gap-2">
+          <SaveButton
+            id={`dest-${dest.id}`}
+            type="destination"
+            title={dest.name}
+            subtitle={`${dest.attractionCount} attractions • ${dest.distanceFromMathura}`}
+            image={dest.image}
+            href={`/destinations/${dest.slug}`}
+            variant="pill"
+          />
+          <a
+            href={getGoogleMapsUrl(dest.mapQuery)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] shadow-md backdrop-blur-sm hover:bg-white transition-colors"
+          >
+            <MapPin className="h-3.5 w-3.5 text-[var(--accent)]" />
+            <span>Maps</span>
+            <ExternalLink className="h-3 w-3 text-[var(--muted)]" />
+          </a>
         </div>
       </div>
 
-      {destTemples.length > 0 && (
-        <section className="mt-12">
-          <h2 className="font-serif text-2xl font-bold text-[var(--foreground)]">
-            Temples &amp; Shrines in {dest.name} ({destTemples.length})
-          </h2>
-          <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {destTemples.map((temple) => (
-              <TempleCard key={temple.id} temple={temple} />
-            ))}
-          </div>
-        </section>
-      )}
+      {/* Content Card Below Image */}
+      <div className="relative z-10 -mt-6 sm:mt-5 overflow-hidden rounded-t-[28px] sm:rounded-3xl border border-[var(--border)] bg-white shadow-xs">
+        {/* Clean Destination Header */}
+        <div className="px-5 pt-6 pb-4 sm:px-8 sm:pt-7">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent)]">
+            <MapPin className="h-3.5 w-3.5" />
+            <span>Braj Bhoomi • {dest.distanceFromMathura} from Mathura</span>
+          </span>
+          <h1 className="mt-2.5 font-serif text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">
+            {dest.name}
+          </h1>
+          <p className="mt-1 text-sm text-[var(--muted)] sm:text-base">
+            {dest.tagline}
+          </p>
+        </div>
 
-      {destLocalPlaces.length > 0 && (
-        <section className="mt-12">
+        {/* 2-Tab Switcher: Destination Info | Temples */}
+        <div
+          role="tablist"
+          aria-label="Destination sections"
+          className="grid grid-cols-2 gap-2.5 border-b border-[var(--border)] bg-[var(--surface)]/50 px-5 py-4 sm:px-8"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "info"}
+            onClick={() => setActiveTab("info")}
+            className={cn(
+              "flex items-center justify-center gap-2 rounded-2xl border px-3 py-2.5 text-xs sm:text-sm font-medium transition-all cursor-pointer shadow-xs",
+              activeTab === "info"
+                ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--foreground)] font-semibold"
+                : "border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+            )}
+          >
+            <Compass
+              className={cn(
+                "h-4 w-4 shrink-0",
+                activeTab === "info" ? "text-[var(--accent)]" : "text-[var(--muted)]"
+              )}
+            />
+            <span>Destination Info</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "temples"}
+            onClick={() => setActiveTab("temples")}
+            className={cn(
+              "flex items-center justify-center gap-2 rounded-2xl border px-3 py-2.5 text-xs sm:text-sm font-medium transition-all cursor-pointer shadow-xs",
+              activeTab === "temples"
+                ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--foreground)] font-semibold"
+                : "border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+            )}
+          >
+            <Building2
+              className={cn(
+                "h-4 w-4 shrink-0",
+                activeTab === "temples" ? "text-[var(--accent)]" : "text-[var(--muted)]"
+              )}
+            />
+            <span>Temples ({destTemples.length})</span>
+          </button>
+        </div>
+
+        {/* Tab 1: Destination Info */}
+        {activeTab === "info" && (
+          <div className="grid grid-cols-1 gap-8 p-6 sm:p-8 lg:grid-cols-3">
+            <div className="lg:col-span-2 space-y-6">
+              <div>
+                <h2 className="font-serif text-2xl font-bold text-[var(--foreground)]">
+                  About {dest.name}
+                </h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-[var(--foreground)]/85 sm:text-base">
+                  {dest.history || dest.description}
+                </p>
+              </div>
+
+              {dest.highlights?.length > 0 && (
+                <div>
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                    Key Highlights
+                  </h3>
+                  <ul className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {dest.highlights.map((item, idx) => {
+                      const label = cleanHighlightText(item);
+                      if (!label) return null;
+                      return (
+                        <li
+                          key={`${label}-${idx}`}
+                          className="flex items-start gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm text-[var(--foreground)]"
+                        >
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+                          <span>{label}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5 h-fit">
+              <h3 className="font-serif text-lg font-semibold text-[var(--foreground)]">
+                Quick Travel Facts
+              </h3>
+              <div className="space-y-3 text-sm">
+                <div className="flex items-start gap-2.5">
+                  <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+                  <div>
+                    <p className="font-medium text-[var(--foreground)]">Best Time to Visit</p>
+                    <p className="text-[var(--muted)]">{dest.bestTimeToVisit}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <Train className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+                  <div>
+                    <p className="font-medium text-[var(--foreground)]">Nearest Rail Hub</p>
+                    <p className="text-[var(--muted)]">{dest.nearestRailStation}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+                  <div>
+                    <p className="font-medium text-[var(--foreground)]">Distance from Mathura</p>
+                    <p className="text-[var(--muted)]">{dest.distanceFromMathura}</p>
+                  </div>
+                </div>
+              </div>
+              <Link
+                href="/plan-yatra"
+                className="mt-2 flex w-full items-center justify-center rounded-full bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 transition-opacity"
+              >
+                Add {dest.name} to Yatra Plan
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 2: Temples & Shrines */}
+        {activeTab === "temples" && (
+          <div className="p-6 sm:p-8">
+            <div className="flex items-center justify-between gap-2 mb-5">
+              <h2 className="font-serif text-2xl font-bold text-[var(--foreground)]">
+                Temples &amp; Shrines in {dest.name}
+              </h2>
+              <span className="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent)]">
+                {destTemples.length} {destTemples.length === 1 ? "temple" : "temples"}
+              </span>
+            </div>
+            {destTemples.length > 0 ? (
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {destTemples.map((temple) => (
+                  <TempleCard key={temple.id} temple={temple} />
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                title={`No temples listed for ${dest.name} yet`}
+                description="Temples added for this destination will appear here."
+                actionLabel="Browse All Temples"
+                actionHref="/temples"
+              />
+            )}
+          </div>
+        )}
+      </div>
+
+      {activeTab === "info" && destLocalPlaces.length > 0 && (
+        <section className="mt-10">
           <h2 className="font-serif text-2xl font-bold text-[var(--foreground)]">
             Local Food, Stays &amp; Essentials in {dest.name}
           </h2>

@@ -10,6 +10,7 @@ import {
   Clock,
   Compass,
   Flame,
+  Images,
   Info,
   Lightbulb,
   MapPin,
@@ -21,8 +22,8 @@ import {
   Ticket,
   X,
 } from "lucide-react";
-import { fetchTempleBySlug } from "@/lib/firestore-data";
-import { Temple } from "@/types";
+import { fetchPublishedTempleVideos, fetchTempleBySlug } from "@/lib/firestore-data";
+import { Temple, TempleGalleryVideo, TempleMediaItem } from "@/types";
 import { SafeImage } from "@/components/shared/SafeImage";
 import { SaveButton } from "@/components/shared/SaveButton";
 import { TimingCard } from "@/components/shared/TimingCard";
@@ -30,10 +31,13 @@ import { VerificationBadge } from "@/components/shared/VerificationBadge";
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { OpenSourceTempleMap } from "@/components/shared/OpenSourceTempleMap";
+import { TempleGallery } from "@/components/temples/TempleGallery";
 import { TempleReviewsSection } from "@/components/temples/TempleReviewsSection";
 import { cn } from "@/lib/utils";
 
-type SectionTab = "overview" | "reviews" | "map";
+type SectionTab = "overview" | "gallery" | "reviews" | "map";
+
+const SHOW_GALLERY_TAB = false;
 
 function TempleDetailContent() {
   const params = useParams<{ slug: string }>();
@@ -46,13 +50,26 @@ function TempleDetailContent() {
   const [copied, setCopied] = useState(false);
   const [mapModalOpen, setMapModalOpen] = useState(false);
   const [showSeasonalTimings, setShowSeasonalTimings] = useState(false);
+  const [galleryVideos, setGalleryVideos] = useState<TempleGalleryVideo[]>([]);
+  const [videosLoading, setVideosLoading] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
     let mounted = true;
     fetchTempleBySlug(slug)
       .then((res) => {
-        if (mounted) setTemple(res);
+        if (!mounted) return;
+        setTemple(res);
+        if (SHOW_GALLERY_TAB && res?.id) {
+          setVideosLoading(true);
+          fetchPublishedTempleVideos(res.id)
+            .then((vids) => {
+              if (mounted) setGalleryVideos(vids);
+            })
+            .finally(() => {
+              if (mounted) setVideosLoading(false);
+            });
+        }
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -119,8 +136,18 @@ function TempleDetailContent() {
     );
   }
 
+  const galleryItems: TempleMediaItem[] =
+    temple.gallery && temple.gallery.length > 0
+      ? temple.gallery
+      : temple.image
+        ? [{ url: temple.image, type: "image", caption: temple.name }]
+        : [];
+
   const tabs: { id: SectionTab; label: string; icon: typeof Compass }[] = [
     { id: "overview", label: "Overview", icon: Compass },
+    ...(SHOW_GALLERY_TAB
+      ? [{ id: "gallery" as const, label: "Gallery", icon: Images }]
+      : []),
     { id: "reviews", label: "Public Reviews", icon: MessageSquareText },
     { id: "map", label: "Map", icon: MapPin },
   ];
@@ -198,11 +225,14 @@ function TempleDetailContent() {
           </div>
         </div>
 
-        {/* 3-Tab View Switcher */}
+        {/* Tab View Switcher */}
         <div
           role="tablist"
           aria-label="Temple information sections"
-          className="mt-5 grid grid-cols-3 gap-2.5 border-b border-[var(--border)] pb-5"
+          className={cn(
+            "mt-5 grid gap-2.5 border-b border-[var(--border)] pb-5",
+            SHOW_GALLERY_TAB ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"
+          )}
         >
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -533,7 +563,19 @@ function TempleDetailContent() {
           </div>
         )}
 
-        {/* Tab 2: Public Reviews & Community Info */}
+        {/* Tab 2: Photos & Videos Gallery */}
+        {SHOW_GALLERY_TAB && activeTab === "gallery" && (
+          <div className="mt-6">
+            <TempleGallery
+              templeName={temple.name}
+              photos={galleryItems}
+              videos={galleryVideos}
+              videosLoading={videosLoading}
+            />
+          </div>
+        )}
+
+        {/* Tab 3: Public Reviews & Community Info */}
         {activeTab === "reviews" && (
           <div className="mt-6">
             <TempleReviewsSection templeId={temple.id} templeName={temple.name} />

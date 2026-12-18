@@ -75,7 +75,10 @@ export function Navbar() {
               setMobileMenuOpen(false);
             }}
             aria-label="Toggle search"
-            className="xl:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)] active:scale-95 transition-all cursor-pointer"
+            className={cn(
+              "h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)] active:scale-95 transition-all cursor-pointer",
+              pathname === "/" ? "hidden md:inline-flex xl:hidden" : "inline-flex xl:hidden"
+            )}
           >
             {mobileSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
           </button>
@@ -91,7 +94,7 @@ export function Navbar() {
             <span>{language === "en" ? "EN" : "हिं"}</span>
           </button>
 
-          {/* Mobile Menu Toggle */}
+          {/* Tablet Menu Toggle (hidden on mobile where bottom nav handles More) */}
           <button
             type="button"
             onClick={() => {
@@ -100,7 +103,7 @@ export function Navbar() {
             }}
             aria-label="Open navigation menu"
             aria-expanded={mobileMenuOpen}
-            className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)] active:scale-95 transition-all cursor-pointer"
+            className="hidden md:inline-flex lg:hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)] active:scale-95 transition-all cursor-pointer"
           >
             {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -160,18 +163,23 @@ export function Navbar() {
 
       {/* Expandable Search Drawer */}
       {mobileSearchOpen && (
-        <div className="border-t border-[var(--border)] bg-white px-4 py-3 xl:hidden">
+        <div
+          className={cn(
+            "border-t border-[var(--border)] bg-white px-4 py-3",
+            pathname === "/" ? "hidden md:block xl:hidden" : "xl:hidden"
+          )}
+        >
           <div className="mx-auto max-w-2xl">
             <SearchBar variant="navbar" />
           </div>
         </div>
       )}
 
-      {/* Compact Mobile Drawer */}
+      {/* Compact Tablet Drawer */}
       {mobileMenuOpen && (
         <nav
           aria-label="Mobile menu"
-          className="border-t border-[var(--border)] bg-white px-4 py-3 lg:hidden"
+          className="hidden md:block lg:hidden border-t border-[var(--border)] bg-white px-4 py-3"
         >
           <div className="grid grid-cols-2 gap-2">
             {mainNavItems.map((item) => {

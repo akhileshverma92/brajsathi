@@ -7,6 +7,7 @@ import { ArrowLeft, CheckCircle2, Clock } from "lucide-react";
 import { fetchTravelGuideBySlug } from "@/lib/firestore-data";
 import { TravelGuide } from "@/types";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
+import { MarkdownContent } from "@/components/shared/MarkdownContent";
 import { SafeImage } from "@/components/shared/SafeImage";
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -103,17 +104,34 @@ function TravelGuideDetailContent() {
             </div>
           )}
 
-          <div className="mt-8 space-y-7">
-            {guide.sections?.map((sec) => (
-              <section key={sec.heading}>
+          {guide.sections?.length > 1 && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              {guide.sections.map((sec, idx) => (
+                <a
+                  key={sec.heading}
+                  href={`#guide-sec-${idx}`}
+                  className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] transition-colors"
+                >
+                  {sec.heading}
+                </a>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-8 space-y-8">
+            {guide.sections?.map((sec, idx) => (
+              <section
+                key={sec.heading}
+                id={`guide-sec-${idx}`}
+                className="scroll-mt-20 border-t border-[var(--border)]/60 pt-6 first:border-0 first:pt-0"
+              >
                 <h2 className="font-serif text-2xl font-semibold text-[var(--foreground)]">
                   {sec.heading}
                 </h2>
-                <div className="mt-3 space-y-3 text-sm leading-relaxed text-[var(--muted)] sm:text-base">
-                  {sec.content.map((para, i) => (
-                    <p key={i}>{para}</p>
-                  ))}
-                </div>
+                <MarkdownContent
+                  content={(sec.content || []).join("\n\n")}
+                  className="mt-3"
+                />
               </section>
             ))}
           </div>

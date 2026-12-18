@@ -72,15 +72,6 @@ export default function TemplesDirectoryPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <Breadcrumbs items={[{ label: "Temples" }]} />
 
-      <div>
-        <h1 className="font-serif text-3xl font-bold text-[var(--foreground)] sm:text-4xl">
-          Braj Temple Directory
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">
-          Search sacred shrines across Vrindavan, Mathura, Barsana, Govardhan, and
-          Nandgaon.
-        </p>
-      </div>
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-4">
         <div className="lg:col-span-1">

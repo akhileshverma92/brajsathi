@@ -23,6 +23,25 @@ rules_version = '2';
 //     - templeId: string (optional, immutable, == templeId, <= 128 chars)
 //     - id: string (optional, immutable, == reviewId, <= 128 chars)
 //
+// Subcollection: temples/{templeId}/galleryVideos/{videoId}
+//   - Publicly readable ONLY when isPublished == true (or by admin); admin-only write.
+//   Fields:
+//     - type: string (required, == 'video')
+//     - platform: string (required, in ['instagram', 'youtube'])
+//     - title: string (required, 1..160 chars)
+//     - url: string (required, 10..500 chars, http/https URL)
+//     - embedId: string (required, 3..100 chars)
+//     - aspectRatio: string (required, in ['9:16', '16:9'])
+//     - displayOrder: number (required)
+//     - isPublished: bool (required)
+//     - id: string (optional, == videoId, 1..128 chars)
+//     - kind: string (optional, in ['reel', 'post', 'short', 'video'])
+//     - thumbnailUrl: string | null (optional, <= 500 chars)
+//     - caption: string | null (optional, <= 500 chars)
+//     - creatorCredit: string | null (optional, <= 120 chars)
+//     - createdAt: timestamp | string | null (optional)
+//     - updatedAt: timestamp | string | null (optional)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -91,6 +110,52 @@ service cloud.firestore {
         && (!('id' in data) || (validStringLength(data.id, 1, 128) && data.id == reviewId));
     }
 
+    function isValidGalleryVideo(data, videoId) {
+      return hasRequiredFields([
+          'type',
+          'platform',
+          'title',
+          'url',
+          'embedId',
+          'aspectRatio',
+          'displayOrder',
+          'isPublished'
+        ])
+        && hasOnlyAllowedFields([
+          'id',
+          'type',
+          'platform',
+          'kind',
+          'title',
+          'url',
+          'embedId',
+          'thumbnailUrl',
+          'caption',
+          'creatorCredit',
+          'aspectRatio',
+          'displayOrder',
+          'isPublished',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.type == 'video'
+        && data.platform in ['instagram', 'youtube']
+        && validStringLength(data.title, 1, 160)
+        && validStringLength(data.url, 10, 500)
+        && (data.url.matches("^https://.*") || data.url.matches("^http://.*"))
+        && validStringLength(data.embedId, 3, 100)
+        && data.aspectRatio in ['9:16', '16:9']
+        && data.displayOrder is number
+        && data.isPublished is bool
+        && (!('id' in data) || (validStringLength(data.id, 1, 128) && data.id == videoId))
+        && (!('kind' in data) || data.kind in ['reel', 'post', 'short', 'video'])
+        && (!('thumbnailUrl' in data) || data.thumbnailUrl == null || validStringLength(data.thumbnailUrl, 0, 500))
+        && (!('caption' in data) || data.caption == null || validStringLength(data.caption, 0, 500))
+        && (!('creatorCredit' in data) || data.creatorCredit == null || validStringLength(data.creatorCredit, 0, 120))
+        && (!('createdAt' in data) || data.createdAt == null || data.createdAt is timestamp || validStringLength(data.createdAt, 1, 64))
+        && (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is timestamp || validStringLength(data.updatedAt, 1, 64));
+    }
+
     // Public read access for Braj Saarthi catalog collections; admin-only write
     match /destinations/{docId} {
       allow read: if true;
@@ -112,6 +177,12 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvoterIds', 'downvoterIds']);
       allow delete: if (isAuthenticated() && resource.data.authorId == request.auth.uid)
         || isAdmin();
+    }
+    match /temples/{templeId}/galleryVideos/{videoId} {
+      allow read: if isAdmin() || resource.data.isPublished == true;
+      allow create, update: if isAdmin()
+        && isValidGalleryVideo(request.resource.data, videoId);
+      allow delete: if isAdmin();
     }
     match /verifiedTemples/{docId} {
       allow read: if true;
