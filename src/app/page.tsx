@@ -18,6 +18,7 @@ import {
 } from "@/lib/firestore-data";
 import { Destination, Temple, TravelGuide } from "@/types";
 import { HeroSection } from "@/components/home/HeroSection";
+import { SafeImage } from "@/components/shared/SafeImage";
 import { DestinationCard } from "@/components/destinations/DestinationCard";
 import { TempleCard } from "@/components/temples/TempleCard";
 import { GuideCard } from "@/components/shared/GuideCard";
@@ -87,6 +88,34 @@ export default function HomePage() {
   return (
     <div>
       <HeroSection />
+
+      {/* Story-Style Braj Towns Quick Strip */}
+      {destinations.length > 0 && (
+        <section className="mx-auto max-w-7xl px-5 pt-7 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar sm:justify-center">
+            {destinations.map((dest) => (
+              <Link
+                key={dest.id}
+                href={`/destinations/${dest.slug}`}
+                className="group flex w-20 shrink-0 flex-col items-center gap-1.5 text-center"
+              >
+                <div className="relative h-20 w-20 overflow-hidden rounded-2xl border-2 border-[var(--border)] bg-[var(--surface-muted)] p-0.5 shadow-xs transition-all group-hover:border-[var(--accent)] group-hover:-translate-y-0.5">
+                  <div className="h-full w-full overflow-hidden rounded-[13px]">
+                    <SafeImage
+                      src={dest.image}
+                      alt={dest.name}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                </div>
+                <span className="truncate w-full text-xs font-semibold text-[var(--foreground)] group-hover:text-[var(--accent)]">
+                  {dest.name}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Destination Cards */}
       <section className="mx-auto max-w-7xl px-5 py-10 sm:py-14 sm:px-6 lg:px-8">

@@ -633,7 +633,9 @@ function TempleDetailContent() {
                       >
                         <div>
                           <p className="font-medium text-[var(--foreground)]">{d.place}</p>
-                          <p className="text-[var(--muted)]">{d.estimatedTime}</p>
+                          {d.estimatedTime && d.estimatedTime !== "null" && (
+                            <p className="text-[var(--muted)]">{d.estimatedTime}</p>
+                          )}
                         </div>
                         <span className="font-semibold text-[var(--accent)]">{d.distance}</span>
                       </div>

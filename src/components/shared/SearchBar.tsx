@@ -113,10 +113,10 @@ export function SearchBar({ variant = "hero", className }: SearchBarProps) {
     <div ref={wrapperRef} className={cn("relative w-full", className)}>
       <div
         className={cn(
-          "flex items-center gap-2.5 rounded-full border bg-white transition-shadow focus-within:ring-2 focus-within:ring-[var(--primary)]/25",
+          "flex items-center gap-2.5 rounded-full border bg-white transition-all focus-within:ring-2",
           variant === "hero"
-            ? "border-[var(--border)] px-5 py-3.5 shadow-md"
-            : "border-[var(--border)] px-3.5 py-2 text-sm shadow-xs"
+            ? "border-[var(--border)] pl-5 pr-2 py-2 shadow-[0_10px_28px_rgba(20,20,20,0.08)] focus-within:ring-[var(--accent)]/30"
+            : "border-[var(--border)] px-3.5 py-2 text-sm shadow-xs focus-within:ring-[var(--primary)]/25"
         )}
       >
         <Search className="h-4 w-4 shrink-0 text-[var(--muted)]" />
@@ -147,6 +147,20 @@ export function SearchBar({ variant = "hero", className }: SearchBarProps) {
             className="rounded-full p-1 text-[var(--muted)] hover:bg-[var(--surface)] cursor-pointer"
           >
             <X className="h-4 w-4" />
+          </button>
+        )}
+        {variant === "hero" && (
+          <button
+            type="button"
+            onClick={() => {
+              ensureLoaded();
+              setOpen(true);
+            }}
+            aria-label="Search"
+            className="hidden sm:inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] cursor-pointer"
+          >
+            <Search className="h-3.5 w-3.5" />
+            <span>Search</span>
           </button>
         )}
       </div>

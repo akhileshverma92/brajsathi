@@ -1,27 +1,30 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { MapPin, Train } from "lucide-react";
 import { Destination } from "@/types";
 import { SafeImage } from "@/components/shared/SafeImage";
 import { SaveButton } from "@/components/shared/SaveButton";
 
 export function DestinationCard({ destination }: { destination: Destination }) {
   return (
-    <div className="group relative flex flex-col overflow-hidden rounded-[24px] border border-[var(--border)] bg-white shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5">
-      <Link href={`/destinations/${destination.slug}`} className="relative aspect-[16/10] overflow-hidden bg-[var(--surface-muted)]">
+    <div className="group relative flex aspect-[4/4.3] sm:aspect-[4/4.5] flex-col justify-end overflow-hidden rounded-[28px] border border-black/10 bg-[#1c1917] shadow-[0_12px_32px_rgba(15,15,15,0.12)] transition-all duration-300 hover:-translate-y-1">
+      <Link
+        href={`/destinations/${destination.slug}`}
+        className="absolute inset-0 block"
+      >
         <SafeImage
           src={destination.image}
           alt={destination.name}
-          className="transition-transform duration-300 group-hover:scale-105"
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
-        <div className="absolute bottom-3 left-4 right-4 text-white">
-          <h3 className="font-serif text-xl font-semibold tracking-tight">
-            {destination.name}
-          </h3>
-        </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/15" />
       </Link>
 
-      <div className="absolute right-3 top-3">
+      {/* Top Floating Pill + Save */}
+      <div className="absolute left-3.5 right-3.5 top-3.5 z-10 flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1 rounded-full bg-black/50 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+          <MapPin className="h-3 w-3 text-[#ffd2a6]" />
+          <span>{destination.distanceFromMathura}</span>
+        </span>
         <SaveButton
           id={`dest-${destination.id}`}
           type="destination"
@@ -32,18 +35,29 @@ export function DestinationCard({ destination }: { destination: Destination }) {
         />
       </div>
 
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <p className="flex-1 text-sm leading-relaxed text-[var(--muted)] line-clamp-2">
-          {destination.description}
-        </p>
+      {/* Bottom Glass Info + Pill CTA */}
+      <div className="relative z-10 p-4 sm:p-5 text-white space-y-3">
+        <div>
+          <h3 className="font-serif text-2xl font-bold tracking-tight">
+            {destination.name}
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-white/80 line-clamp-2">
+            {destination.tagline || destination.description}
+          </p>
+        </div>
 
-        <Link
-          href={`/destinations/${destination.slug}`}
-          className="mt-3.5 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent)] hover:opacity-80 transition-opacity"
-        >
-          <span>Explore {destination.name}</span>
-          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-        </Link>
+        <div className="flex items-center justify-between gap-2 border-t border-white/15 pt-3">
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-white/80 truncate">
+            <Train className="h-3.5 w-3.5 shrink-0 text-[#ffd2a6]" />
+            <span className="truncate">{destination.nearestRailStation}</span>
+          </span>
+          <Link
+            href={`/destinations/${destination.slug}`}
+            className="inline-flex shrink-0 items-center justify-center rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#171717] shadow-sm hover:bg-white/90 transition-colors"
+          >
+            Explore
+          </Link>
+        </div>
       </div>
     </div>
   );
