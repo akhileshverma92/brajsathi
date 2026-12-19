@@ -1,18 +1,19 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Home,
   Compass,
-  CalendarRange,
-  MoreHorizontal,
   Building2,
+  User,
+  ChevronUp,
   Store,
   BookOpen,
+  CalendarRange,
   Heart,
-  User,
   ShieldCheck,
   Globe,
   X,
@@ -30,50 +31,87 @@ export function MobileBottomNavigation() {
   const t = isClient ? app.t : translations.en;
   const savedItems = isClient ? app.savedItems : [];
   const isHydrated = isClient && app.isHydrated;
-  const user = isClient ? app.user : null;
   const isAdmin = isClient && app.isAdmin;
   const { setLanguage } = app;
-  const [moreOpen, setMoreOpen] = useState(false);
 
-  // Close sheet on route change
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const lastScrollY = useRef(0);
+  const stopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Close floating menu on route change
   useEffect(() => {
     setMoreOpen(false);
+    setCollapsed(false);
   }, [pathname]);
+
+  // Collapse to Home pill while scrolling down; expand on scroll up, top, or scroll stop
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    lastScrollY.current = window.scrollY;
+
+    const onScroll = () => {
+      if (moreOpen) {
+        setCollapsed(false);
+        return;
+      }
+
+      const currentY = window.scrollY;
+      const delta = currentY - lastScrollY.current;
+
+      if (currentY <= 40) {
+        setCollapsed(false);
+      } else if (delta > 6) {
+        setCollapsed(true);
+      } else if (delta < -6) {
+        setCollapsed(false);
+      }
+
+      lastScrollY.current = currentY;
+
+      if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
+      stopTimerRef.current = setTimeout(() => {
+        setCollapsed(false);
+      }, 900);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
+    };
+  }, [moreOpen]);
 
   const primaryTabs = [
     { href: "/", label: t.nav.home, icon: Home },
     { href: "/explore", label: t.nav.explore, icon: Compass },
     { href: "/temples", label: t.nav.temples, icon: Building2 },
-    // { href: "/plan-yatra", label: t.nav.planShort, icon: CalendarRange }, // Hidden for now
+    { href: "/auth", label: "Profile", icon: User },
   ];
 
   const isMoreActive =
     moreOpen ||
     pathname.startsWith("/local-guide") ||
     pathname.startsWith("/travel-guide") ||
+    pathname.startsWith("/plan-yatra") ||
     pathname.startsWith("/saved") ||
-    pathname.startsWith("/auth") ||
     pathname.startsWith("/admin");
 
   const moreItems = [
     { href: "/local-guide", label: t.nav.localGuide, icon: Store },
     { href: "/travel-guide", label: t.nav.travelGuide, icon: BookOpen },
+    { href: "/plan-yatra", label: t.nav.planShort, icon: CalendarRange },
     {
       href: "/saved",
       label: t.nav.saved,
       icon: Heart,
       badge: isHydrated ? savedItems.length : 0,
     },
-    {
-      href: "/auth",
-      label: user ? user.displayName?.split(" ")[0] || "Account" : "Sign In",
-      icon: User,
-    },
   ];
 
-  return (
+  const navContent = (
     <>
-      {/* Mobile Bottom Sheet Modal for "More" */}
+      {/* Floating Popover Above Bottom Nav for "More" (matching dark glass theme) */}
       {moreOpen && (
         <div
           className="fixed inset-0 z-50 md:hidden no-print"
@@ -81,33 +119,32 @@ export function MobileBottomNavigation() {
           aria-modal="true"
           aria-label="More navigation options"
         >
-          {/* Backdrop */}
+          {/* Tap-outside backdrop */}
           <button
             type="button"
             aria-label="Close menu"
             onClick={() => setMoreOpen(false)}
-            className="absolute inset-0 bg-black/35 backdrop-blur-[2px] transition-opacity"
+            className="absolute inset-0 bg-black/30 backdrop-blur-[1px]"
           />
 
-          {/* Bottom Sheet */}
-          <div className="absolute bottom-0 left-0 right-0 rounded-t-[28px] border-t border-[var(--border)] bg-white px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl">
-            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[var(--border)]" />
-
+          {/* Floating Card Above Dock */}
+          <div
+            style={{ bottom: "calc(5.25rem + env(safe-area-inset-bottom))" }}
+            className="absolute left-4 right-4 mx-auto max-w-sm rounded-3xl border border-white/15 bg-[#1c1917]/95 backdrop-blur-xl p-4 text-white shadow-[0_16px_40px_rgba(0,0,0,0.45)]"
+          >
             <div className="flex items-center justify-between pb-3">
-              <h2 className="text-base font-semibold text-[var(--foreground)]">
-                More in Braj Saarthi
-              </h2>
+              <h2 className="text-sm font-semibold text-white">More Routes</h2>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
                 aria-label="Close"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-muted)] text-[var(--foreground)] cursor-pointer"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-white/80 hover:bg-white/25 hover:text-white cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2">
               {moreItems.map((item) => {
                 const Icon = item.icon;
                 const active = pathname.startsWith(item.href);
@@ -117,30 +154,18 @@ export function MobileBottomNavigation() {
                     href={item.href}
                     onClick={() => setMoreOpen(false)}
                     className={cn(
-                      "flex min-h-[52px] items-center justify-between rounded-2xl border px-3.5 py-2.5 text-sm font-medium transition-colors",
+                      "flex min-h-[46px] items-center justify-between rounded-2xl border px-3 py-2 text-xs font-medium transition-colors",
                       active
-                        ? "border-[var(--primary)] bg-[var(--primary)] text-white"
-                        : "border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] active:bg-[var(--surface-muted)]"
+                        ? "border-white/30 bg-white/20 text-white"
+                        : "border-white/10 bg-white/10 text-white/85 hover:bg-white/15"
                     )}
                   >
-                    <span className="inline-flex items-center gap-2.5">
-                      <Icon
-                        className={cn(
-                          "h-4 w-4 shrink-0",
-                          active ? "text-white" : "text-[var(--accent)]"
-                        )}
-                      />
-                      <span>{item.label}</span>
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <Icon className="h-4 w-4 shrink-0 text-[#ffd2a6]" />
+                      <span className="truncate">{item.label}</span>
                     </span>
                     {item.badge ? (
-                      <span
-                        className={cn(
-                          "rounded-full px-1.5 py-0.5 text-[10px] font-bold",
-                          active
-                            ? "bg-white text-[var(--primary)]"
-                            : "bg-[var(--accent-soft)] text-[var(--accent)]"
-                        )}
-                      >
+                      <span className="rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-bold text-white">
                         {item.badge}
                       </span>
                     ) : null}
@@ -152,10 +177,12 @@ export function MobileBottomNavigation() {
               <button
                 type="button"
                 onClick={() => setLanguage(language === "en" ? "hi" : "en")}
-                className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm font-medium text-[var(--foreground)] active:bg-[var(--surface-muted)] cursor-pointer"
+                className="col-span-2 flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/10 px-3 py-2 text-xs font-medium text-white/90 hover:bg-white/15 cursor-pointer"
               >
-                <Globe className="h-4 w-4 shrink-0 text-[var(--accent)]" />
-                <span>{language === "en" ? "हिंदी में बदलें" : "Switch to EN"}</span>
+                <Globe className="h-4 w-4 shrink-0 text-[#ffd2a6]" />
+                <span>
+                  {language === "en" ? "हिंदी में बदलें" : "Switch to EN"}
+                </span>
               </button>
 
               {/* Admin — strictly hidden from normal users */}
@@ -163,7 +190,7 @@ export function MobileBottomNavigation() {
                 <Link
                   href="/admin"
                   onClick={() => setMoreOpen(false)}
-                  className="col-span-2 flex min-h-[50px] items-center justify-center gap-2 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-4 py-2.5 text-sm font-semibold text-[var(--accent)]"
+                  className="col-span-2 flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-[var(--accent)]/50 bg-[var(--accent)]/25 px-4 py-2 text-xs font-semibold text-[#ffd2a6]"
                 >
                   <ShieldCheck className="h-4 w-4" />
                   <span>Admin Dashboard</span>
@@ -174,70 +201,81 @@ export function MobileBottomNavigation() {
         </div>
       )}
 
-      {/* 4-Tab Fixed Bottom Navigation */}
+      {/* Floating Pill Bottom Navigation Dock */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border)] bg-white/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden no-print"
+        style={{ bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
+        className={cn(
+          "fixed left-4 z-40 overflow-hidden rounded-full border border-white/15 bg-[#1c1917]/90 p-1.5 backdrop-blur-xl shadow-[0_12px_32px_rgba(0,0,0,0.3)] transition-[width,max-width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden no-print",
+          collapsed
+            ? "w-14 max-w-14"
+            : "w-[calc(100%-2rem)] max-w-sm"
+        )}
       >
-        <div className="grid grid-cols-4">
-          {primaryTabs.map((item) => {
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "relative flex min-h-[58px] flex-col items-center justify-center gap-1 py-2 text-[11px] transition-all active:scale-95",
-                  active
-                    ? "text-[var(--foreground)] font-semibold"
-                    : "text-[var(--muted)] font-medium"
-                )}
-              >
-                <div
-                  className={cn(
-                    "flex h-7 w-12 items-center justify-center rounded-full transition-colors",
-                    active && "bg-[var(--accent-soft)] text-[var(--accent)]"
-                  )}
-                >
-                  <Icon className="h-4.5 w-4.5" />
-                </div>
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-
-          {/* 4th Tab: More */}
+        {collapsed ? (
           <button
             type="button"
-            onClick={() => setMoreOpen((v) => !v)}
-            aria-expanded={moreOpen}
-            aria-label="More navigation options"
-            className={cn(
-              "relative flex min-h-[58px] flex-col items-center justify-center gap-1 py-2 text-[11px] transition-all active:scale-95 cursor-pointer",
-              isMoreActive
-                ? "text-[var(--foreground)] font-semibold"
-                : "text-[var(--muted)] font-medium"
-            )}
+            onClick={() => setCollapsed(false)}
+            aria-label="Expand navigation"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 active:scale-95 cursor-pointer"
           >
-            <div
+            <Home className="h-5 w-5" />
+          </button>
+        ) : (
+          <div className="grid grid-cols-5 items-center gap-1 transition-opacity duration-200">
+            {primaryTabs.map((item) => {
+              const active =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname.startsWith(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-label={item.label}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex h-11 items-center justify-center rounded-full transition-all duration-200 active:scale-95",
+                    active
+                      ? "bg-white/20 text-white shadow-xs"
+                      : "text-white/70 hover:text-white"
+                  )}
+                >
+                  <Icon className="h-5 w-5" />
+                </Link>
+              );
+            })}
+
+            {/* 5th Item: Up/Down Arrow toggle for floating More card */}
+            <button
+              type="button"
+              onClick={() => setMoreOpen((v) => !v)}
+              aria-expanded={moreOpen}
+              aria-label={moreOpen ? "Close more options" : "Open more options"}
               className={cn(
-                "relative flex h-7 w-12 items-center justify-center rounded-full transition-colors",
-                isMoreActive && "bg-[var(--accent-soft)] text-[var(--accent)]"
+                "relative flex h-11 items-center justify-center rounded-full transition-all duration-200 active:scale-95 cursor-pointer",
+                isMoreActive
+                  ? "bg-white/20 text-white shadow-xs"
+                  : "text-white/70 hover:text-white"
               )}
             >
-              <MoreHorizontal className="h-4.5 w-4.5" />
-              {isHydrated && savedItems.length > 0 && (
-                <span className="absolute right-1.5 top-0.5 h-2 w-2 rounded-full bg-[var(--accent)]" />
+              <ChevronUp
+                className={cn(
+                  "h-5 w-5 transition-transform duration-200",
+                  moreOpen && "rotate-180"
+                )}
+              />
+              {isHydrated && savedItems.length > 0 && !moreOpen && (
+                <span className="absolute right-3.5 top-2.5 h-2 w-2 rounded-full bg-[var(--accent)] ring-2 ring-[#1c1917]" />
               )}
-            </div>
-            <span>{language === "hi" ? "अन्य" : "More"}</span>
-          </button>
-        </div>
+            </button>
+          </div>
+        )}
       </nav>
     </>
   );
+
+  if (!isClient) return null;
+  return createPortal(navContent, document.body);
 }

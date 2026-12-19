@@ -11,6 +11,12 @@ import {
   User as UserIcon,
   CheckCircle2,
   AlertCircle,
+  Heart,
+  CalendarRange,
+  Globe,
+  ShieldCheck,
+  ChevronRight,
+  Compass,
 } from "lucide-react";
 import { useAppContext } from "@/components/shared/AppProviders";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
@@ -27,6 +33,8 @@ export default function AuthPage() {
     signOutUser,
     savedItems,
     savedItineraries,
+    language,
+    setLanguage,
   } = useAppContext();
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -80,61 +88,200 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-10 sm:px-6">
-      <Breadcrumbs items={[{ label: user ? "Account" : "Sign In" }]} />
+    <div className="mx-auto max-w-2xl px-4 pt-6 pb-28 sm:px-6 sm:py-10">
+      <Breadcrumbs items={[{ label: user ? "Profile" : "Sign In" }]} />
 
       {authLoading ? (
         <div className="rounded-3xl border border-[var(--border)] bg-white p-8 text-center text-sm text-[var(--muted)]">
           Checking authentication status...
         </div>
       ) : user ? (
-        <div className="rounded-3xl border border-[var(--border)] bg-white p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)] font-serif text-xl font-bold">
-              {(user.displayName || user.email || "B")[0].toUpperCase()}
-            </div>
-            <div>
-              <h1 className="font-serif text-2xl font-bold text-[var(--foreground)]">
-                {user.displayName || "Braj Yatri"}
-              </h1>
-              <p className="text-xs text-[var(--muted)]">{user.email}</p>
+        <div className="space-y-5">
+          {/* Profile Header Card */}
+          <div className="overflow-hidden rounded-3xl border border-[var(--border)] bg-white shadow-[var(--shadow-card)]">
+            <div className="h-20 bg-gradient-to-r from-[#fde6d2] via-[#fff3e6] to-[#f8dec4]" />
+            <div className="px-5 pb-6 sm:px-7">
+              <div className="-mt-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div className="flex items-end gap-3.5">
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt={user.displayName || "Profile"}
+                      className="h-20 w-20 rounded-2xl border-4 border-white object-cover shadow-md bg-white"
+                    />
+                  ) : (
+                    <div className="flex h-20 w-20 items-center justify-center rounded-2xl border-4 border-white bg-[var(--accent)] text-white font-serif text-3xl font-bold shadow-md">
+                      {(user.displayName || user.email || "B")[0].toUpperCase()}
+                    </div>
+                  )}
+                  <div className="pb-0.5 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h1 className="font-serif text-2xl font-bold text-[var(--foreground)] truncate">
+                        {user.displayName || "Braj Yatri"}
+                      </h1>
+                      {isAdmin && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent)]">
+                          <ShieldCheck className="h-3 w-3" />
+                          Admin
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[var(--muted)] truncate">
+                      {user.email}
+                    </p>
+                  </div>
+                </div>
+
+                <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-semibold text-emerald-700">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Cloud Synced
+                </span>
+              </div>
+
+              {/* Account Meta */}
+              <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                <Link
+                  href="/saved"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3.5 hover:border-[var(--accent)]/40 transition-colors"
+                >
+                  <div className="flex items-center justify-between text-[var(--accent)]">
+                    <Heart className="h-4 w-4" />
+                    <ChevronRight className="h-3.5 w-3.5 text-[var(--muted)]" />
+                  </div>
+                  <p className="mt-2 text-xl font-bold text-[var(--foreground)]">
+                    {savedItems.length}
+                  </p>
+                  <p className="text-[11px] text-[var(--muted)]">Saved Places</p>
+                </Link>
+
+                <Link
+                  href="/plan-yatra"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3.5 hover:border-[var(--accent)]/40 transition-colors"
+                >
+                  <div className="flex items-center justify-between text-[var(--accent)]">
+                    <CalendarRange className="h-4 w-4" />
+                    <ChevronRight className="h-3.5 w-3.5 text-[var(--muted)]" />
+                  </div>
+                  <p className="mt-2 text-xl font-bold text-[var(--foreground)]">
+                    {savedItineraries.length}
+                  </p>
+                  <p className="text-[11px] text-[var(--muted)]">Yatra Plans</p>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => setLanguage(language === "en" ? "hi" : "en")}
+                  className="col-span-2 sm:col-span-1 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3.5 text-left hover:border-[var(--accent)]/40 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center justify-between text-[var(--accent)]">
+                    <Globe className="h-4 w-4" />
+                    <span className="text-[10px] font-semibold text-[var(--accent)]">
+                      Switch
+                    </span>
+                  </div>
+                  <p className="mt-2 text-base font-bold text-[var(--foreground)]">
+                    {language === "en" ? "English" : "हिंदी"}
+                  </p>
+                  <p className="text-[11px] text-[var(--muted)]">App Language</p>
+                </button>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>
-              Signed in with Firebase. Your {savedItems.length} saved places and{" "}
-              {savedItineraries.length} itineraries sync to your account.
-            </span>
-          </div>
+          {/* Recent Saved Places Preview */}
+          {savedItems.length > 0 && (
+            <div className="rounded-3xl border border-[var(--border)] bg-white p-5 sm:p-6 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-serif text-lg font-bold text-[var(--foreground)]">
+                  Recently Saved
+                </h2>
+                <Link
+                  href="/saved"
+                  className="text-xs font-semibold text-[var(--accent)] hover:underline"
+                >
+                  View all →
+                </Link>
+              </div>
+              <div className="divide-y divide-[var(--border)]">
+                {savedItems.slice(0, 3).map((item) => (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0 hover:opacity-80 transition-opacity"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        className="h-10 w-10 shrink-0 rounded-xl object-cover bg-[var(--surface-muted)]"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-[var(--foreground)]">
+                          {item.title}
+                        </p>
+                        <p className="truncate text-xs text-[var(--muted)]">
+                          {item.subtitle}
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted)]" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
 
-          <div className={cn("grid grid-cols-1 gap-3", isAdmin && "sm:grid-cols-2")}>
+          {/* Account Actions */}
+          <div className="rounded-3xl border border-[var(--border)] bg-white p-4 sm:p-5 shadow-xs space-y-2">
+            <div className="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+              Account &amp; Quick Links
+            </div>
+
+            <div className="flex items-center justify-between rounded-2xl bg-[var(--background)] px-3.5 py-2.5 text-xs">
+              <span className="text-[var(--muted)]">Member Since</span>
+              <span className="font-semibold text-[var(--foreground)]">
+                {user.metadata?.creationTime
+                  ? new Date(user.metadata.creationTime).toLocaleDateString(
+                      "en-IN",
+                      { day: "numeric", month: "short", year: "numeric" }
+                    )
+                  : "Active"}
+              </span>
+            </div>
+
             <Link
-              href="/saved"
-              className="flex min-h-[44px] items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+              href="/temples"
+              className="flex items-center justify-between rounded-2xl px-3.5 py-3 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--background)] transition-colors"
             >
-              View Saved Places
+              <span className="inline-flex items-center gap-2.5">
+                <Compass className="h-4 w-4 text-[var(--accent)]" />
+                <span>Browse Temples</span>
+              </span>
+              <ChevronRight className="h-4 w-4 text-[var(--muted)]" />
             </Link>
+
             {isAdmin && (
               <Link
                 href="/admin"
-                className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white transition-colors"
+                className="flex items-center justify-between rounded-2xl bg-[var(--accent-soft)]/70 px-3.5 py-3 text-sm font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft)] transition-colors"
               >
-                <Database className="h-4 w-4" />
-                Admin Dashboard
+                <span className="inline-flex items-center gap-2.5">
+                  <Database className="h-4 w-4" />
+                  <span>Admin Dashboard</span>
+                </span>
+                <ChevronRight className="h-4 w-4" />
               </Link>
             )}
-          </div>
 
-          <button
-            type="button"
-            onClick={() => signOutUser()}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
-          >
-            <LogOut className="h-4 w-4" />
-            Sign Out
-          </button>
+            <button
+              type="button"
+              onClick={() => signOutUser()}
+              className="mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Sign Out</span>
+            </button>
+          </div>
         </div>
       ) : (
         <div className="rounded-3xl border border-[var(--border)] bg-white p-6 sm:p-8 shadow-xs">

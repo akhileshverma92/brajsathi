@@ -33,8 +33,10 @@ export function EarlyAccessGate({
     if (!EARLY_ACCESS_MODE || !isClient || authLoading) return;
     if (!isAdmin && !isAllowedPublicRoute) {
       router.replace("/early-access");
+    } else if (isAdmin && pathname === "/early-access") {
+      router.replace("/");
     }
-  }, [isClient, authLoading, isAdmin, isAllowedPublicRoute, router]);
+  }, [isClient, authLoading, isAdmin, isAllowedPublicRoute, pathname, router]);
 
   if (!EARLY_ACCESS_MODE) {
     return (
