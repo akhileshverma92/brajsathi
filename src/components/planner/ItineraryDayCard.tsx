@@ -1,18 +1,24 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
+  BedDouble,
+  Car,
+  Check,
   Clock,
+  Edit3,
   ExternalLink,
+  Moon,
   Plus,
+  Sun,
+  Ticket,
   Trash2,
   Utensils,
-  Car,
-  Edit3,
-  Check,
+  Waves,
 } from "lucide-react";
 import { ItineraryDay, ItineraryStop } from "@/types";
-import { getGoogleMapsUrl } from "@/lib/utils";
+import { cn, getGoogleMapsUrl } from "@/lib/utils";
 
 interface ItineraryDayCardProps {
   day: ItineraryDay;
@@ -20,6 +26,171 @@ interface ItineraryDayCardProps {
   onRemoveStop: (dayNum: number, stopId: string) => void;
   onAddStop: (dayNum: number, stop: ItineraryStop) => void;
   onUpdateDayTitle: (dayNum: number, title: string) => void;
+}
+
+/**
+ * Formats a single 24h or 12h time token (e.g. "07:45", "17:00", "05:30 PM")
+ * into consistent 12-hour AM/PM format (e.g. "7:45 AM", "5:00 PM").
+ */
+function formatSingleTime(raw: string, contextHint?: "morning" | "evening"): string {
+  const token = raw.trim();
+  if (!token) return token;
+
+  // Already includes AM/PM
+  const ampmMatch = token.match(/^(\d{1,2}):(\d{2})\s*(am|pm)$/i);
+  if (ampmMatch) {
+    const h = Number(ampmMatch[1]);
+    const m = ampmMatch[2];
+    const period = ampmMatch[3].toUpperCase();
+    return `${h}:${m} ${period}`;
+  }
+
+  const hmMatch = token.match(/^(\d{1,2}):(\d{2})$/);
+  if (!hmMatch) return token;
+
+  const h24 = Number(hmMatch[1]);
+  const m = hmMatch[2];
+  if (Number.isNaN(h24) || h24 > 23) return token;
+
+  if (h24 >= 12) {
+    const h12 = h24 === 12 ? 12 : h24 - 12;
+    return `${h12}:${m} PM`;
+  }
+
+  if (h24 === 0) {
+    return `12:${m} AM`;
+  }
+
+  // If the DB stored "05:30-09:00" under Evening without PM, infer PM cleanly
+  if (contextHint === "evening" && h24 >= 1 && h24 <= 11) {
+    return `${h24}:${m} PM`;
+  }
+
+  return `${h24}:${m} AM`;
+}
+
+function formatTimeRange(
+  rawRange: string,
+  contextHint?: "morning" | "evening"
+): string {
+  const cleaned = rawRange.trim();
+  const parts = cleaned.split(/\s*[–—-]\s*/);
+  if (parts.length !== 2) return cleaned;
+
+  const start = parts[0].trim();
+  const end = parts[1].trim();
+
+  // Infer morning/evening hint for start/end if neither has AM/PM
+  const startHasPeriod = /(am|pm)/i.test(start);
+  const endHasPeriod = /(am|pm)/i.test(end);
+
+  if (!startHasPeriod && !endHasPeriod && contextHint === "evening") {
+    return `${formatSingleTime(start, "evening")} – ${formatSingleTime(end, "evening")}`;
+  }
+
+  return `${formatSingleTime(start)} – ${formatSingleTime(end)}`;
+}
+
+function parseTempleHours(darshanTimings?: string): {
+  morning?: string;
+  evening?: string;
+  raw?: string;
+} {
+  if (!darshanTimings) return {};
+  const parts = darshanTimings
+    .split("|")
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  let morning: string | undefined;
+  let evening: string | undefined;
+
+  for (const part of parts) {
+    const morningMatch = part.match(/^Morning:\s*(.+)$/i);
+    if (morningMatch) {
+      morning = formatTimeRange(morningMatch[1], "morning");
+      continue;
+    }
+    const eveningMatch = part.match(/^Evening:\s*(.+)$/i);
+    if (eveningMatch) {
+      evening = formatTimeRange(eveningMatch[1], "evening");
+    }
+  }
+
+  if (!morning && !evening) {
+    return { raw: darshanTimings };
+  }
+  return { morning, evening };
+}
+
+function MandirIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      {/* Flag / Dhwaja */}
+      <path d="M12 2.5v3" />
+      <path d="M12 2.75l3.5 1.15-3.5 1.15" />
+      {/* Main Shikhara Dome */}
+      <path d="M8 12c0-3 1.8-5.5 4-6.5 2.2 1 4 3.5 4 6.5" />
+      {/* Stepped Roof */}
+      <path d="M4.5 12h15" />
+      {/* Sanctuary Body */}
+      <path d="M6 12v8.5h12V12" />
+      {/* Arched Doorway */}
+      <path d="M10 20.5v-3.5a2 2 0 0 1 4 0v3.5" />
+      {/* Base */}
+      <path d="M3.5 20.5h17" />
+    </svg>
+  );
+}
+
+function getStopTypeMeta(type: ItineraryStop["type"]) {
+  switch (type) {
+    case "Temple":
+      return {
+        label: "Temple",
+        icon: MandirIcon,
+        dotClass: "bg-[var(--accent)] text-white",
+        badgeClass: "bg-[var(--accent-soft)] text-[var(--accent)]",
+      };
+    case "Ghat":
+      return {
+        label: "Ghat",
+        icon: Waves,
+        dotClass: "bg-sky-600 text-white",
+        badgeClass: "bg-sky-50 text-sky-700",
+      };
+    case "Food":
+      return {
+        label: "Food",
+        icon: Utensils,
+        dotClass: "bg-emerald-600 text-white",
+        badgeClass: "bg-emerald-50 text-emerald-700",
+      };
+    case "Rest":
+      return {
+        label: "Rest Break",
+        icon: BedDouble,
+        dotClass: "bg-stone-600 text-white",
+        badgeClass: "bg-stone-100 text-stone-700",
+      };
+    case "Travel":
+    default:
+      return {
+        label: "Travel",
+        icon: Car,
+        dotClass: "bg-indigo-600 text-white",
+        badgeClass: "bg-indigo-50 text-indigo-700",
+      };
+  }
 }
 
 export function ItineraryDayCard({
@@ -60,24 +231,31 @@ export function ItineraryDayCard({
   };
 
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-xs">
-      <div className="flex flex-col justify-between gap-3 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-center">
-        <div>
-          <span className="inline-block rounded-full bg-[var(--primary-soft)] px-3 py-0.5 text-xs font-semibold text-[var(--primary)]">
-            Day {day.day} • {day.focusDestination}
-          </span>
+    <div className="rounded-3xl border border-[var(--border)] bg-white p-4 sm:p-6 shadow-xs">
+      {/* Day Header */}
+      <div className="flex flex-col justify-between gap-2.5 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-block rounded-full bg-[var(--primary)] px-3 py-0.5 text-xs font-semibold text-white">
+              Day {day.day}
+            </span>
+            <span className="inline-block rounded-full bg-[var(--accent-soft)] px-3 py-0.5 text-xs font-semibold text-[var(--accent)]">
+              {day.focusDestination}
+            </span>
+          </div>
+
           {editingTitle ? (
             <div className="mt-2 flex items-center gap-2">
               <input
                 type="text"
                 value={titleDraft}
                 onChange={(e) => setTitleDraft(e.target.value)}
-                className="rounded-lg border border-[var(--border)] px-3 py-1 text-base font-semibold text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+                className="w-full sm:w-auto flex-1 rounded-xl border border-[var(--border)] px-3 py-1.5 text-base font-semibold text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
               />
               <button
                 type="button"
                 onClick={handleSaveTitle}
-                className="rounded-full bg-[var(--primary)] p-1.5 text-white cursor-pointer"
+                className="rounded-full bg-[var(--primary)] p-2 text-white cursor-pointer"
                 aria-label="Save day title"
               >
                 <Check className="h-4 w-4" />
@@ -85,7 +263,7 @@ export function ItineraryDayCard({
             </div>
           ) : (
             <div className="mt-2 flex items-center gap-2">
-              <h3 className="font-serif text-xl font-bold text-[var(--foreground)]">
+              <h3 className="font-serif text-xl sm:text-2xl font-bold text-[var(--foreground)]">
                 {day.title}
               </h3>
               {isEditing && (
@@ -96,7 +274,7 @@ export function ItineraryDayCard({
                     setEditingTitle(true);
                   }}
                   aria-label="Edit day title"
-                  className="rounded-full p-1 text-[var(--muted)] hover:bg-[var(--surface)] cursor-pointer no-print"
+                  className="rounded-full p-1.5 text-[var(--muted)] hover:bg-[var(--surface-muted)] cursor-pointer no-print"
                 >
                   <Edit3 className="h-4 w-4" />
                 </button>
@@ -105,61 +283,222 @@ export function ItineraryDayCard({
           )}
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
-          <Car className="h-4 w-4 text-[var(--primary)]" />
+        <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-muted)]/60 px-3 py-1 text-xs font-medium text-[var(--muted)]">
+          <Car className="h-3.5 w-3.5 text-[var(--accent)]" />
           <span>{day.estimatedTravelDuration}</span>
         </div>
       </div>
 
-      {/* Stops Timeline */}
-      <div className="mt-5 space-y-4">
-        {day.stops.map((stop) => (
-          <div
-            key={stop.id}
-            className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)]/70 p-4 sm:flex-row sm:items-start"
-          >
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-[var(--foreground)] border border-[var(--border)]">
-                  <Clock className="h-3 w-3 text-[var(--primary)]" />
-                  {stop.timeSlot}
-                </span>
-                <span className="text-xs font-medium text-[var(--accent)]">
-                  {stop.type} • {stop.duration}
-                </span>
-              </div>
-              <h4 className="text-base font-semibold text-[var(--foreground)]">
-                {stop.title}
-              </h4>
-              <p className="text-xs text-[var(--muted)]">{stop.notes}</p>
-            </div>
+      {/* Clear Legend for Visit Time vs Official Temple Hours */}
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[var(--muted)]">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-[var(--primary)]" />
+          <span>
+            <strong className="font-semibold text-[var(--foreground)]">Visit Time</strong> = When you go in this plan
+          </span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-[var(--accent)]" />
+          <span>
+            <strong className="font-semibold text-[var(--foreground)]">Official Temple Hours</strong> = Open timings from DB
+          </span>
+        </span>
+      </div>
 
-            <div className="flex items-center gap-2 shrink-0 no-print">
-              {stop.mapQuery && (
-                <a
-                  href={getGoogleMapsUrl(stop.mapQuery)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+      {/* Chronological Timeline Stops */}
+      <div className="mt-5">
+        {day.stops.map((stop, idx) => {
+          const isLast = idx === day.stops.length - 1;
+          const typeMeta = getStopTypeMeta(stop.type);
+          const TypeIcon = typeMeta.icon;
+          const hours = parseTempleHours(stop.darshanTimings);
+          const hasOfficialHours = Boolean(
+            hours.morning || hours.evening || hours.raw
+          );
+          const formattedVisitSlot = formatTimeRange(stop.timeSlot);
+
+          return (
+            <div key={stop.id} className="relative flex gap-3 sm:gap-4">
+              {/* Timeline Rail + Node */}
+              <div className="flex flex-col items-center shrink-0">
+                <span
+                  className={cn(
+                    "flex h-8 w-8 items-center justify-center rounded-full shadow-xs ring-4 ring-white",
+                    typeMeta.dotClass
+                  )}
                 >
-                  <span>Maps</span>
-                  <ExternalLink className="h-3 w-3 text-[var(--primary)]" />
-                </a>
-              )}
-              {isEditing && (
-                <button
-                  type="button"
-                  onClick={() => onRemoveStop(day.day, stop.id)}
-                  aria-label={`Remove ${stop.title}`}
-                  className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Remove</span>
-                </button>
-              )}
+                  <TypeIcon className="h-3.5 w-3.5" />
+                </span>
+                {!isLast && (
+                  <span className="my-1 w-0.5 flex-1 bg-[var(--border)] rounded-full" />
+                )}
+              </div>
+
+              {/* Stop Content Card */}
+              <div
+                className={cn(
+                  "min-w-0 flex-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/55 p-3.5 sm:p-4 transition-colors",
+                  !isLast ? "mb-4" : "mb-0"
+                )}
+              >
+                {/* Row 1: YOUR PLANNED VISIT TIME (Dark Primary Pill) + Type */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-2.5 py-1 text-[11px] font-semibold text-white">
+                      <Clock className="h-3 w-3 shrink-0 opacity-85" />
+                      <span className="uppercase tracking-wider text-[10px] opacity-75">
+                        Visit
+                      </span>
+                      <span>{formattedVisitSlot}</span>
+                    </span>
+                    <span className="rounded-full border border-[var(--border)] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[var(--muted)]">
+                      {stop.duration}
+                    </span>
+                  </div>
+
+                  <span
+                    className={cn(
+                      "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                      typeMeta.badgeClass
+                    )}
+                  >
+                    {typeMeta.label}
+                  </span>
+                </div>
+
+                {/* Row 2: Title + Entry Fee */}
+                <div className="mt-2.5 flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="text-base sm:text-[17px] font-bold text-[var(--foreground)] leading-snug">
+                        {stop.title}
+                      </h4>
+                      {stop.entryFee && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
+                          <Ticket className="h-3 w-3 shrink-0" />
+                          <span>{stop.entryFee}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Clearly Separated Official Temple Hours Box */}
+                    {hasOfficialHours && (
+                      <div className="rounded-xl border border-[var(--accent)]/20 bg-[var(--accent-soft)]/45 p-2.5 sm:px-3">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)]">
+                          Official Temple Open Hours
+                        </p>
+                        {hours.morning || hours.evening ? (
+                          <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-3">
+                            {hours.morning && (
+                              <div className="flex items-center gap-1.5 text-xs text-[var(--foreground)]">
+                                <Sun className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                                <span className="text-[var(--muted)]">Morning:</span>
+                                <span className="font-semibold">{hours.morning}</span>
+                              </div>
+                            )}
+                            {hours.evening && (
+                              <div className="flex items-center gap-1.5 text-xs text-[var(--foreground)]">
+                                <Moon className="h-3.5 w-3.5 shrink-0 text-indigo-700" />
+                                <span className="text-[var(--muted)]">Evening:</span>
+                                <span className="font-semibold">{hours.evening}</span>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <p className="mt-1 text-xs font-medium text-[var(--foreground)]">
+                            {hours.raw}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Helpful Notes / Tips */}
+                    {stop.notes && (
+                      <p className="text-xs leading-relaxed text-[var(--muted)]">
+                        {stop.notes}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Desktop Actions */}
+                  <div className="hidden sm:flex shrink-0 flex-col gap-2 no-print">
+                    <div className="flex items-center gap-2">
+                      {stop.templeSlug && (
+                        <Link
+                          href={`/temples/${stop.templeSlug}`}
+                          className="inline-flex h-9 items-center justify-center rounded-full bg-[var(--primary)] px-3.5 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] transition-colors whitespace-nowrap"
+                        >
+                          Temple Info
+                        </Link>
+                      )}
+                      {stop.mapQuery && (
+                        <a
+                          href={getGoogleMapsUrl(stop.mapQuery)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-9 items-center justify-center gap-1 rounded-full border border-[var(--border)] bg-white px-3.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--surface-muted)] transition-colors whitespace-nowrap"
+                        >
+                          <span>Maps</span>
+                          <ExternalLink className="h-3 w-3 text-[var(--accent)]" />
+                        </a>
+                      )}
+                    </div>
+                    {isEditing && (
+                      <button
+                        type="button"
+                        onClick={() => onRemoveStop(day.day, stop.id)}
+                        aria-label={`Remove ${stop.title}`}
+                        className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-red-200 bg-white px-3 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Mobile Full-Width Thumb-Friendly Actions */}
+                {(stop.templeSlug || stop.mapQuery || isEditing) && (
+                  <div className="mt-3 flex flex-wrap gap-2 sm:hidden no-print">
+                    {stop.templeSlug && (
+                      <Link
+                        href={`/temples/${stop.templeSlug}`}
+                        className="inline-flex h-9 flex-1 items-center justify-center rounded-full bg-[var(--primary)] px-3.5 text-xs font-semibold text-white active:scale-[0.98] transition-all whitespace-nowrap"
+                      >
+                        Temple Info
+                      </Link>
+                    )}
+                    {stop.mapQuery && (
+                      <a
+                        href={getGoogleMapsUrl(stop.mapQuery)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cn(
+                          "inline-flex h-9 items-center justify-center gap-1 rounded-full border border-[var(--border)] bg-white px-3.5 text-xs font-medium text-[var(--foreground)] active:scale-[0.98] transition-all whitespace-nowrap",
+                          stop.templeSlug ? "flex-1" : "w-full"
+                        )}
+                      >
+                        <span>Open Maps</span>
+                        <ExternalLink className="h-3 w-3 text-[var(--accent)]" />
+                      </a>
+                    )}
+                    {isEditing && (
+                      <button
+                        type="button"
+                        onClick={() => onRemoveStop(day.day, stop.id)}
+                        aria-label={`Remove ${stop.title}`}
+                        className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-full border border-red-200 bg-white px-3 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Remove Stop</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Add Custom Stop */}
@@ -168,33 +507,33 @@ export function ItineraryDayCard({
           {addingStop ? (
             <form
               onSubmit={handleCreateStop}
-              className="flex flex-col gap-2 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-3 sm:flex-row"
+              className="flex flex-col gap-2 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-3 sm:flex-row"
             >
               <input
                 type="text"
                 value={newStopTime}
                 onChange={(e) => setNewStopTime(e.target.value)}
                 placeholder="Time (e.g. 3:30 PM)"
-                className="w-full sm:w-32 rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-xs focus:outline-none"
+                className="w-full sm:w-32 rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs focus:outline-none"
               />
               <input
                 type="text"
                 value={newStopTitle}
                 onChange={(e) => setNewStopTitle(e.target.value)}
                 placeholder="Place or temple name..."
-                className="flex-1 rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-xs focus:outline-none"
+                className="flex-1 rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs focus:outline-none"
               />
               <div className="flex gap-2">
                 <button
                   type="submit"
-                  className="rounded-full bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="flex-1 sm:flex-none rounded-full bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
                   Add
                 </button>
                 <button
                   type="button"
                   onClick={() => setAddingStop(false)}
-                  className="rounded-full border border-[var(--border)] bg-white px-3 py-2 text-xs font-medium cursor-pointer"
+                  className="flex-1 sm:flex-none rounded-full border border-[var(--border)] bg-white px-3 py-2 text-xs font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -204,7 +543,7 @@ export function ItineraryDayCard({
             <button
               type="button"
               onClick={() => setAddingStop(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)] transition-colors cursor-pointer"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-dashed border-[var(--primary)] px-4 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)] transition-colors cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               Add stop to Day {day.day}
@@ -214,11 +553,15 @@ export function ItineraryDayCard({
       )}
 
       {/* Food Suggestion */}
-      <div className="mt-5 flex items-start gap-2.5 rounded-xl bg-[var(--primary-soft)]/55 p-3.5 text-xs text-[var(--foreground)]">
-        <Utensils className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
-        <div>
-          <span className="font-semibold">Food Suggestion: </span>
-          <span className="text-[var(--muted)]">{day.foodSuggestion}</span>
+      <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-emerald-200/70 bg-emerald-50/55 p-3.5 text-xs text-[var(--foreground)]">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700 shadow-xs">
+          <Utensils className="h-3.5 w-3.5" />
+        </span>
+        <div className="min-w-0 pt-0.5">
+          <p className="font-semibold text-emerald-950">Sattvic Food Suggestion</p>
+          <p className="mt-0.5 leading-relaxed text-[var(--muted)]">
+            {day.foodSuggestion}
+          </p>
         </div>
       </div>
     </div>

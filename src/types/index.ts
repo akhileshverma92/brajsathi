@@ -246,6 +246,9 @@ export interface ItineraryStop {
   duration: string;
   notes: string;
   mapQuery?: string;
+  templeSlug?: string;
+  darshanTimings?: string;
+  entryFee?: string;
 }
 
 export interface ItineraryDay {

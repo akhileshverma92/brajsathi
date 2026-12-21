@@ -60,37 +60,67 @@ export function SearchBar({ variant = "hero", className }: SearchBarProps) {
     const q = query.trim().toLowerCase();
     if (!q) return null;
 
+    const tokens = q.split(/\s+/).filter(Boolean);
+    const matchesAllTokens = (parts: Array<string | undefined | null | string[]>) => {
+      const haystack = parts
+        .flatMap((part) => (Array.isArray(part) ? part : [part]))
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return tokens.every((token) => haystack.includes(token));
+    };
+
     const matchedDestinations = destinations
-      .filter(
-        (d) =>
-          d.name.toLowerCase().includes(q) ||
-          d.description.toLowerCase().includes(q)
+      .filter((d) =>
+        matchesAllTokens([
+          d.name,
+          d.tagline,
+          d.description,
+          d.nearestRailStation,
+          d.highlights,
+          d.distanceFromMathura,
+        ])
       )
       .slice(0, 3);
 
     const matchedTemples = temples
-      .filter(
-        (item) =>
-          item.name.toLowerCase().includes(q) ||
-          item.destination.toLowerCase().includes(q) ||
-          item.category.toLowerCase().includes(q)
+      .filter((item) =>
+        matchesAllTokens([
+          item.name,
+          item.destination,
+          item.category,
+          item.description,
+          item.mapQuery,
+          item.nearbyPlaces,
+          item.templeRules,
+          item.visitorTips,
+        ])
       )
       .slice(0, 4);
 
     const matchedLocal = localPlaces
-      .filter(
-        (l) =>
-          l.name.toLowerCase().includes(q) ||
-          l.category.toLowerCase().includes(q) ||
-          l.destination.toLowerCase().includes(q)
+      .filter((l) =>
+        matchesAllTokens([
+          l.name,
+          l.category,
+          l.destination,
+          l.location,
+          l.description,
+          l.highlights,
+        ])
       )
       .slice(0, 4);
 
     const matchedGuides = travelGuides
-      .filter(
-        (g) =>
-          g.title.toLowerCase().includes(q) ||
-          g.summary.toLowerCase().includes(q)
+      .filter((g) =>
+        matchesAllTokens([
+          g.title,
+          g.subtitle,
+          g.category,
+          g.summary,
+          g.keyTakeaways,
+          g.relatedDestinations,
+        ])
       )
       .slice(0, 3);
 

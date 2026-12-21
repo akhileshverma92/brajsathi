@@ -20,18 +20,39 @@ const FAQS = [
     a: "Braj Saarthi is a calm, verified pilgrimage guide for first-time visitors and families travelling to Vrindavan, Mathura, Barsana, Govardhan, and Nandgaon.",
   },
   {
-    q: "What information will be included?",
-    a: "You'll find seasonal temple darshan and aarti timings, OpenStreetMap temple locations, nearby attractions, local prasad and stay options, and practical travel guides.",
+    q: "Is 2 days enough for Vrindavan and Mathura?",
+    a: "Yes — 2 days is enough to cover Mathura (Shri Krishna Janmabhoomi and Vishram Ghat) on Day 1 and key Vrindavan temples (Banke Bihari, Prem Mandir, ISKCON, and Nidhivan) on Day 2. Add a 3rd day if you also plan to visit Barsana or do Govardhan Parikrama.",
   },
   {
-    q: "Is Braj Saarthi free to use?",
-    a: "Yes. Braj Saarthi is free for pilgrims and visitors planning their Braj Yatra.",
+    q: "Which is better to visit first: Mathura or Vrindavan?",
+    a: "Most pilgrims arrive at Mathura Junction railway station first, visit Shri Krishna Janmabhoomi and Vishram Ghat in Mathura, and then continue 12–15 km to Vrindavan for afternoon and evening darshan at Banke Bihari, ISKCON, and Prem Mandir.",
   },
   {
-    q: "When will Early Access open?",
-    a: "We are finalizing verified temple schedules and routes. Join the waitlist above and we will email you as soon as public access opens.",
+    q: "Are mobile phones and cameras allowed inside Vrindavan temples?",
+    a: "Rules vary by shrine. Major temples such as Banke Bihari and Shri Krishna Janmabhoomi restrict phones and cameras inside the sanctum, while Prem Mandir allows outdoor photography. Braj Saarthi lists verified temple rules and cloakroom notes on each temple page.",
+  },
+  {
+    q: "When is Vrindavan less crowded, and what should I wear?",
+    a: "Weekdays (Tuesday to Thursday) outside major festivals like Holi, Janmashtami, and Radhashtami are noticeably calmer, with October to March offering the most comfortable weather. Modest, comfortable clothing is recommended across all Braj temples.",
+  },
+  {
+    q: "Where can families stay and eat in Vrindavan?",
+    a: "Braj Saarthi includes curated dharamshalas, ashrams, family hotels, pure vegetarian sattvic restaurants, prasad shops, and parking points near Parikrama Marg and major ghats.",
   },
 ];
+
+const FAQ_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQS.map((item) => ({
+    "@type": "Question",
+    name: item.q,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: item.a,
+    },
+  })),
+};
 
 export default function EarlyAccessPage() {
   const { isAdmin } = useAppContext();
@@ -83,6 +104,10 @@ export default function EarlyAccessPage() {
 
   return (
     <div className="min-h-dvh bg-[var(--background)] text-[var(--foreground)]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
+      />
       {/* Top Bar */}
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 pt-5 pb-2 sm:px-6">
         <div className="flex items-center gap-2">

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function PlanYatraPage() {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-5xl px-4 pt-6 pb-28 sm:px-6 sm:pt-10 md:pb-14 lg:px-8">
       <div className="no-print">
         <Breadcrumbs items={[{ label: "Plan Yatra" }]} />
         <h1 className="font-serif text-3xl font-bold text-[var(--foreground)] sm:text-4xl">

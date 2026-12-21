@@ -1,0 +1,34 @@
+# Braj Saarthi
+
+> Braj Saarthi is a calm, verified pilgrimage and travel companion for first-time visitors and families exploring Braj Bhoomi — Vrindavan, Mathura, Barsana, Govardhan, and Nandgaon.
+
+## Core Pages
+
+- [Home](https://vrindavanchale-7969a.web.app/): Search temples, destinations, local essentials, and travel guides across Braj Bhoomi.
+- [Early Access](https://vrindavanchale-7969a.web.app/early-access): Join the Braj Saarthi early access waitlist.
+- [Explore Destinations](https://vrindavanchale-7969a.web.app/explore): Overview of sacred Braj towns and an interactive OpenStreetMap directory of temples.
+- [Temples Directory](https://vrindavanchale-7969a.web.app/temples): Verified temple listings with seasonal darshan timings, aarti schedules, rules, visitor tips, OpenStreetMap locations, and community updates.
+- [Local Guide](https://vrindavanchale-7969a.web.app/local-guide): Curated sattvic restaurants, prasad shops, sweet shops, dharamshalas, hotels, parking, and medical stores.
+- [Travel Guides](https://vrindavanchale-7969a.web.app/travel-guide): Practical guides on getting around Braj, temple etiquette, elderly care, and yatra planning.
+- [Plan Your Yatra](https://vrindavanchale-7969a.web.app/plan-yatra): Build a balanced 1 to 5-day Braj Yatra itinerary.
+
+## Destinations Covered
+
+- **Vrindavan**: Banke Bihari Mandir, Prem Mandir, ISKCON Vrindavan, Nidhivan, Radha Raman Mandir, Madan Mohan Mandir, Yamuna Ghats, Vrindavan Parikrama Marg.
+- **Mathura**: Shri Krishna Janmabhoomi, Dwarkadhish Temple, Vishram Ghat, Mathura Junction (nearest major railway station for Vrindavan).
+- **Barsana**: Shri Radha Rani Temple (Ladli Ji), Kirti Mandir, Rangeeli Mahal (~40 km from Vrindavan).
+- **Govardhan**: Govardhan Hill Parikrama, Daan Ghati Mandir, Kusum Sarovar, Radha Kund.
+- **Nandgaon**: Nand Bhawan Temple, Pan Sarovar.
+
+## Key Topics & Visitor Questions Covered
+
+- **Temple Darshan & Aarti Timings**: Summer and winter opening/closing schedules for Banke Bihari, Prem Mandir, ISKCON, Nidhivan, and Radha Rani Temple.
+- **Travel & Distances**: Reaching Vrindavan from Delhi (~160–180 km via Yamuna Expressway), Mathura Junction railway connectivity, and Vrindavan to Barsana/Govardhan routes.
+- **Stays & Sattvic Food**: Dharamshalas, ashrams, family hotels, and pure veg / sattvic restaurants in Vrindavan and Mathura.
+- **Visitor Etiquette & Crowd Tips**: 2-day Mathura–Vrindavan itinerary planning, mobile phone and photography policies, modest dress guidance, and quieter weekday darshan windows.
+
+## Machine-Readable Endpoints
+
+- Sitemap: `/sitemap.xml`
+- Robots: `/robots.txt`
+- Web App Manifest: `/manifest.webmanifest`

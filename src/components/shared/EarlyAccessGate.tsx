@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Compass } from "lucide-react";
+import { AppLoader } from "@/components/shared/AppLoader";
 import { useAppContext } from "@/components/shared/AppProviders";
 import { EARLY_ACCESS_MODE } from "@/lib/early-access";
 import { useIsClient } from "@/lib/use-is-client";
@@ -65,14 +65,5 @@ export function EarlyAccessGate({
   }
 
   // While checking auth or redirecting non-admin visitors, never flash locked pages
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[var(--background)] px-4 text-center">
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--primary)] text-white animate-pulse">
-        <Compass className="h-5 w-5" />
-      </span>
-      <p className="text-xs font-medium text-[var(--muted)]">
-        Loading Braj Saarthi...
-      </p>
-    </div>
-  );
+  return <AppLoader fullScreen size="md" />;
 }

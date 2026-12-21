@@ -21,8 +21,8 @@ import {
   TravellerType,
   TripDuration,
 } from "@/types";
-import { generateDeterministicItinerary } from "@/data/itineraries";
 import { ItineraryDayCard } from "@/components/planner/ItineraryDayCard";
+import { AppLoader } from "@/components/shared/AppLoader";
 import { useAppContext } from "@/components/shared/AppProviders";
 import { cn } from "@/lib/utils";
 
@@ -66,8 +66,15 @@ export function ItineraryBuilder() {
   const [travellerType, setTravellerType] = useState<TravellerType>("Family");
   const [budget, setBudget] = useState<BudgetTier>("Comfort");
   const [transport, setTransport] = useState<TransportPreference>("E-rickshaw");
+  const [customNotes, setCustomNotes] = useState("");
 
   const [generatedPlan, setGeneratedPlan] = useState<ItineraryPlan | null>(null);
+  const [dataSources, setDataSources] = useState<{
+    templesCount: number;
+    localPlacesCount: number;
+  } | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
@@ -81,17 +88,48 @@ export function ItineraryBuilder() {
     );
   };
 
-  const handleGenerate = () => {
-    const plan = generateDeterministicItinerary({
-      destinations: selectedDestinations,
-      duration,
-      travellerType,
-      budget,
-      transport,
-    });
-    setGeneratedPlan(plan);
+  const handleGenerate = async () => {
+    setGenerating(true);
+    setGenerateError(null);
     setIsEditing(false);
     setSavedNotice(false);
+    try {
+      const resp = await fetch("/api/plan-yatra", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          destinations: selectedDestinations,
+          duration,
+          travellerType,
+          budget,
+          transport,
+          customNotes,
+        }),
+      });
+      const data = (await resp.json().catch(() => ({}))) as {
+        plan?: ItineraryPlan;
+        error?: string;
+        dataSources?: {
+          templesCount: number;
+          localPlacesCount: number;
+        };
+      };
+      if (!resp.ok || !data.plan) {
+        throw new Error(
+          data.error || "Could not generate your itinerary right now. Please try again."
+        );
+      }
+      setGeneratedPlan(data.plan);
+      setDataSources(data.dataSources ?? null);
+    } catch (err) {
+      setGenerateError(
+        err instanceof Error
+          ? err.message
+          : "Could not generate your itinerary right now. Please try again."
+      );
+    } finally {
+      setGenerating(false);
+    }
   };
 
   const handleRemoveStop = (dayNum: number, stopId: string) => {
@@ -139,6 +177,9 @@ export function ItineraryBuilder() {
     setTravellerType("Family");
     setBudget("Comfort");
     setTransport("E-rickshaw");
+    setCustomNotes("");
+    setDataSources(null);
+    setGenerateError(null);
     setIsEditing(false);
     setSavedNotice(false);
   };
@@ -152,7 +193,7 @@ export function ItineraryBuilder() {
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary-soft)] px-3 py-1 text-xs font-semibold text-[var(--primary)]">
                 <Sparkles className="h-3.5 w-3.5" />
-                Illustrative Sample Itinerary
+                Personalized Yatra Plan
               </span>
               <h2 className="mt-2 font-serif text-2xl font-bold text-[var(--foreground)] sm:text-3xl">
                 {generatedPlan.title}
@@ -220,11 +261,14 @@ export function ItineraryBuilder() {
             </div>
           </div>
 
-          <p className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50/75 border border-amber-200 p-3 text-xs text-amber-900">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+          <p className="mt-4 flex items-start gap-2 rounded-xl bg-[var(--accent-soft)]/60 border border-[var(--accent)]/25 p-3 text-xs text-[var(--foreground)]">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
             <span>
-              Generated using deterministic local sample data. Travel durations and
-              darshan windows are illustrative estimates—verify live timings locally.
+              Plan built using verified Braj Saarthi temple timings and local guides
+              {dataSources && (dataSources.templesCount > 0 || dataSources.localPlacesCount > 0)
+                ? ` (${dataSources.templesCount} temples, ${dataSources.localPlacesCount} local places).`
+                : "."}{" "}
+              Confirm any special festival schedule changes locally before visiting.
             </span>
           </p>
         </div>
@@ -432,6 +476,34 @@ export function ItineraryBuilder() {
                 );
               })}
             </div>
+
+            <div className="mt-6">
+              <label
+                htmlFor="yatra-custom-notes"
+                className="block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]"
+              >
+                Special Preferences (Optional)
+              </label>
+              <textarea
+                id="yatra-custom-notes"
+                rows={2}
+                value={customNotes}
+                onChange={(e) => setCustomNotes(e.target.value)}
+                placeholder="e.g., Travelling with elderly parents, want Prem Mandir evening fountain, pure sattvic meals..."
+                className="mt-2 w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Error Message */}
+        {generateError && (
+          <div
+            role="alert"
+            className="mt-5 flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs sm:text-sm text-rose-800"
+          >
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <span>{generateError}</span>
           </div>
         )}
 
@@ -439,7 +511,7 @@ export function ItineraryBuilder() {
         <div className="mt-8 flex items-center justify-between border-t border-[var(--border)] pt-6">
           <button
             type="button"
-            disabled={step === 1}
+            disabled={step === 1 || generating}
             onClick={() => setStep((s) => Math.max(1, s - 1))}
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-5 py-2.5 text-sm font-medium text-[var(--foreground)] disabled:opacity-40 cursor-pointer"
           >
@@ -459,11 +531,21 @@ export function ItineraryBuilder() {
           ) : (
             <button
               type="button"
+              disabled={generating}
               onClick={handleGenerate}
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--primary)] px-7 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[var(--primary-hover)] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--primary)] px-7 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[var(--primary-hover)] disabled:opacity-70 transition-colors cursor-pointer"
             >
-              <Sparkles className="h-4 w-4" />
-              <span>Generate Sample Itinerary</span>
+              {generating ? (
+                <>
+                  <AppLoader size="sm" />
+                  <span>Generating AI Plan...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  <span>Generate AI Itinerary</span>
+                </>
+              )}
             </button>
           )}
         </div>
