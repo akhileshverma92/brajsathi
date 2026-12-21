@@ -23,6 +23,19 @@ rules_version = '2';
 //     - templeId: string (optional, immutable, == templeId, <= 128 chars)
 //     - id: string (optional, immutable, == reviewId, <= 128 chars)
 //
+// Subcollection: localPlaces/{placeId}/reviews/{reviewId}
+//   Fields:
+//     - authorId: string (required, immutable, == request.auth.uid on create, 1..128 chars)
+//     - authorName: string (required, immutable, 1..80 chars)
+//     - text: string (required, immutable, 3..1000 chars)
+//     - upvoterIds: list (required, size == 0 on create, size <= 5000 on update)
+//     - downvoterIds: list (required, size == 0 on create, size <= 5000 on update)
+//     - createdAt: string (required, immutable, 1..64 chars)
+//     - tag: string (optional, immutable, <= 50 chars)
+//     - rating: number (optional, immutable, 1..5 inclusive)
+//     - placeId: string (optional, immutable, == placeId, <= 128 chars)
+//     - id: string (optional, immutable, == reviewId, <= 128 chars)
+//
 // Subcollection: temples/{templeId}/galleryVideos/{videoId}
 //   - Publicly readable ONLY when isPublished == true (or by admin); admin-only write.
 //   Fields:
@@ -118,6 +131,39 @@ service cloud.firestore {
         && (!('id' in data) || (validStringLength(data.id, 1, 128) && data.id == reviewId));
     }
 
+    function isValidLocalPlaceReview(data, placeId, reviewId) {
+      return hasRequiredFields([
+          'authorId',
+          'authorName',
+          'text',
+          'upvoterIds',
+          'downvoterIds',
+          'createdAt'
+        ])
+        && hasOnlyAllowedFields([
+          'id',
+          'placeId',
+          'authorId',
+          'authorName',
+          'text',
+          'tag',
+          'rating',
+          'upvoterIds',
+          'downvoterIds',
+          'createdAt'
+        ])
+        && validStringLength(data.authorId, 1, 128)
+        && validStringLength(data.authorName, 1, 80)
+        && validStringLength(data.text, 3, 1000)
+        && validStringLength(data.createdAt, 1, 64)
+        && isValidList(data.upvoterIds, 5000)
+        && isValidList(data.downvoterIds, 5000)
+        && (!('tag' in data) || validStringLength(data.tag, 0, 50))
+        && (!('rating' in data) || (data.rating is number && data.rating >= 1 && data.rating <= 5))
+        && (!('placeId' in data) || (validStringLength(data.placeId, 1, 128) && data.placeId == placeId))
+        && (!('id' in data) || (validStringLength(data.id, 1, 128) && data.id == reviewId));
+    }
+
     function isValidGalleryVideo(data, videoId) {
       return hasRequiredFields([
           'type',
@@ -209,6 +255,19 @@ service cloud.firestore {
     match /localPlaces/{docId} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+    match /localPlaces/{placeId}/reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isAuthenticated()
+        && isValidLocalPlaceReview(request.resource.data, placeId, reviewId)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.upvoterIds.size() == 0
+        && request.resource.data.downvoterIds.size() == 0;
+      allow update: if isAuthenticated()
+        && isValidLocalPlaceReview(request.resource.data, placeId, reviewId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvoterIds', 'downvoterIds']);
+      allow delete: if (isAuthenticated() && resource.data.authorId == request.auth.uid)
+        || isAdmin();
     }
     match /travelGuides/{docId} {
       allow read: if true;

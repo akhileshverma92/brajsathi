@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  Building2,
   Calendar,
   CheckCircle2,
   Compass,
@@ -13,6 +12,7 @@ import {
   MapPin,
   Train,
 } from "lucide-react";
+import { MandirIcon } from "@/components/shared/MandirIcon";
 import {
   fetchDestinationBySlug,
   fetchLocalPlaces,
@@ -201,7 +201,7 @@ function DestinationDetailContent() {
                 : "border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
             )}
           >
-            <Building2
+            <MandirIcon
               className={cn(
                 "h-4 w-4 shrink-0",
                 activeTab === "temples" ? "text-[var(--accent)]" : "text-[var(--muted)]"

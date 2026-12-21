@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation";
 import {
   Home,
   Compass,
-  Building2,
   User,
   ChevronUp,
   Store,
@@ -19,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { useAppContext } from "@/components/shared/AppProviders";
+import { MandirIcon } from "@/components/shared/MandirIcon";
 import { translations } from "@/data/navigation";
 import { useIsClient } from "@/lib/use-is-client";
 import { cn } from "@/lib/utils";
@@ -85,12 +85,13 @@ export function MobileBottomNavigation() {
   const primaryTabs = [
     { href: "/", label: t.nav.home, icon: Home },
     { href: "/explore", label: t.nav.explore, icon: Compass },
-    { href: "/temples", label: t.nav.temples, icon: Building2 },
+    { href: "/temples", label: t.nav.temples, icon: MandirIcon },
     { href: "/auth", label: "Profile", icon: User },
   ];
 
   const isMoreActive =
     moreOpen ||
+    pathname.startsWith("/braj-verified") ||
     pathname.startsWith("/local-guide") ||
     pathname.startsWith("/travel-guide") ||
     pathname.startsWith("/plan-yatra") ||
@@ -98,7 +99,7 @@ export function MobileBottomNavigation() {
     pathname.startsWith("/admin");
 
   const moreItems = [
-    { href: "/local-guide", label: t.nav.localGuide, icon: Store },
+    { href: "/braj-verified", label: t.nav.localGuide, icon: Store },
     { href: "/travel-guide", label: t.nav.travelGuide, icon: BookOpen },
     { href: "/plan-yatra", label: t.nav.planShort, icon: CalendarRange },
     {

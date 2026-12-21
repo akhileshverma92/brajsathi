@@ -2,7 +2,8 @@
 
 import { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { Search, X, MapPin, Building2, Store, BookOpen } from "lucide-react";
+import { Search, X, MapPin, Store, BookOpen } from "lucide-react";
+import { MandirIcon } from "@/components/shared/MandirIcon";
 import {
   fetchDestinations,
   fetchLocalPlaces,
@@ -232,7 +233,7 @@ export function SearchBar({ variant = "hero", className }: SearchBarProps) {
               {results.temples.length > 0 && (
                 <div>
                   <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
-                    <Building2 className="h-3.5 w-3.5" /> Temples
+                    <MandirIcon className="h-3.5 w-3.5" /> Temples
                   </p>
                   <div className="space-y-1.5">
                     {results.temples.map((temple) => (
@@ -266,7 +267,7 @@ export function SearchBar({ variant = "hero", className }: SearchBarProps) {
                     {results.localPlaces.map((place) => (
                       <Link
                         key={place.id}
-                        href={`/local-guide?category=${encodeURIComponent(place.category)}`}
+                        href={`/braj-verified/${encodeURIComponent(place.id)}`}
                         onClick={() => setOpen(false)}
                         className="flex items-center gap-3 rounded-xl p-2 hover:bg-[var(--surface)] transition-colors"
                       >

@@ -45,8 +45,8 @@ export function Footer() {
               </li>
               */}
               <li>
-                <Link href="/local-guide" className="hover:text-[var(--foreground)] transition-colors">
-                  Local Guide
+                <Link href="/braj-verified" className="hover:text-[var(--foreground)] transition-colors">
+                  Braj Verified
                 </Link>
               </li>
               <li>

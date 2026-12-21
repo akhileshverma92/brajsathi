@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import {
   fetchDestinations,
+  fetchLocalPlaces,
   fetchTemples,
   fetchTravelGuides,
 } from "@/lib/firestore-data";
@@ -32,9 +33,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
-      url: `${SITE_URL}/local-guide`,
+      url: `${SITE_URL}/braj-verified`,
       changeFrequency: "weekly",
-      priority: 0.8,
+      priority: 0.85,
     },
     {
       url: `${SITE_URL}/travel-guide`,
@@ -54,10 +55,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const [destinations, temples, guides] = await Promise.all([
+    const [destinations, temples, guides, places] = await Promise.all([
       fetchDestinations(),
       fetchTemples(),
       fetchTravelGuides(),
+      fetchLocalPlaces(),
     ]);
 
     const destinationRoutes: MetadataRoute.Sitemap = destinations.map((d) => ({
@@ -79,11 +81,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.75,
     }));
 
+    const verifiedPlaceRoutes: MetadataRoute.Sitemap = places.map((p) => ({
+      url: `${SITE_URL}/braj-verified/${encodeURIComponent(p.id)}`,
+      changeFrequency: "weekly",
+      priority: 0.75,
+    }));
+
     return [
       ...staticRoutes,
       ...destinationRoutes,
       ...templeRoutes,
       ...guideRoutes,
+      ...verifiedPlaceRoutes,
     ];
   } catch {
     return staticRoutes;

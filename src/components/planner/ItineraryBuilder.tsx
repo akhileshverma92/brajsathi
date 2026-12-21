@@ -23,6 +23,7 @@ import {
 } from "@/types";
 import { ItineraryDayCard } from "@/components/planner/ItineraryDayCard";
 import { AppLoader } from "@/components/shared/AppLoader";
+import { PeacockFeatherIcon } from "@/components/shared/PeacockFeatherIcon";
 import { useAppContext } from "@/components/shared/AppProviders";
 import { cn } from "@/lib/utils";
 
@@ -261,16 +262,15 @@ export function ItineraryBuilder() {
             </div>
           </div>
 
-          <p className="mt-4 flex items-start gap-2 rounded-xl bg-[var(--accent-soft)]/60 border border-[var(--accent)]/25 p-3 text-xs text-[var(--foreground)]">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
-            <span>
-              Plan built using verified Braj Saarthi temple timings and local guides
-              {dataSources && (dataSources.templesCount > 0 || dataSources.localPlacesCount > 0)
-                ? ` (${dataSources.templesCount} temples, ${dataSources.localPlacesCount} local places).`
-                : "."}{" "}
-              Confirm any special festival schedule changes locally before visiting.
-            </span>
-          </p>
+          {dataSources && (dataSources.templesCount > 0 || dataSources.localPlacesCount > 0) && (
+            <p className="mt-4 flex items-start gap-2 rounded-xl bg-[var(--accent-soft)]/50 border border-[var(--accent)]/20 p-3 text-xs text-[var(--foreground)]">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+              <span>
+                Plan built using {dataSources.templesCount} temples and{" "}
+                {dataSources.localPlacesCount} local places from the Braj Saarthi database.
+              </span>
+            </p>
+          )}
         </div>
 
         {/* Day Cards */}
@@ -542,7 +542,7 @@ export function ItineraryBuilder() {
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-4 w-4" />
+                  <PeacockFeatherIcon inverted className="h-4.5 w-4.5" />
                   <span>Generate AI Itinerary</span>
                 </>
               )}

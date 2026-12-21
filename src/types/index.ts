@@ -120,6 +120,19 @@ export interface TempleReview {
   createdAt: string;
 }
 
+export interface LocalPlaceReview {
+  id: string;
+  placeId: string;
+  authorId: string;
+  authorName: string;
+  text: string;
+  tag?: string;
+  rating?: number;
+  upvoterIds: string[];
+  downvoterIds: string[];
+  createdAt: string;
+}
+
 export type VideoPlatform = "instagram" | "youtube";
 export type VideoAspectRatio = "9:16" | "16:9";
 
@@ -248,6 +261,7 @@ export interface ItineraryStop {
   mapQuery?: string;
   templeSlug?: string;
   darshanTimings?: string;
+  seasonalTimings?: TempleTiming[];
   entryFee?: string;
 }
 

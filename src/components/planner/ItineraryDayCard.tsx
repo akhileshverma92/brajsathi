@@ -17,7 +17,8 @@ import {
   Utensils,
   Waves,
 } from "lucide-react";
-import { ItineraryDay, ItineraryStop } from "@/types";
+import { ItineraryDay, ItineraryStop, TempleTiming } from "@/types";
+import { MandirIcon } from "@/components/shared/MandirIcon";
 import { cn, getGoogleMapsUrl } from "@/lib/utils";
 
 interface ItineraryDayCardProps {
@@ -123,74 +124,155 @@ function parseTempleHours(darshanTimings?: string): {
   return { morning, evening };
 }
 
-function MandirIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.9}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      {/* Flag / Dhwaja */}
-      <path d="M12 2.5v3" />
-      <path d="M12 2.75l3.5 1.15-3.5 1.15" />
-      {/* Main Shikhara Dome */}
-      <path d="M8 12c0-3 1.8-5.5 4-6.5 2.2 1 4 3.5 4 6.5" />
-      {/* Stepped Roof */}
-      <path d="M4.5 12h15" />
-      {/* Sanctuary Body */}
-      <path d="M6 12v8.5h12V12" />
-      {/* Arched Doorway */}
-      <path d="M10 20.5v-3.5a2 2 0 0 1 4 0v3.5" />
-      {/* Base */}
-      <path d="M3.5 20.5h17" />
-    </svg>
-  );
-}
-
 function getStopTypeMeta(type: ItineraryStop["type"]) {
   switch (type) {
     case "Temple":
       return {
         label: "Temple",
         icon: MandirIcon,
-        dotClass: "bg-[var(--accent)] text-white",
-        badgeClass: "bg-[var(--accent-soft)] text-[var(--accent)]",
+        dotClass: "bg-[#111111] text-white",
+        badgeClass: "bg-[#f2f2f0] text-[#111111]",
       };
     case "Ghat":
       return {
         label: "Ghat",
         icon: Waves,
-        dotClass: "bg-sky-600 text-white",
-        badgeClass: "bg-sky-50 text-sky-700",
+        dotClass: "bg-white text-[#111111] border border-[#111111]/20",
+        badgeClass: "bg-[#f2f2f0] text-[#111111]",
       };
     case "Food":
       return {
         label: "Food",
         icon: Utensils,
-        dotClass: "bg-emerald-600 text-white",
-        badgeClass: "bg-emerald-50 text-emerald-700",
+        dotClass: "bg-white text-[#111111] border border-[#111111]/20",
+        badgeClass: "bg-[#f2f2f0] text-[#111111]",
       };
     case "Rest":
       return {
         label: "Rest Break",
         icon: BedDouble,
-        dotClass: "bg-stone-600 text-white",
-        badgeClass: "bg-stone-100 text-stone-700",
+        dotClass: "bg-[#f2f2f0] text-[#111111] border border-[#e6e6e3]",
+        badgeClass: "bg-[#f2f2f0] text-[#6e6e6a]",
       };
     case "Travel":
     default:
       return {
         label: "Travel",
         icon: Car,
-        dotClass: "bg-indigo-600 text-white",
-        badgeClass: "bg-indigo-50 text-indigo-700",
+        dotClass: "bg-white text-[#111111] border border-[#111111]/20",
+        badgeClass: "bg-[#f2f2f0] text-[#111111]",
       };
   }
+}
+
+function OfficialHoursBox({
+  darshanTimings,
+  seasonalTimings,
+}: {
+  darshanTimings?: string;
+  seasonalTimings?: TempleTiming[];
+}) {
+  const [seasonIdx, setSeasonIdx] = useState(0);
+
+  const seasons = seasonalTimings?.filter((s) => s.morning || s.evening) || [];
+  if (seasons.length > 0) {
+    const safeIdx = seasonIdx < seasons.length ? seasonIdx : 0;
+    const active = seasons[safeIdx];
+    const formattedMorning = active.morning
+      ? formatTimeRange(active.morning, "morning")
+      : undefined;
+    const formattedEvening = active.evening
+      ? formatTimeRange(active.evening, "evening")
+      : undefined;
+
+    return (
+      <div className="rounded-xl border border-[var(--border)] bg-[#f7f7f6] p-2.5 sm:px-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+            Official Temple Hours
+          </p>
+          {seasons.length > 1 ? (
+            <div
+              role="tablist"
+              aria-label="Season timings"
+              className="inline-flex items-center rounded-full border border-[var(--border)] bg-white p-0.5"
+            >
+              {seasons.map((s, idx) => (
+                <button
+                  key={`${s.season}-${idx}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === safeIdx}
+                  onClick={() => setSeasonIdx(idx)}
+                  className={cn(
+                    "rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition-all cursor-pointer whitespace-nowrap",
+                    idx === safeIdx
+                      ? "bg-[#111111] text-white"
+                      : "text-[var(--muted)] hover:text-[var(--foreground)]"
+                  )}
+                >
+                  {s.season}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span className="rounded-full border border-[var(--border)] bg-white px-2 py-0.5 text-[10px] font-semibold text-[var(--foreground)]">
+              {active.season}
+            </span>
+          )}
+        </div>
+        <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-3">
+          {formattedMorning && (
+            <div className="flex items-center gap-1.5 text-xs text-[var(--foreground)]">
+              <Sun className="h-3.5 w-3.5 shrink-0 text-[#111111]" />
+              <span className="text-[var(--muted)]">Morning:</span>
+              <span className="font-semibold">{formattedMorning}</span>
+            </div>
+          )}
+          {formattedEvening && (
+            <div className="flex items-center gap-1.5 text-xs text-[var(--foreground)]">
+              <Moon className="h-3.5 w-3.5 shrink-0 text-[#111111]" />
+              <span className="text-[var(--muted)]">Evening:</span>
+              <span className="font-semibold">{formattedEvening}</span>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const hours = parseTempleHours(darshanTimings);
+  if (!hours.morning && !hours.evening && !hours.raw) return null;
+
+  return (
+    <div className="rounded-xl border border-[var(--border)] bg-[#f7f7f6] p-2.5 sm:px-3">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+        Official Temple Hours
+      </p>
+      {hours.morning || hours.evening ? (
+        <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-3">
+          {hours.morning && (
+            <div className="flex items-center gap-1.5 text-xs text-[var(--foreground)]">
+              <Sun className="h-3.5 w-3.5 shrink-0 text-[#111111]" />
+              <span className="text-[var(--muted)]">Morning:</span>
+              <span className="font-semibold">{hours.morning}</span>
+            </div>
+          )}
+          {hours.evening && (
+            <div className="flex items-center gap-1.5 text-xs text-[var(--foreground)]">
+              <Moon className="h-3.5 w-3.5 shrink-0 text-[#111111]" />
+              <span className="text-[var(--muted)]">Evening:</span>
+              <span className="font-semibold">{hours.evening}</span>
+            </div>
+          )}
+        </div>
+      ) : (
+        <p className="mt-1 text-xs font-medium text-[var(--foreground)]">
+          {hours.raw}
+        </p>
+      )}
+    </div>
+  );
 }
 
 export function ItineraryDayCard({
@@ -311,10 +393,6 @@ export function ItineraryDayCard({
           const isLast = idx === day.stops.length - 1;
           const typeMeta = getStopTypeMeta(stop.type);
           const TypeIcon = typeMeta.icon;
-          const hours = parseTempleHours(stop.darshanTimings);
-          const hasOfficialHours = Boolean(
-            hours.morning || hours.evening || hours.raw
-          );
           const formattedVisitSlot = formatTimeRange(stop.timeSlot);
 
           return (
@@ -374,43 +452,18 @@ export function ItineraryDayCard({
                         {stop.title}
                       </h4>
                       {stop.entryFee && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
-                          <Ticket className="h-3 w-3 shrink-0" />
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[var(--foreground)]">
+                          <Ticket className="h-3 w-3 shrink-0 text-[var(--muted)]" />
                           <span>{stop.entryFee}</span>
                         </span>
                       )}
                     </div>
 
-                    {/* Clearly Separated Official Temple Hours Box */}
-                    {hasOfficialHours && (
-                      <div className="rounded-xl border border-[var(--accent)]/20 bg-[var(--accent-soft)]/45 p-2.5 sm:px-3">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)]">
-                          Official Temple Open Hours
-                        </p>
-                        {hours.morning || hours.evening ? (
-                          <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-3">
-                            {hours.morning && (
-                              <div className="flex items-center gap-1.5 text-xs text-[var(--foreground)]">
-                                <Sun className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
-                                <span className="text-[var(--muted)]">Morning:</span>
-                                <span className="font-semibold">{hours.morning}</span>
-                              </div>
-                            )}
-                            {hours.evening && (
-                              <div className="flex items-center gap-1.5 text-xs text-[var(--foreground)]">
-                                <Moon className="h-3.5 w-3.5 shrink-0 text-indigo-700" />
-                                <span className="text-[var(--muted)]">Evening:</span>
-                                <span className="font-semibold">{hours.evening}</span>
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <p className="mt-1 text-xs font-medium text-[var(--foreground)]">
-                            {hours.raw}
-                          </p>
-                        )}
-                      </div>
-                    )}
+                    {/* Clearly Separated Official Temple Hours Box with Summer/Winter Tabs */}
+                    <OfficialHoursBox
+                      darshanTimings={stop.darshanTimings}
+                      seasonalTimings={stop.seasonalTimings}
+                    />
 
                     {/* Helpful Notes / Tips */}
                     {stop.notes && (
@@ -553,12 +606,12 @@ export function ItineraryDayCard({
       )}
 
       {/* Food Suggestion */}
-      <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-emerald-200/70 bg-emerald-50/55 p-3.5 text-xs text-[var(--foreground)]">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700 shadow-xs">
+      <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-[var(--border)] bg-[#f7f7f6] p-3.5 text-xs text-[var(--foreground)]">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-white text-[#111111]">
           <Utensils className="h-3.5 w-3.5" />
         </span>
         <div className="min-w-0 pt-0.5">
-          <p className="font-semibold text-emerald-950">Sattvic Food Suggestion</p>
+          <p className="font-semibold text-[#111111]">Sattvic Food Suggestion</p>
           <p className="mt-0.5 leading-relaxed text-[var(--muted)]">
             {day.foodSuggestion}
           </p>

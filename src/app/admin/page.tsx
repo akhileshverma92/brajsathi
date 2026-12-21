@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
-  Building2,
   BookOpen,
   CheckCircle2,
   AlertCircle,
@@ -18,6 +17,7 @@ import {
   Edit3,
   ImagePlus,
 } from "lucide-react";
+import { MandirIcon } from "@/components/shared/MandirIcon";
 import { SafeImage } from "@/components/shared/SafeImage";
 import { MarkdownContent } from "@/components/shared/MarkdownContent";
 import { JsonAutofillBox } from "@/components/admin/JsonAutofillBox";
@@ -844,7 +844,7 @@ export default function AdminDashboardPage() {
         {[
           { id: "overview" as const, label: "Overview", icon: Database },
           { id: "destinations" as const, label: `Destinations (${destinationsList.length})`, icon: MapPin },
-          { id: "temples" as const, label: `Temples (${templesList.length})`, icon: Building2 },
+          { id: "temples" as const, label: `Temples (${templesList.length})`, icon: MandirIcon },
           { id: "local-guide" as const, label: `Shops & Local (${localList.length})`, icon: Store },
           { id: "travel-guides" as const, label: `Guides (${guidesList.length})`, icon: BookOpen },
         ].map((tab) => {

@@ -315,8 +315,7 @@ function normalizeAiPlan(
             notes:
               typeof s.notes === "string" && s.notes.trim()
                 ? s.notes.trim()
-                : matchedTemple?.visitorTips?.[0] ||
-                  "Confirm darshan schedule locally before visiting.",
+                : matchedTemple?.visitorTips?.[0] || "",
             mapQuery:
               matchedTemple?.mapQuery ||
               (typeof s.mapQuery === "string" && s.mapQuery.trim()
@@ -324,6 +323,9 @@ function normalizeAiPlan(
                 : `${title}, ${stopDest}, Uttar Pradesh`),
             ...(matchedTemple ? { templeSlug: matchedTemple.slug } : {}),
             ...(dbTimings ? { darshanTimings: dbTimings } : {}),
+            ...(matchedTemple?.timingsBreakdown?.length
+              ? { seasonalTimings: matchedTemple.timingsBreakdown }
+              : {}),
             ...(matchedTemple?.entryFee
               ? { entryFee: matchedTemple.entryFee }
               : {}),
@@ -480,7 +482,7 @@ export async function POST(request: Request) {
     "- Include a midday Rest/Lunch break between morning and evening darshan (typically 12:00 PM to 4:30 PM).",
     "- Keep routes geographically logical within each day.",
     "- Whenever a stop corresponds to a temple in the database, set templeSlug to its exact slug.",
-    "- In each stop's notes field, include useful real details (aarti timing, tip, rule, or entry info from the DB).",
+    "- In each stop's notes field, include useful real details (aarti timing, tip, rule, or entry info from the DB). Do NOT write disclaimers like 'confirm locally' or 'check official website'.",
     "- Suggest only pure vegetarian / sattvic food (prefer real DB places when available).",
     "- Return ONLY valid JSON with no markdown, no code fences, and no extra commentary.",
     'JSON shape: {"title":string,"estimatedBudgetRange":string,"days":[{"day":number,"title":string,"focusDestination":"Vrindavan"|"Mathura"|"Barsana"|"Govardhan"|"Nandgaon","estimatedTravelDuration":string,"foodSuggestion":string,"stops":[{"timeSlot":string,"title":string,"type":"Temple"|"Rest"|"Food"|"Travel"|"Ghat","destination":"Vrindavan"|"Mathura"|"Barsana"|"Govardhan"|"Nandgaon","duration":string,"notes":string,"templeSlug"?:string,"mapQuery":string}]}]}',

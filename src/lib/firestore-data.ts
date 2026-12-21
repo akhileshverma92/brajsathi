@@ -22,6 +22,7 @@ import {
   EarlyAccessEntry,
   ItineraryPlan,
   LocalPlace,
+  LocalPlaceReview,
   SavedItem,
   Temple,
   TempleGalleryVideo,
@@ -440,10 +441,7 @@ export function normalizeTempleDoc(docId: string, raw: Record<string, any>): Tem
         ? "sample"
         : "unverified";
 
-  const scheduleNote = normalizeTextField(
-    raw.darshan?.scheduleNote,
-    "Confirm locally before visiting."
-  );
+  const scheduleNote = normalizeTextField(raw.darshan?.scheduleNote, "");
   const timingsBreakdown = Array.isArray(raw.timingsBreakdown)
     ? raw.timingsBreakdown
     : seasonalArr.length > 0
@@ -744,9 +742,37 @@ export async function fetchTempleBySlug(slug: string): Promise<Temple | null> {
 export async function fetchLocalPlaces(): Promise<LocalPlace[]> {
   try {
     const snap = await getDocs(collection(db, COLLECTIONS.localPlaces));
-    return snap.docs.map((d) => d.data() as LocalPlace);
+    return snap.docs.map((d) => ({
+      ...(d.data() as LocalPlace),
+      id: (d.data() as LocalPlace).id || d.id,
+    }));
   } catch {
     return [];
+  }
+}
+
+export async function fetchLocalPlaceById(
+  id: string
+): Promise<LocalPlace | null> {
+  try {
+    const directDoc = await getDoc(doc(db, COLLECTIONS.localPlaces, id));
+    if (directDoc.exists()) {
+      const data = directDoc.data() as LocalPlace;
+      return { ...data, id: data.id || directDoc.id };
+    }
+    const q = query(
+      collection(db, COLLECTIONS.localPlaces),
+      where("id", "==", id),
+      limit(1)
+    );
+    const snap = await getDocs(q);
+    if (!snap.empty) {
+      const data = snap.docs[0].data() as LocalPlace;
+      return { ...data, id: data.id || snap.docs[0].id };
+    }
+    return null;
+  } catch {
+    return null;
   }
 }
 
@@ -961,6 +987,102 @@ export async function deleteTempleReview(
   reviewId: string
 ): Promise<void> {
   await deleteDoc(doc(db, COLLECTIONS.temples, templeId, "reviews", reviewId));
+}
+
+export async function fetchLocalPlaceReviews(
+  placeId: string
+): Promise<LocalPlaceReview[]> {
+  try {
+    const q = query(
+      collection(db, COLLECTIONS.localPlaces, placeId, "reviews"),
+      orderBy("createdAt", "desc")
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        placeId,
+        authorId: String(data.authorId || ""),
+        authorName: String(data.authorName || "Devotee"),
+        text: String(data.text || ""),
+        tag: typeof data.tag === "string" ? data.tag : undefined,
+        rating:
+          typeof data.rating === "number" && data.rating >= 1 && data.rating <= 5
+            ? data.rating
+            : undefined,
+        upvoterIds: Array.isArray(data.upvoterIds) ? data.upvoterIds : [],
+        downvoterIds: Array.isArray(data.downvoterIds) ? data.downvoterIds : [],
+        createdAt: String(data.createdAt || ""),
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function addLocalPlaceReview(
+  placeId: string,
+  input: {
+    authorId: string;
+    authorName: string;
+    text: string;
+    tag?: string;
+    rating?: number;
+  }
+): Promise<LocalPlaceReview> {
+  const payload = {
+    authorId: input.authorId,
+    authorName: input.authorName.trim().slice(0, 80) || "Devotee",
+    text: input.text.trim().slice(0, 1000),
+    ...(input.tag ? { tag: input.tag } : {}),
+    ...(typeof input.rating === "number" && input.rating >= 1 && input.rating <= 5
+      ? { rating: Math.round(input.rating) }
+      : {}),
+    upvoterIds: [] as string[],
+    downvoterIds: [] as string[],
+    createdAt: new Date().toISOString(),
+  };
+  const refDoc = await addDoc(
+    collection(db, COLLECTIONS.localPlaces, placeId, "reviews"),
+    payload
+  );
+  return {
+    id: refDoc.id,
+    placeId,
+    ...payload,
+  };
+}
+
+export async function voteLocalPlaceReview(
+  placeId: string,
+  reviewId: string,
+  uid: string,
+  vote: "up" | "down",
+  currentUpvoters: string[],
+  currentDownvoters: string[]
+): Promise<void> {
+  const reviewRef = doc(db, COLLECTIONS.localPlaces, placeId, "reviews", reviewId);
+  if (vote === "up") {
+    const alreadyUp = currentUpvoters.includes(uid);
+    await updateDoc(reviewRef, {
+      upvoterIds: alreadyUp ? arrayRemove(uid) : arrayUnion(uid),
+      ...(alreadyUp ? {} : { downvoterIds: arrayRemove(uid) }),
+    });
+  } else {
+    const alreadyDown = currentDownvoters.includes(uid);
+    await updateDoc(reviewRef, {
+      downvoterIds: alreadyDown ? arrayRemove(uid) : arrayUnion(uid),
+      ...(alreadyDown ? {} : { upvoterIds: arrayRemove(uid) }),
+    });
+  }
+}
+
+export async function deleteLocalPlaceReview(
+  placeId: string,
+  reviewId: string
+): Promise<void> {
+  await deleteDoc(doc(db, COLLECTIONS.localPlaces, placeId, "reviews", reviewId));
 }
 
 async function compressImageToDataUrl(file: File, maxWidth = 900): Promise<string> {

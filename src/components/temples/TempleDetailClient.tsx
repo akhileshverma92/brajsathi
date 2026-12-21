@@ -26,7 +26,6 @@ import { fetchPublishedTempleVideos, fetchTempleBySlug } from "@/lib/firestore-d
 import { Temple, TempleGalleryVideo, TempleMediaItem } from "@/types";
 import { SafeImage } from "@/components/shared/SafeImage";
 import { SaveButton } from "@/components/shared/SaveButton";
-import { TimingCard } from "@/components/shared/TimingCard";
 import { VerificationBadge } from "@/components/shared/VerificationBadge";
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -49,7 +48,7 @@ function TempleDetailContent() {
   const [activeTab, setActiveTab] = useState<SectionTab>("overview");
   const [copied, setCopied] = useState(false);
   const [mapModalOpen, setMapModalOpen] = useState(false);
-  const [showSeasonalTimings, setShowSeasonalTimings] = useState(false);
+  const [activeSeasonIndex, setActiveSeasonIndex] = useState(0);
   const [galleryVideos, setGalleryVideos] = useState<TempleGalleryVideo[]>([]);
   const [videosLoading, setVideosLoading] = useState(false);
 
@@ -242,16 +241,16 @@ function TempleDetailContent() {
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "flex shrink-0 items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 sm:px-3 sm:py-3 text-xs sm:text-sm font-medium transition-all cursor-pointer shadow-xs whitespace-nowrap",
+                  "flex shrink-0 items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
                   active
-                    ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--foreground)] font-semibold"
+                    ? "border-[#111111] bg-[#111111] text-white"
                     : "border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
                 )}
               >
                 <Icon
                   className={cn(
                     "h-4 w-4 shrink-0",
-                    active ? "text-[var(--accent)]" : "text-[var(--foreground)]/75"
+                    active ? "text-white" : "text-[var(--foreground)]/75"
                   )}
                 />
                 <span>{tab.label}</span>
@@ -331,79 +330,93 @@ function TempleDetailContent() {
               </div>
             </div>
 
-            {/* Compact Darshan Timings Bar */}
-            <section id="sec-timings" className="scroll-mt-20 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-stretch overflow-hidden rounded-2xl border border-[var(--border)] bg-white shadow-xs">
-                <div className="flex items-center justify-between gap-2.5 bg-[var(--accent-soft)]/80 px-3.5 py-2.5 sm:py-3 sm:w-40 shrink-0">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--accent)]/30 bg-white/80 text-[var(--accent)]">
-                      <Clock className="h-4 w-4" />
-                    </span>
-                    <span className="text-xs sm:text-sm font-bold leading-tight text-[var(--foreground)]">
-                      Darshan Timings
-                    </span>
-                  </div>
-                  {temple.timingsBreakdown?.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowSeasonalTimings((v) => !v)}
-                      aria-expanded={showSeasonalTimings}
-                      aria-label="Toggle seasonal darshan timings"
-                      className="sm:hidden inline-flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)] cursor-pointer"
-                    >
-                      <span>{showSeasonalTimings ? "Hide" : "Seasonal"}</span>
-                      <ChevronRight
-                        className={cn(
-                          "h-3.5 w-3.5 transition-transform",
-                          showSeasonalTimings && "rotate-90"
-                        )}
-                      />
-                    </button>
-                  )}
-                </div>
-                <div className="grid flex-1 grid-cols-2 divide-x divide-[var(--border)]">
-                  <div className="flex items-center gap-2 px-3 py-3 sm:gap-2.5 sm:px-3.5">
-                    <Sun className="h-4 w-4 shrink-0 text-[var(--accent)]" />
-                    <div className="min-w-0">
-                      <p className="text-[11px] text-[var(--muted)]">Morning</p>
-                      <p className="text-xs font-semibold text-[var(--foreground)] break-words">
-                        {temple.morningTiming}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 px-3 py-3 sm:gap-2.5 sm:px-3.5">
-                    <Moon className="h-4 w-4 shrink-0 text-indigo-700" />
-                    <div className="min-w-0">
-                      <p className="text-[11px] text-[var(--muted)]">Evening</p>
-                      <p className="text-xs font-semibold text-[var(--foreground)] break-words">
-                        {temple.eveningTiming}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                {temple.timingsBreakdown?.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowSeasonalTimings((v) => !v)}
-                    aria-expanded={showSeasonalTimings}
-                    aria-label="Toggle seasonal darshan timings"
-                    className="hidden sm:flex items-center justify-center px-3 text-[var(--accent)] hover:bg-[var(--accent-soft)]/40 transition-colors cursor-pointer"
-                  >
-                    <ChevronRight
-                      className={cn(
-                        "h-4 w-4 transition-transform",
-                        showSeasonalTimings && "rotate-90"
-                      )}
-                    />
-                  </button>
-                )}
-              </div>
+            {/* Darshan Timings with Summer / Winter Tabs */}
+            <section id="sec-timings" className="scroll-mt-20">
+              {(() => {
+                const seasons = temple.timingsBreakdown || [];
+                const hasSeasonalTabs = seasons.length > 1;
+                const safeIdx =
+                  activeSeasonIndex < seasons.length ? activeSeasonIndex : 0;
+                const activeSeason = seasons[safeIdx];
+                const displayMorning = activeSeason?.morning || temple.morningTiming;
+                const displayEvening = activeSeason?.evening || temple.eveningTiming;
 
-              {showSeasonalTimings && temple.timingsBreakdown?.length > 0 && (
-                <div id="sec-timings-detail" className="scroll-mt-20">
-                  <TimingCard timings={temple.timingsBreakdown} />
-                </div>
-              )}
+                return (
+                  <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-white shadow-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 bg-[#f7f7f6] border-b border-[var(--border)] px-3.5 py-2.5 sm:px-4 sm:py-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[#111111]">
+                          <Clock className="h-4 w-4" />
+                        </span>
+                        <span className="text-xs sm:text-sm font-bold text-[var(--foreground)]">
+                          Darshan Timings
+                        </span>
+                      </div>
+
+                      {hasSeasonalTabs ? (
+                        <div
+                          role="tablist"
+                          aria-label="Select season timings"
+                          className="inline-flex items-center rounded-full border border-[var(--border)] bg-white p-0.5"
+                        >
+                          {seasons.map((slot, idx) => {
+                            const isActive = idx === safeIdx;
+                            return (
+                              <button
+                                key={`${slot.season}-${idx}`}
+                                type="button"
+                                role="tab"
+                                aria-selected={isActive}
+                                onClick={() => setActiveSeasonIndex(idx)}
+                                className={cn(
+                                  "rounded-full px-3 py-1 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
+                                  isActive
+                                    ? "bg-[var(--primary)] text-white shadow-xs"
+                                    : "text-[var(--muted)] hover:text-[var(--foreground)]"
+                                )}
+                              >
+                                {slot.season}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : activeSeason?.season ? (
+                        <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent)]">
+                          {activeSeason.season}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="grid grid-cols-2 divide-x divide-[var(--border)]">
+                      <div className="flex items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4 sm:py-3.5">
+                        <Sun className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+                        <div className="min-w-0">
+                          <p className="text-[11px] text-[var(--muted)]">Morning</p>
+                          <p className="text-xs sm:text-sm font-semibold text-[var(--foreground)] break-words">
+                            {displayMorning}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4 sm:py-3.5">
+                        <Moon className="h-4 w-4 shrink-0 text-[#111111]" />
+                        <div className="min-w-0">
+                          <p className="text-[11px] text-[var(--muted)]">Evening</p>
+                          <p className="text-xs sm:text-sm font-semibold text-[var(--foreground)] break-words">
+                            {displayEvening}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {activeSeason?.note &&
+                      !/confirm\s+(live\s+)?(darshan\s+)?locally/i.test(activeSeason.note) && (
+                        <p className="border-t border-[var(--border)] bg-[var(--surface)]/50 px-3.5 py-2 text-[11px] text-[var(--muted)] sm:px-4">
+                          {activeSeason.note}
+                        </p>
+                      )}
+                  </div>
+                );
+              })()}
             </section>
 
             {/* Aarti Schedule */}
@@ -416,7 +429,6 @@ function TempleDetailContent() {
                   <button
                     type="button"
                     onClick={() => {
-                      setShowSeasonalTimings(true);
                       document.getElementById("sec-timings")?.scrollIntoView({
                         behavior: "smooth",
                         block: "start",
@@ -563,17 +575,11 @@ function TempleDetailContent() {
               </div>
             )}
 
-            <div className="rounded-2xl border border-[var(--border)] bg-white p-4 text-xs text-[var(--muted)]">
-              <p className="flex items-center gap-1.5 font-medium text-[var(--foreground)]">
-                <Info className="h-3.5 w-3.5 text-[var(--accent)]" />
-                Schedule Notice
+            {temple.lastUpdated && (
+              <p className="text-xs text-[var(--muted)]">
+                Last updated {temple.lastUpdated}
               </p>
-              <p className="mt-1">
-                {temple.lastUpdated
-                  ? `Updated ${temple.lastUpdated}. Always confirm live darshan timings locally.`
-                  : "Always confirm live darshan and festival timings locally before visiting."}
-              </p>
-            </div>
+            )}
           </div>
         )}
 

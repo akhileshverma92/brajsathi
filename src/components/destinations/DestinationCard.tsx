@@ -3,6 +3,7 @@ import { MapPin, Train } from "lucide-react";
 import { Destination } from "@/types";
 import { SafeImage } from "@/components/shared/SafeImage";
 import { SaveButton } from "@/components/shared/SaveButton";
+import { PeacockFeatherIcon } from "@/components/shared/PeacockFeatherIcon";
 
 export function DestinationCard({ destination }: { destination: Destination }) {
   return (
@@ -53,9 +54,10 @@ export function DestinationCard({ destination }: { destination: Destination }) {
           </span>
           <Link
             href={`/destinations/${destination.slug}`}
-            className="inline-flex shrink-0 items-center justify-center rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#171717] shadow-sm hover:bg-white/90 transition-colors"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#171717] shadow-sm hover:bg-white/90 transition-colors"
           >
-            Explore
+            <PeacockFeatherIcon className="h-3.5 w-3.5" />
+            <span>Explore</span>
           </Link>
         </div>
       </div>

@@ -8,7 +8,7 @@
 - [Early Access](https://vrindavanchale-7969a.web.app/early-access): Join the Braj Saarthi early access waitlist.
 - [Explore Destinations](https://vrindavanchale-7969a.web.app/explore): Overview of sacred Braj towns and an interactive OpenStreetMap directory of temples.
 - [Temples Directory](https://vrindavanchale-7969a.web.app/temples): Verified temple listings with seasonal darshan timings, aarti schedules, rules, visitor tips, OpenStreetMap locations, and community updates.
-- [Local Guide](https://vrindavanchale-7969a.web.app/local-guide): Curated sattvic restaurants, prasad shops, sweet shops, dharamshalas, hotels, parking, and medical stores.
+- [Braj Verified](https://vrindavanchale-7969a.web.app/braj-verified): Verified hotels, sattvic restaurants, prasad shops, sweet shops, dharamshalas, parking, and medical stores with real user reviews.
 - [Travel Guides](https://vrindavanchale-7969a.web.app/travel-guide): Practical guides on getting around Braj, temple etiquette, elderly care, and yatra planning.
 - [Plan Your Yatra](https://vrindavanchale-7969a.web.app/plan-yatra): Build a balanced 1 to 5-day Braj Yatra itinerary.
 
