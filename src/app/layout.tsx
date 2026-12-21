@@ -30,6 +30,9 @@ export const metadata: Metadata = {
     locale: "en_IN",
     siteName: "Braj Saarthi",
   },
+  verification: {
+    google: "ttPIjvu-f5jqNO9Esf9OpIskoVk7BjYR8_3R9SaVDXI",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
