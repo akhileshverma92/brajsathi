@@ -27,6 +27,8 @@ import { TempleCard } from "@/components/temples/TempleCard";
 import { LocalPlaceCard } from "@/components/local-guide/LocalPlaceCard";
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { FivePointCheckCard } from "@/components/shared/FivePointCheckCard";
+import { LastMileFareCard } from "@/components/shared/LastMileFareCard";
 import { cn, getGoogleMapsUrl } from "@/lib/utils";
 
 type DestTab = "info" | "temples";
@@ -227,7 +229,35 @@ function DestinationDetailContent() {
 
         {/* Tab 1: Destination Info */}
         {activeTab === "info" && (
-          <div className="grid grid-cols-1 gap-6 p-4 sm:gap-8 sm:p-8 lg:grid-cols-3">
+          <div className="space-y-6 p-4 sm:p-8">
+            <FivePointCheckCard
+              title={`${dest.name} — 5-Point Check`}
+              timings={`Best season: ${dest.bestTimeToVisit || "October to March"}`}
+              crowdLevel="Higher on weekends, Ekadashi & major festivals"
+              lastMileAccess={
+                dest.lastMileAccess?.noCarZone ||
+                dest.lastMileAccess?.stationExitGate ||
+                (dest.nearestRailStation
+                  ? `Nearest rail: ${dest.nearestRailStation}`
+                  : "Auto / e-rickshaw & walking routes")
+              }
+              nearestVerifiedLabel={
+                destLocalPlaces.length > 0
+                  ? `${destLocalPlaces.length} verified stays, food & essentials`
+                  : `Browse verified places in ${dest.name}`
+              }
+              nearestVerifiedHref="/braj-verified"
+              keyRules="Modest attire, footwear removal at shrines & confirm timings before visiting."
+            />
+
+            <LastMileFareCard
+              placeName={dest.name}
+              lastMile={dest.lastMileAccess}
+              nearestStation={dest.nearestRailStation}
+              mapQuery={dest.mapQuery}
+            />
+
+            <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-3">
             <div className="lg:col-span-2 space-y-6">
               <div>
                 <h2 className="font-serif text-2xl font-bold text-[var(--foreground)]">
@@ -296,6 +326,7 @@ function DestinationDetailContent() {
                 Add {dest.name} to Yatra Plan
               </Link>
             </div>
+          </div>
           </div>
         )}
 

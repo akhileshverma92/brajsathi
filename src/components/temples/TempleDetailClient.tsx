@@ -32,6 +32,10 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { OpenSourceTempleMap } from "@/components/shared/OpenSourceTempleMap";
 import { TempleGallery } from "@/components/temples/TempleGallery";
 import { TempleReviewsSection } from "@/components/temples/TempleReviewsSection";
+import { FivePointCheckCard } from "@/components/shared/FivePointCheckCard";
+import { LastMileFareCard } from "@/components/shared/LastMileFareCard";
+import { WhatsAppShareButton } from "@/components/shared/WhatsAppShareButton";
+import { buildTempleWhatsAppText } from "@/lib/whatsapp-share";
 import { cn } from "@/lib/utils";
 
 type SectionTab = "overview" | "gallery" | "reviews" | "map";
@@ -207,20 +211,12 @@ function TempleDetailContent() {
             </div>
             <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-[var(--muted)]">
               <MapPin className="h-4 w-4 shrink-0 text-[var(--foreground)]/70" />
-              <span>{temple.destination}, Mathura, Uttar Pradesh</span>
+              <span>{temple.destination}</span>
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 self-start">
             <VerificationBadge status={temple.verificationStatus} />
-            <button
-              type="button"
-              onClick={handleOpenMap}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 sm:px-4 sm:py-2 text-xs font-semibold text-white shadow-xs hover:opacity-90 active:scale-95 transition-all cursor-pointer"
-            >
-              <MapPin className="h-3.5 w-3.5" />
-              <span>View on Map</span>
-            </button>
           </div>
         </div>
 
@@ -262,6 +258,42 @@ function TempleDetailContent() {
         {/* Tab 1: Overview (All Temple Info) */}
         {activeTab === "overview" && (
           <div className="mt-6 space-y-6">
+            {/* Standard TeerthWise 5-Point Check Card above the fold */}
+            <FivePointCheckCard
+              timings={`${temple.morningTiming} · ${temple.eveningTiming}`}
+              lastVerifiedAt={temple.verification?.lastVerifiedAt ?? temple.lastUpdated}
+              crowdLevel={
+                temple.visitGuide?.crowdInformation ||
+                "Moderate on weekdays; higher on weekends & festivals"
+              }
+              lastMileAccess={
+                temple.lastMileAccess?.noCarZone ||
+                temple.lastMileAccess?.stationExitGate ||
+                temple.howToReach?.parkingInformation ||
+                temple.howToReach?.nearestRailwayStation ||
+                "Auto / e-rickshaw access; confirm local barricades"
+              }
+              nearestVerifiedLabel={`Browse verified stays & veg food in ${temple.destination}`}
+              nearestVerifiedHref="/braj-verified"
+              keyRules={
+                temple.templeRules?.[0] ||
+                temple.visitorPolicies?.mobilePhones ||
+                temple.visitorPolicies?.dressCode ||
+                "Modest attire recommended; follow temple staff guidance."
+              }
+            />
+
+            {/* 1-Tap WhatsApp Family Share */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[#fafaf9] px-4 py-3">
+              <p className="text-xs font-medium text-[#111111]">
+                Send timings, rules &amp; parking pin to family
+              </p>
+              <WhatsAppShareButton
+                text={buildTempleWhatsAppText(temple)}
+                label="Share on WhatsApp"
+              />
+            </div>
+
             {/* About the Temple */}
             <section id="sec-overview" className="scroll-mt-20">
               <h2 className="font-serif text-xl sm:text-2xl font-bold text-[var(--foreground)]">
@@ -278,6 +310,15 @@ function TempleDetailContent() {
                 )}
               </div>
             </section>
+
+            {/* Last-Mile Access & Fair Fare Card */}
+            <LastMileFareCard
+              placeName={temple.name}
+              lastMile={temple.lastMileAccess}
+              nearestStation={temple.howToReach?.nearestRailwayStation}
+              parkingNote={temple.howToReach?.parkingInformation}
+              mapQuery={temple.mapQuery}
+            />
 
             {/* 4-Card Key Metadata Strip */}
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">

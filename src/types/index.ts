@@ -1,5 +1,31 @@
 export type DestinationName = string;
 
+export interface CityHelplineItem {
+  label: string;
+  number: string;
+  note?: string;
+}
+
+export interface CityEssentialPoint {
+  name: string;
+  location: string;
+  note?: string;
+}
+
+export interface CityOfficialPortal {
+  label: string;
+  url: string;
+  note?: string;
+}
+
+export interface CityEssentials {
+  helplines?: CityHelplineItem[];
+  lostAndFound?: CityEssentialPoint[];
+  freeWaterAndAnnakshetra?: CityEssentialPoint[];
+  toutWarnings?: string[];
+  officialPortals?: CityOfficialPortal[];
+}
+
 export interface Place {
   id: string;
   name: string;
@@ -13,6 +39,7 @@ export interface Place {
   is_active: boolean;
   is_popular?: boolean;
   hero_images?: string[];
+  essentials?: CityEssentials;
 }
 
 export interface PlaceEvent {
@@ -56,6 +83,37 @@ export interface EarlyAccessEntry {
   createdAt: string;
 }
 
+export interface LastMileParkingPin {
+  name: string;
+  distance?: string;
+  mapUrl?: string;
+  note?: string;
+}
+
+export interface LastMileFareRange {
+  mode: string;
+  route?: string;
+  sharedFare?: string;
+  reservedFare?: string;
+}
+
+export interface LastMileAccessInfo {
+  stationExitGate?: string | null;
+  noCarZone?: string | null;
+  barricadeNote?: string | null;
+  parkingPins?: LastMileParkingPin[];
+  fareRanges?: LastMileFareRange[];
+}
+
+export interface TempleFacilityFlags {
+  stepFree?: boolean;
+  batteryCart?: boolean;
+  seating?: boolean;
+  cloakroom?: boolean;
+  phoneLocker?: boolean;
+  washroom?: boolean;
+}
+
 export interface Destination {
   id: string;
   place_id?: string;
@@ -72,6 +130,7 @@ export interface Destination {
   highlights: string[];
   mapQuery: string;
   featuredCategories: AttractionCategory[];
+  lastMileAccess?: LastMileAccessInfo;
   translations?: TranslationsMap;
   gallery?: TempleMediaItem[];
 }
@@ -211,6 +270,8 @@ export interface Temple {
   visitGuide?: TempleVisitGuide;
   howToReach?: TempleHowToReach;
   facilities?: TempleFacilities;
+  facilityFlags?: TempleFacilityFlags;
+  lastMileAccess?: LastMileAccessInfo;
   visitorPolicies?: TempleVisitorPolicies;
   verification?: TempleVerificationInfo;
   translations?: TranslationsMap;
@@ -228,6 +289,15 @@ export type LocalPlaceCategory =
   | "Public Facilities"
   | "Local Transport";
 
+export interface LocalPlaceTrustNote {
+  verifiedAt?: string | null;
+  verifiedMethod?: string | null;
+  pureVegConfirmed?: boolean;
+  noOnionGarlic?: boolean;
+  familyRoomPolicy?: string | null;
+  note?: string | null;
+}
+
 export interface LocalPlace {
   id: string;
   place_id?: string;
@@ -244,6 +314,7 @@ export interface LocalPlace {
   verificationStatus: VerificationStatus;
   highlights: string[];
   mapQuery: string;
+  trustNote?: LocalPlaceTrustNote;
   translations?: TranslationsMap;
   gallery?: TempleMediaItem[];
 }

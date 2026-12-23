@@ -5,12 +5,65 @@ import { AlertCircle, Search } from "lucide-react";
 import { fetchTemples, getLastFirestoreError } from "@/lib/firestore-data";
 import { usePlace } from "@/components/shared/PlaceProvider";
 import { matchesPlaceId } from "@/lib/places";
-import { Temple } from "@/types";
+import { Temple, TempleFacilityFlags } from "@/types";
 import { TempleCard } from "@/components/temples/TempleCard";
 import { FilterSidebar } from "@/components/shared/FilterSidebar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { CardGridSkeleton } from "@/components/shared/LoadingSkeleton";
+import { cn } from "@/lib/utils";
+
+type FacilityKey = keyof TempleFacilityFlags;
+
+const FACILITY_CHIPS: { key: FacilityKey; label: string }[] = [
+  { key: "stepFree", label: "Step-Free" },
+  { key: "batteryCart", label: "Battery Cart" },
+  { key: "seating", label: "Seating" },
+  { key: "cloakroom", label: "Cloakroom" },
+  { key: "phoneLocker", label: "Phone Locker" },
+  { key: "washroom", label: "Washroom" },
+];
+
+function isPositiveText(text?: string | null): boolean {
+  if (!text) return false;
+  const lower = text.toLowerCase();
+  if (
+    lower.includes("unverified") ||
+    lower.includes("confirm") ||
+    lower.includes("no verified") ||
+    lower.includes("not available") ||
+    lower.includes("limited")
+  ) {
+    return false;
+  }
+  return lower.includes("available") || lower.includes("yes") || lower.includes("locker") || lower.includes("storage");
+}
+
+function templeMatchesFacility(temple: Temple, key: FacilityKey): boolean {
+  if (temple.facilityFlags && typeof temple.facilityFlags[key] === "boolean") {
+    return Boolean(temple.facilityFlags[key]);
+  }
+  switch (key) {
+    case "stepFree":
+      return isPositiveText(temple.facilities?.wheelchairAccess);
+    case "batteryCart":
+      return Boolean(temple.facilities?.wheelchairAccess?.toLowerCase().includes("cart"));
+    case "seating":
+      return isPositiveText(temple.facilities?.seating);
+    case "cloakroom":
+      return isPositiveText(temple.facilities?.cloakroom);
+    case "phoneLocker":
+      return (
+        isPositiveText(temple.facilities?.cloakroom) ||
+        Boolean(temple.visitorPolicies?.luggageRestrictions?.toLowerCase().includes("locker")) ||
+        Boolean(temple.visitorPolicies?.luggageRestrictions?.toLowerCase().includes("storage"))
+      );
+    case "washroom":
+      return isPositiveText(temple.facilities?.toilets);
+    default:
+      return false;
+  }
+}
 
 export default function TemplesDirectoryPage() {
   const { activePlaceId, activePlace } = usePlace();
@@ -21,6 +74,13 @@ export default function TemplesDirectoryPage() {
   const [destinationFilter, setDestinationFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
   const [darshanFilter, setDarshanFilter] = useState("All");
+  const [activeFacilities, setActiveFacilities] = useState<FacilityKey[]>([]);
+
+  const toggleFacility = (key: FacilityKey) => {
+    setActiveFacilities((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -69,16 +129,20 @@ export default function TemplesDirectoryPage() {
         darshanFilter === "All" ||
         (darshanFilter === "Morning Darshan" && Boolean(t.morningTiming)) ||
         (darshanFilter === "Evening Darshan" && Boolean(t.eveningTiming));
+      const matchesFacilities =
+        activeFacilities.length === 0 ||
+        activeFacilities.every((key) => templeMatchesFacility(t, key));
 
-      return matchesSearch && matchesDest && matchesType && matchesDarshan;
+      return matchesSearch && matchesDest && matchesType && matchesDarshan && matchesFacilities;
     });
-  }, [placeTemples, search, destinationFilter, typeFilter, darshanFilter]);
+  }, [placeTemples, search, destinationFilter, typeFilter, darshanFilter, activeFacilities]);
 
   const resetAll = () => {
     setSearch("");
     setDestinationFilter("All");
     setTypeFilter("All");
     setDarshanFilter("All");
+    setActiveFacilities([]);
   };
 
   return (
@@ -117,19 +181,46 @@ export default function TemplesDirectoryPage() {
         </div>
 
         <div className="lg:col-span-3">
-          <div className="relative mb-6">
+          <div className="relative mb-3">
             <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search temples by name, town, or type..."
+              placeholder={`Search temples in ${activePlace.name}...`}
               className="w-full rounded-full border border-[var(--border)] bg-white py-3 pl-11 pr-4 text-base sm:text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] shadow-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
             />
           </div>
 
+          {/* Senior Citizen & Facility Filter Chips */}
+          <div
+            role="group"
+            aria-label="Senior citizen and facility filters"
+            className="mb-4 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap"
+          >
+            {FACILITY_CHIPS.map((chip) => {
+              const selected = activeFacilities.includes(chip.key);
+              return (
+                <button
+                  key={chip.key}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => toggleFacility(chip.key)}
+                  className={cn(
+                    "h-8 shrink-0 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer",
+                    selected
+                      ? "border-[#111111] bg-[#111111] text-white"
+                      : "border-[var(--border)] bg-white text-[#111111] hover:bg-[#f2f2f0]"
+                  )}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
+          </div>
+
           <p className="mb-4 text-xs font-medium text-[var(--muted)]">
-            Showing {filteredTemples.length} of {temples.length} temples
+            Showing {filteredTemples.length} of {placeTemples.length} temples in {activePlace.name}
           </p>
 
           {dbError && (

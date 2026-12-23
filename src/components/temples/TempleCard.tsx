@@ -3,6 +3,8 @@ import { BadgeCheck, Clock, Compass, MapPin, Ticket } from "lucide-react";
 import { Temple } from "@/types";
 import { SafeImage } from "@/components/shared/SafeImage";
 import { SaveButton } from "@/components/shared/SaveButton";
+import { WhatsAppShareButton } from "@/components/shared/WhatsAppShareButton";
+import { buildTempleWhatsAppText } from "@/lib/whatsapp-share";
 
 interface TempleCardProps {
   temple: Temple;
@@ -88,13 +90,21 @@ export function TempleCard({ temple, compact = false }: TempleCardProps) {
           </div>
         </div>
 
-        {/* Full-Width Dark Pill CTA */}
-        <Link
-          href={`/temples/${temple.slug}`}
-          className="mt-3 flex min-h-[40px] w-full items-center justify-center rounded-full bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--primary-hover)]"
-        >
-          View Details
-        </Link>
+        {/* Full-Width Dark Pill CTA + 1-Tap WhatsApp Share */}
+        <div className="mt-3 flex items-center gap-2">
+          <Link
+            href={`/temples/${temple.slug}`}
+            className="flex min-h-[40px] flex-1 items-center justify-center rounded-full bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--primary-hover)]"
+          >
+            View Details
+          </Link>
+          <WhatsAppShareButton
+            compact
+            label={`Share ${temple.name} on WhatsApp`}
+            text={buildTempleWhatsAppText(temple)}
+            className="h-10 w-10"
+          />
+        </div>
       </div>
     </div>
   );

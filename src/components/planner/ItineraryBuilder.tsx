@@ -22,6 +22,8 @@ import {
   TripDuration,
 } from "@/types";
 import { ItineraryDayCard } from "@/components/planner/ItineraryDayCard";
+import { WhatsAppShareButton } from "@/components/shared/WhatsAppShareButton";
+import { buildItineraryWhatsAppText } from "@/lib/whatsapp-share";
 import { AppLoader } from "@/components/shared/AppLoader";
 import { PeacockFeatherIcon } from "@/components/shared/PeacockFeatherIcon";
 import { useAppContext } from "@/components/shared/AppProviders";
@@ -242,6 +244,11 @@ export function ItineraryBuilder() {
                 )}
               </button>
 
+              <WhatsAppShareButton
+                text={buildItineraryWhatsAppText(generatedPlan)}
+                label="WhatsApp"
+              />
+
               <button
                 type="button"
                 onClick={() => window.print()}
@@ -267,7 +274,7 @@ export function ItineraryBuilder() {
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
               <span>
                 Plan built using {dataSources.templesCount} temples and{" "}
-                {dataSources.localPlacesCount} local places from the Braj Saarthi database.
+                {dataSources.localPlacesCount} local places from the TeerthWise database.
               </span>
             </p>
           )}

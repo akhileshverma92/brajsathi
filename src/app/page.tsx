@@ -6,8 +6,9 @@ import {
   ArrowRight,
   Clock,
   Compass,
-  MapPin,
+  Phone,
   Route,
+  ShieldAlert,
   Sparkles,
   Store,
 } from "lucide-react";
@@ -26,6 +27,7 @@ import { TempleCard } from "@/components/temples/TempleCard";
 import { GuideCard } from "@/components/shared/GuideCard";
 import { CardGridSkeleton } from "@/components/shared/LoadingSkeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { CityEssentialsDrawer } from "@/components/shared/CityEssentialsDrawer";
 
 const whyFeatures = [
   {
@@ -66,6 +68,7 @@ export default function HomePage() {
   const [temples, setTemples] = useState<Temple[]>([]);
   const [guides, setGuides] = useState<TravelGuide[]>([]);
   const [loading, setLoading] = useState(true);
+  const [essentialsOpen, setEssentialsOpen] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -104,6 +107,38 @@ export default function HomePage() {
   return (
     <div>
       <HeroSection />
+
+      {/* 1-Tap City Essentials, Helplines & Scam-Alert Bar */}
+      <section className="mx-auto max-w-7xl px-5 pt-4 sm:px-6 lg:px-8">
+        <button
+          type="button"
+          onClick={() => setEssentialsOpen(true)}
+          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white px-4 py-3 text-left shadow-xs hover:bg-[#fafaf9] active:scale-[0.99] transition-all cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#111111] text-white">
+              <ShieldAlert className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs sm:text-sm font-semibold text-[#111111]">
+                {activePlace.name} Helplines &amp; Alerts
+              </p>
+              <p className="truncate text-[11px] text-[var(--muted)]">
+                Police, lost &amp; found, free water, tout warnings &amp; official links
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#f2f2f0] px-3 py-1.5 text-[11px] font-semibold text-[#111111]">
+            <Phone className="h-3 w-3" />
+            <span>Open</span>
+          </span>
+        </button>
+      </section>
+
+      <CityEssentialsDrawer
+        open={essentialsOpen}
+        onClose={() => setEssentialsOpen(false)}
+      />
 
       {/* Story-Style City Areas Quick Strip */}
       {cityDestinations.length > 0 && (

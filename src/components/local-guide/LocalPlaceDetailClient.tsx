@@ -186,6 +186,51 @@ export function LocalPlaceDetailClient() {
           </a>
         </div>
 
+        {/* Compact Trust Note: Verified On + How */}
+        <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[#fafaf9] px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#111111]">
+            <span className="inline-flex items-center gap-1.5 font-semibold">
+              <BadgeCheck className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {place.trustNote?.verifiedAt
+                  ? `Verified ${place.trustNote.verifiedAt}`
+                  : "Verification details"}
+              </span>
+            </span>
+            <span className="text-[var(--muted)]">
+              {place.trustNote?.verifiedMethod ||
+                "Confirm availability, pricing & rules directly before visiting."}
+            </span>
+          </div>
+          {(place.trustNote?.pureVegConfirmed ||
+            place.trustNote?.noOnionGarlic ||
+            place.trustNote?.familyRoomPolicy ||
+            place.trustNote?.note) && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {place.trustNote.pureVegConfirmed && (
+                <span className="rounded-full border border-[var(--border)] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#111111]">
+                  Pure Veg Confirmed
+                </span>
+              )}
+              {place.trustNote.noOnionGarlic && (
+                <span className="rounded-full border border-[var(--border)] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#111111]">
+                  No Onion / Garlic
+                </span>
+              )}
+              {place.trustNote.familyRoomPolicy && (
+                <span className="rounded-full border border-[var(--border)] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#111111]">
+                  {place.trustNote.familyRoomPolicy}
+                </span>
+              )}
+              {place.trustNote.note && (
+                <span className="text-[11px] text-[var(--muted)]">
+                  {place.trustNote.note}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
         {/* 2-Tab Switcher: Info & Contact | Reviews */}
         <div
           role="tablist"
