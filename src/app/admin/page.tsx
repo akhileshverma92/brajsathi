@@ -21,6 +21,7 @@ import { MandirIcon } from "@/components/shared/MandirIcon";
 import { SafeImage } from "@/components/shared/SafeImage";
 import { MarkdownContent } from "@/components/shared/MarkdownContent";
 import { JsonAutofillBox } from "@/components/admin/JsonAutofillBox";
+import { BulkTempleUpdateBox } from "@/components/admin/BulkTempleUpdateBox";
 import { AdminVideoForm } from "@/components/admin/AdminVideoForm";
 import {
   compactTranslations,
@@ -1202,6 +1203,17 @@ export default function AdminDashboardPage() {
                 } finally {
                   setBusy(false);
                 }
+              }}
+            />
+
+            <BulkTempleUpdateBox
+              temples={templesList}
+              disabled={busy}
+              onApplied={async (count) => {
+                await loadAll();
+                setMessage(
+                  `Updated ${count} temple${count > 1 ? "s" : ""} in Firestore.`
+                );
               }}
             />
 

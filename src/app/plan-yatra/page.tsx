@@ -2,10 +2,20 @@ import type { Metadata } from "next";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { ItineraryBuilder } from "@/components/planner/ItineraryBuilder";
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
+  "https://vrindavanchale-7969a.web.app";
+
+const title = "Vrindavan Trip Plan: Mathura Itinerary & Cost Guide";
+const description =
+  "Build a custom 1 to 5-day Mathura Vrindavan trip plan with real temple darshan timings, midday breaks, estimated trip cost, and Delhi route tips.";
+
 export const metadata: Metadata = {
-  title: "Smart Yatra Planner",
-  description:
-    "Create a personalized, printable 1 to 5-day Braj Yatra itinerary across Vrindavan, Mathura, Barsana, Govardhan, and Nandgaon.",
+  title,
+  description,
+  alternates: { canonical: `${SITE_URL}/plan-yatra` },
+  openGraph: { title, description, url: `${SITE_URL}/plan-yatra`, type: "website" },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 export default function PlanYatraPage() {

@@ -1,0 +1,9 @@
+/* TEAM */
+Product: Braj Saarthi
+Site: https://vrindavanchale-7969a.web.app
+Location: Braj Bhoomi (Vrindavan, Mathura, Barsana, Govardhan, Nandgaon), Uttar Pradesh, India
+
+/* SITE */
+Purpose: Verified pilgrimage & travel companion for Braj Bhoomi
+Standards: HTML5, CSS3, TypeScript, Next.js App Router, OpenStreetMap
+Language: English (en-IN), Hindi (hi)

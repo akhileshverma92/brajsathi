@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Explore sacred temples, darshan timings, routes, and local essentials across Vrindavan, Mathura, Barsana, Govardhan, and Nandgaon.",
     start_url: "/",
     display: "standalone",
-    background_color: "#fffdf9",
-    theme_color: "#c56a2d",
+    background_color: "#f5f5f4",
+    theme_color: "#111111",
     icons: [
       {
         src: "/icons/icon-192.png",

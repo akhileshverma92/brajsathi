@@ -106,7 +106,9 @@ export default function EarlyAccessPage() {
     <div className="min-h-dvh bg-[var(--background)] text-[var(--foreground)]">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(FAQ_JSON_LD).replace(/</g, "\\u003c"),
+        }}
       />
       {/* Top Bar */}
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 pt-5 pb-2 sm:px-6">

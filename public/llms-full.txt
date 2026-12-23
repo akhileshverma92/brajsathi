@@ -1,0 +1,99 @@
+# Braj Saarthi — Full Reference for AI Assistants & Search Engines
+
+> Braj Saarthi is a calm, verified pilgrimage and travel companion for first-time visitors, families, and senior citizens exploring Braj Bhoomi — Vrindavan, Mathura, Barsana, Govardhan, and Nandgaon in Uttar Pradesh, India.
+
+Canonical Site URL: https://vrindavanchale-7969a.web.app/
+Primary Language: English (en-IN), with Hindi (hi) support
+Region: Braj Bhoomi, Mathura District, Uttar Pradesh, India
+
+---
+
+## Core Sections & URLs
+
+- **Home**: https://vrindavanchale-7969a.web.app/
+  Search temples, destinations, Braj Verified essentials, and travel guides.
+- **Early Access**: https://vrindavanchale-7969a.web.app/early-access
+  Public early access waitlist and common visitor FAQs.
+- **Explore Destinations**: https://vrindavanchale-7969a.web.app/explore
+  Town overviews and interactive OpenStreetMap directory of temples across Braj.
+- **Temples Directory**: https://vrindavanchale-7969a.web.app/temples
+  Verified temple listings with Summer & Winter darshan timings, aarti schedules, temple etiquette, visitor tips, OpenStreetMap locations, and community reviews.
+- **Braj Verified**: https://vrindavanchale-7969a.web.app/braj-verified
+  Verified hotels, sattvic/pure-veg restaurants, parking areas, prasad shops, sweet shops, dharamshalas, and medical stores with contact info, pricing, opening hours, and real visitor star reviews.
+- **Travel Guides**: https://vrindavanchale-7969a.web.app/travel-guide
+  Practical guides covering getting around Braj, temple rules, elderly care, and yatra planning.
+- **Smart Yatra Planner**: https://vrindavanchale-7969a.web.app/plan-yatra
+  Day-wise 1 to 5-day itinerary builder grounded in Braj Saarthi's database of real temple timings and local places.
+
+---
+
+## Sacred Destinations Covered
+
+### Vrindavan
+- Key temples: Shri Banke Bihari Mandir, Prem Mandir, ISKCON Vrindavan (Krishna Balaram Mandir), Nidhivan, Seva Kunj, Shri Radha Raman Mandir, Shri Radha Vallabh Mandir, Shri Radha Damodar Mandir, Shri Radha Madan Mohan Mandir, Rangji Mandir, Priyakant Ju Mandir, Vaishno Devi Mandir, Pagal Baba Mandir.
+- Key routes & ghats: Yamuna Ghats (Keshi Ghat), Vrindavan Parikrama Marg.
+- Nearest major railway station: Mathura Junction (MTJ), ~12–15 km by road.
+- Distance from Delhi: ~160–180 km via Yamuna Expressway.
+
+### Mathura
+- Key temples & ghats: Shri Krishna Janmabhoomi (Janmasthan), Dwarkadhish Temple, Vishram Ghat, Gita Mandir.
+- Connectivity hub: Mathura Junction railway station (MTJ) and Mathura Bus Stand.
+
+### Barsana
+- Key temples: Shri Radha Rani (Shriji / Ladli Ji) Mandir, Kirti Mandir (Rangeeli Mahal), Maan Mandir, Jaipur Mandir.
+- Approximate road distance from Vrindavan: ~40 km.
+
+### Govardhan
+- Key sites: Govardhan Hill Parikrama, Daan Ghati Mandir, Manasi Ganga, Kusum Sarovar, Jatipura Mandir, Radha Kund.
+
+### Nandgaon
+- Key sites: Nand Bhawan (Nand Baba) Temple, Pan Sarovar.
+
+---
+
+## Frequently Asked Visitor Questions
+
+### Is 2 days enough for Vrindavan and Mathura?
+Yes. Day 1 can cover Mathura (Shri Krishna Janmabhoomi and Vishram Ghat), and Day 2 can cover major Vrindavan temples (Banke Bihari, Radha Raman/Madan Mohan, ISKCON, and Prem Mandir evening darshan). Add a 3rd day for Barsana or Govardhan Parikrama.
+
+### Which should I visit first: Mathura or Vrindavan?
+Most pilgrims arrive at Mathura Junction railway station first, visit Shri Krishna Janmabhoomi and Vishram Ghat in Mathura, and then continue 12–15 km to Vrindavan.
+
+### Why do temples close in the afternoon?
+Most traditional Braj temples have two daily darshan sessions (morning and evening) and remain closed between roughly 12:00 PM and 4:00 PM/4:30 PM. Always plan lunch and rest during the midday window.
+
+### Are mobile phones and cameras allowed inside temples?
+Rules vary by shrine. Major temples such as Banke Bihari and Shri Krishna Janmabhoomi restrict phones/cameras inside the sanctum. Individual temple pages list policy details.
+
+### When is the best time to visit Braj?
+October to March offers the most comfortable weather. Weekdays (Tuesday to Thursday) outside major festivals like Holi, Janmashtami, and Radhashtami are generally calmer.
+
+### What should visitors wear?
+Modest, respectful clothing comfortable for walking and removing footwear at temple entrances is recommended.
+
+### Where can families stay and eat?
+Braj Verified (`/braj-verified`) lists curated dharamshalas, ashrams, family hotels, pure vegetarian/sattvic restaurants, prasad shops, sweet shops, and parking with real visitor reviews.
+
+### How much does a 2-day Mathura Vrindavan trip cost for 2 persons?
+A typical 2-day Mathura–Vrindavan trip for two costs roughly ₹3,000–₹6,000 on a budget (dharamshalas, e-rickshaws, local sattvic meals) or ₹7,000–₹13,000 for comfort hotels and private local transport, excluding intercity train or flight tickets.
+
+### How do I reach Vrindavan from Delhi?
+Vrindavan is about 160–180 km from Delhi via the Yamuna Expressway (3 to 4 hours by car or cab). By train, arrive at Mathura Junction (MTJ) — the nearest major railway station — and continue 12–15 km to Vrindavan by auto, e-rickshaw, or taxi.
+
+### What are key road distances from Vrindavan?
+Vrindavan to Mathura is ~12–15 km, Vrindavan to Barsana is ~40 km, Vrindavan to Govardhan is ~22–26 km, and Vrindavan to Agra is ~70–75 km.
+
+### What is the best dress for Vrindavan trip (women and men)?
+Modest, comfortable Indian or casual wear works best — kurtis, suits, sarees, or full-length trousers with a stole for women, and kurtas, shirts, or comfortable trousers for men. Wear easy-to-remove footwear for temple visits.
+
+---
+
+## Machine-Readable Endpoints
+
+- Concise LLM Summary: https://vrindavanchale-7969a.web.app/llms.txt
+- Full LLM Reference: https://vrindavanchale-7969a.web.app/llms-full.txt
+- XML Sitemap: https://vrindavanchale-7969a.web.app/sitemap.xml
+- Robots Policy: https://vrindavanchale-7969a.web.app/robots.txt
+- Web App Manifest: https://vrindavanchale-7969a.web.app/manifest.webmanifest
+- Humans Info: https://vrindavanchale-7969a.web.app/humans.txt
+- Security Info: https://vrindavanchale-7969a.web.app/.well-known/security.txt

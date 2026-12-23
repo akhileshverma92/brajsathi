@@ -29,6 +29,9 @@
 
 ## Machine-Readable Endpoints
 
+- Full LLM Reference: `/llms-full.txt`
 - Sitemap: `/sitemap.xml`
 - Robots: `/robots.txt`
 - Web App Manifest: `/manifest.webmanifest`
+- Humans: `/humans.txt`
+- Security: `/.well-known/security.txt`

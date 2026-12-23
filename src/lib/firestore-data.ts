@@ -17,6 +17,7 @@ import {
 } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
+import { uploadMediaToCloudinary } from "@/lib/cloudinary-upload";
 import {
   Destination,
   EarlyAccessEntry,
@@ -885,6 +886,13 @@ export async function upsertTemple(temple: Temple): Promise<void> {
   await setDoc(doc(db, COLLECTIONS.temples, temple.id), temple);
 }
 
+export async function patchTempleFields(
+  id: string,
+  patch: Record<string, unknown>
+): Promise<void> {
+  await setDoc(doc(db, COLLECTIONS.temples, id), patch, { merge: true });
+}
+
 export async function deleteTemple(id: string): Promise<void> {
   await deleteDoc(doc(db, COLLECTIONS.temples, id));
 }
@@ -1115,6 +1123,15 @@ export async function uploadCoverImage(
   file: File,
   folder: "destinations" | "temples" | "local-places" | "guides" = "temples"
 ): Promise<{ url: string; viaFallback: boolean }> {
+  // 1. Primary: Cloudinary signed upload (fast CDN URL)
+  try {
+    const result = await uploadMediaToCloudinary(file, folder);
+    return { url: result.url, viaFallback: false };
+  } catch (cloudErr) {
+    console.warn("Cloudinary upload unavailable, trying Firebase Storage:", cloudErr);
+  }
+
+  // 2. Fallback: Firebase Storage
   try {
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const storageRef = ref(storage, `${folder}/${Date.now()}-${safeName}`);
@@ -1122,7 +1139,7 @@ export async function uploadCoverImage(
     const url = await getDownloadURL(storageRef);
     return { url, viaFallback: false };
   } catch {
-    // Fallback: compress image locally to Data URL so upload works even if Firebase Storage isn't enabled
+    // 3. Final fallback: compress image locally to Data URL
     const dataUrl = await compressImageToDataUrl(file);
     return { url: dataUrl, viaFallback: true };
   }

@@ -12,7 +12,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#fffdf9",
+  themeColor: "#f5f5f4",
 };
 
 const SITE_URL =
@@ -22,11 +22,11 @@ const SITE_URL =
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Braj Saarthi — Your Personal Guide to Braj",
+    default: "Braj Saarthi — Mathura Vrindavan Trip & Temple Guide",
     template: "%s | Braj Saarthi",
   },
   description:
-    "Explore sacred temples, darshan timings, routes, local essentials, and personalized Braj Yatra itineraries across Vrindavan, Mathura, Barsana, Govardhan, and Nandgaon.",
+    "Plan your Mathura Vrindavan trip with verified temple darshan timings, 2-day itineraries, dharamshalas, veg food, and Barsana & Govardhan maps.",
   keywords: [
     "Braj Saarthi",
     "Vrindavan Mathura",
@@ -56,6 +56,10 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  robots: {
+    index: true,
+    follow: true,
+  },
   openGraph: {
     title: "Braj Saarthi — Your Personal Guide to Braj",
     description:
@@ -76,10 +80,40 @@ export const metadata: Metadata = {
   },
 };
 
+const GLOBAL_JSON_LD = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Braj Saarthi",
+    url: SITE_URL,
+    logo: `${SITE_URL}/icons/icon-512.png`,
+    description:
+      "Calm, verified pilgrimage and travel companion for Vrindavan, Mathura, Barsana, Govardhan, and Nandgaon.",
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Braj Saarthi",
+    url: SITE_URL,
+    inLanguage: ["en-IN", "hi-IN"],
+    potentialAction: {
+      "@type": "SearchAction",
+      target: `${SITE_URL}/temples?q={search_term_string}`,
+      "query-input": "required name=search_term_string",
+    },
+  },
+];
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[var(--background)] text-[var(--foreground)]">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(GLOBAL_JSON_LD).replace(/</g, "\\u003c"),
+          }}
+        />
         <AppProviders>
           <Suspense fallback={null}>
             <EarlyAccessGate
