@@ -11,6 +11,7 @@ import { LocalPlaceCard } from "@/components/local-guide/LocalPlaceCard";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { CardGridSkeleton } from "@/components/shared/LoadingSkeleton";
+import { ClaimPlaceModal } from "@/components/shared/ClaimPlaceModal";
 import { cn } from "@/lib/utils";
 
 const categories: ("All" | LocalPlaceCategory)[] = [
@@ -188,6 +189,7 @@ function LocalGuideContent() {
 export default function LocalGuidePage() {
   const { activePlace } = usePlace();
   const cityLabel = activePlace?.name || "City";
+  const [claimOpen, setClaimOpen] = useState(false);
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-4 pb-28 sm:px-6 sm:pt-8 md:pb-14 lg:px-8">
@@ -204,10 +206,20 @@ export default function LocalGuidePage() {
             <span>Trusted</span>
           </span>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setClaimOpen(true)}
+          className="inline-flex h-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-white px-3 text-[11px] font-semibold text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer sm:h-9 sm:px-4 sm:text-xs"
+        >
+          + List Place
+        </button>
       </div>
       <p className="mt-1 hidden text-sm text-[var(--muted)] sm:block">
         Verified hotels, pure veg dining, parking, prasad shops &amp; dharamshalas across {cityLabel}.
       </p>
+
+      <ClaimPlaceModal open={claimOpen} onClose={() => setClaimOpen(false)} />
 
       <Suspense fallback={<div className="mt-6"><CardGridSkeleton count={6} /></div>}>
         <LocalGuideContent />

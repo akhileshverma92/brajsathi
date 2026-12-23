@@ -75,6 +75,34 @@ rules_version = '2';
 //     - ipHash: string (optional, 1..128 chars)
 //     - createdAt: string (required, 1..64 chars)
 //
+// Collection: temple_suggestions/{suggestionId}
+//   - Authenticated users can create with status == 'pending' and their own submittedByUid.
+//   - Read: admin, submitter (own doc), or active city_moderator assigned to resource.data.place_id.
+//   - Update/Delete: admin or active city_moderator assigned to resource.data.place_id.
+//   Required Fields:
+//     - place_id: string (required, immutable on update, 1..128 chars)
+//     - templeName: string (required, 1..200 chars)
+//     - submittedByUid: string (required, immutable on update, == request.auth.uid on create, 1..128 chars)
+//     - status: string (required, == 'pending' on create, in ['pending', 'approved', 'rejected'])
+//
+// Collection: place_claims/{claimId}
+//   - Authenticated users can create with status == 'pending' and their own submittedByUid.
+//   - Read: admin, submitter (own doc), or active city_moderator assigned to resource.data.place_id.
+//   - Update/Delete: admin or active city_moderator assigned to resource.data.place_id.
+//   Required Fields:
+//     - place_id: string (required, immutable on update, 1..128 chars)
+//     - businessName: string (required, 1..200 chars)
+//     - category: string (required, 1..100 chars)
+//     - submittedByUid: string (required, immutable on update, == request.auth.uid on create, 1..128 chars)
+//     - status: string (required, == 'pending' on create, in ['pending', 'approved', 'rejected'])
+//
+// Collection: city_moderators/{uid}
+//   - Read: admin or the moderator themselves (request.auth.uid == uid).
+//   - Create/Update/Delete: admin-only.
+//   Required Fields:
+//     - isActive: bool (required)
+//     - assignedCityIds: list (required, max 100 items)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -87,9 +115,22 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isSignedIn() {
+      return isAuthenticated();
+    }
+
     function isAdmin() {
       return isAuthenticated()
         && request.auth.token.email == "akhileshverma734867@gmail.com";
+    }
+
+    function isCityModeratorForPlace(placeId) {
+      return isSignedIn()
+        && placeId is string
+        && exists(/databases/$(database)/documents/city_moderators/$(request.auth.uid))
+        && get(/databases/$(database)/documents/city_moderators/$(request.auth.uid)).data.isActive == true
+        && get(/databases/$(database)/documents/city_moderators/$(request.auth.uid)).data.assignedCityIds is list
+        && placeId in get(/databases/$(database)/documents/city_moderators/$(request.auth.uid)).data.assignedCityIds;
     }
 
     function hasRequiredFields(fields) {
@@ -232,6 +273,29 @@ service cloud.firestore {
         && validStringLength(data.createdAt, 1, 64);
     }
 
+    function isValidTempleSuggestion(data) {
+      return hasRequiredFields(['place_id', 'templeName', 'submittedByUid', 'status'])
+        && validStringLength(data.place_id, 1, 128)
+        && validStringLength(data.templeName, 1, 200)
+        && validStringLength(data.submittedByUid, 1, 128)
+        && data.status in ['pending', 'approved', 'rejected'];
+    }
+
+    function isValidPlaceClaim(data) {
+      return hasRequiredFields(['place_id', 'businessName', 'category', 'submittedByUid', 'status'])
+        && validStringLength(data.place_id, 1, 128)
+        && validStringLength(data.businessName, 1, 200)
+        && validStringLength(data.category, 1, 100)
+        && validStringLength(data.submittedByUid, 1, 128)
+        && data.status in ['pending', 'approved', 'rejected'];
+    }
+
+    function isValidCityModerator(data) {
+      return hasRequiredFields(['isActive', 'assignedCityIds'])
+        && data.isActive is bool
+        && isValidList(data.assignedCityIds, 100);
+    }
+
     // Public read access for Braj Saarthi catalog collections; admin-only write
     match /destinations/{docId} {
       allow read: if true;
@@ -299,6 +363,45 @@ service cloud.firestore {
       allow create: if isValidEarlyAccessWaitlistEntry(request.resource.data);
       allow read, delete: if isAdmin();
       allow update: if isAdmin() && isValidEarlyAccessWaitlistEntry(request.resource.data);
+    }
+
+    // Community temple suggestions: authenticated submitter create; admin/city_moderator manage; submitter can read own
+    match /temple_suggestions/{suggestionId} {
+      allow create: if isSignedIn()
+        && isValidTempleSuggestion(request.resource.data)
+        && request.resource.data.submittedByUid == request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.submittedByUid == request.auth.uid)
+        || isCityModeratorForPlace(resource.data.place_id);
+      allow update: if (isAdmin() || isCityModeratorForPlace(resource.data.place_id))
+        && isValidTempleSuggestion(request.resource.data)
+        && request.resource.data.submittedByUid == resource.data.submittedByUid
+        && request.resource.data.place_id == resource.data.place_id;
+      allow delete: if isAdmin() || isCityModeratorForPlace(resource.data.place_id);
+    }
+
+    // Business place claims: authenticated submitter create; admin/city_moderator manage; submitter can read own
+    match /place_claims/{claimId} {
+      allow create: if isSignedIn()
+        && isValidPlaceClaim(request.resource.data)
+        && request.resource.data.submittedByUid == request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.submittedByUid == request.auth.uid)
+        || isCityModeratorForPlace(resource.data.place_id);
+      allow update: if (isAdmin() || isCityModeratorForPlace(resource.data.place_id))
+        && isValidPlaceClaim(request.resource.data)
+        && request.resource.data.submittedByUid == resource.data.submittedByUid
+        && request.resource.data.place_id == resource.data.place_id;
+      allow delete: if isAdmin() || isCityModeratorForPlace(resource.data.place_id);
+    }
+
+    // City moderator assignments: admin or self can read; admin-only write
+    match /city_moderators/{uid} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow create, update: if isAdmin() && isValidCityModerator(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     // Per-user private saved places & itineraries

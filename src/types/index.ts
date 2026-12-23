@@ -395,3 +395,70 @@ export interface SavedItem {
 }
 
 export type Language = "en" | "hi";
+
+export type SubmissionStatus = "pending" | "approved" | "rejected";
+
+export interface TempleSuggestion {
+  id: string;
+  kind: "new" | "edit";
+  templeId?: string | null;
+  place_id: string;
+  templeName: string;
+  destination: string;
+  morningTiming?: string;
+  eveningTiming?: string;
+  winterMorningTiming?: string;
+  winterEveningTiming?: string;
+  rulesNote?: string;
+  phoneLockerNote?: string;
+  sourceNote?: string;
+  originalSnapshot?: {
+    templeName?: string;
+    morningTiming?: string;
+    eveningTiming?: string;
+    winterMorningTiming?: string;
+    winterEveningTiming?: string;
+    rulesNote?: string;
+    phoneLockerNote?: string;
+  };
+  status: SubmissionStatus;
+  submittedByUid: string;
+  submittedByName: string;
+  submittedByEmail?: string;
+  createdAt: string;
+  reviewedAt?: string | null;
+}
+
+export interface PlaceClaimSubmission {
+  id: string;
+  place_id: string;
+  existingPlaceId?: string | null;
+  businessName: string;
+  category: LocalPlaceCategory;
+  destination: string;
+  address: string;
+  priceRange: string;
+  openingHours: string;
+  whatsappNumber: string;
+  pureVegConfirmed: boolean;
+  noOnionGarlic: boolean;
+  roomsSummary?: string;
+  description: string;
+  photoUrls: string[];
+  status: SubmissionStatus;
+  submittedByUid: string;
+  submittedByName: string;
+  submittedByEmail?: string;
+  createdAt: string;
+  reviewedAt?: string | null;
+}
+
+export interface CityModerator {
+  uid: string;
+  name: string;
+  email: string;
+  role: "city_moderator";
+  assignedCityIds: string[];
+  isActive: boolean;
+  createdAt: string;
+}

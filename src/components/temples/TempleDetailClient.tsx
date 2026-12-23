@@ -35,6 +35,7 @@ import { TempleReviewsSection } from "@/components/temples/TempleReviewsSection"
 import { FivePointCheckCard } from "@/components/shared/FivePointCheckCard";
 import { LastMileFareCard } from "@/components/shared/LastMileFareCard";
 import { WhatsAppShareButton } from "@/components/shared/WhatsAppShareButton";
+import { SuggestTempleModal } from "@/components/shared/SuggestTempleModal";
 import { buildTempleWhatsAppText } from "@/lib/whatsapp-share";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +54,7 @@ function TempleDetailContent() {
   const [copied, setCopied] = useState(false);
   const [mapModalOpen, setMapModalOpen] = useState(false);
   const [activeSeasonIndex, setActiveSeasonIndex] = useState(0);
+  const [suggestOpen, setSuggestOpen] = useState(false);
   const [galleryVideos, setGalleryVideos] = useState<TempleGalleryVideo[]>([]);
   const [videosLoading, setVideosLoading] = useState(false);
 
@@ -283,16 +285,31 @@ function TempleDetailContent() {
               }
             />
 
-            {/* 1-Tap WhatsApp Family Share */}
+            {/* 1-Tap WhatsApp Family Share & Suggest Edit */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[#fafaf9] px-4 py-3">
-              <p className="text-xs font-medium text-[#111111]">
-                Send timings, rules &amp; parking pin to family
+              <div className="flex flex-wrap items-center gap-2">
+                <WhatsAppShareButton
+                  text={buildTempleWhatsAppText(temple)}
+                  label="Share on WhatsApp"
+                />
+                <button
+                  type="button"
+                  onClick={() => setSuggestOpen(true)}
+                  className="inline-flex h-10 items-center justify-center rounded-full border border-[var(--border)] bg-white px-4 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] active:scale-95 transition-all cursor-pointer"
+                >
+                  Suggest an Edit
+                </button>
+              </div>
+              <p className="text-[11px] text-[var(--muted)]">
+                Spot wrong timings or rules? Help update it.
               </p>
-              <WhatsAppShareButton
-                text={buildTempleWhatsAppText(temple)}
-                label="Share on WhatsApp"
-              />
             </div>
+
+            <SuggestTempleModal
+              open={suggestOpen}
+              onClose={() => setSuggestOpen(false)}
+              existingTemple={temple}
+            />
 
             {/* About the Temple */}
             <section id="sec-overview" className="scroll-mt-20">

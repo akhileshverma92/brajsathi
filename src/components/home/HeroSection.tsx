@@ -37,13 +37,20 @@ const quickLinks = [
 
 export function HeroSection() {
   const { t, language } = useAppContext();
-  const { activePlace } = usePlace();
+  const { activePlace, hasSelectedPlace } = usePlace();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
-  const slides =
-    activePlace.hero_images && activePlace.hero_images.length > 0
+  const slides = !hasSelectedPlace
+    ? [
+        {
+          src: "/images/hero-braj.svg",
+          alt: "TeerthWise — Sacred City & Temple Guide",
+          position: "object-center",
+        },
+      ]
+    : activePlace.hero_images && activePlace.hero_images.length > 0
       ? activePlace.hero_images.map((src, idx) => ({
           src,
           alt: `${activePlace.name} highlight ${idx + 1}`,
@@ -160,54 +167,68 @@ export function HeroSection() {
         <div className="relative z-20 -mt-6 sm:-mt-9 px-4 pt-1 pb-7 text-center text-[var(--foreground)] sm:px-10 sm:pb-11">
           <div className="mx-auto max-w-3xl">
             <h1 className="font-serif text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl lg:text-[46px] leading-[1.15]">
-              {language === "hi"
-                ? `${activePlace.name_hi || activePlace.name} को जानें। हर पल को अनुभव करें।`
-                : `Discover ${activePlace.name}. Experience Every Moment.`}
+              {!hasSelectedPlace
+                ? language === "hi"
+                  ? "यात्रा से पहले जानें। हर तीर्थ को अनुभव करें।"
+                  : "Know Before You Go. Explore Sacred Cities."
+                : language === "hi"
+                  ? `${activePlace.name_hi || activePlace.name} को जानें। हर पल को अनुभव करें।`
+                  : `Discover ${activePlace.name}. Experience Every Moment.`}
             </h1>
 
             <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-[var(--muted)] sm:mt-3 sm:text-base">
-              {t.hero.subtitle}
+              {!hasSelectedPlace
+                ? language === "hi"
+                  ? "ऊपर से अपना शहर चुनें और मंदिर दर्शन समय, सत्यापित होटल, भोजन व यात्रा गाइड देखें।"
+                  : "Choose a city from the top header to view its temples, darshan timings, verified stays, food, and travel guides."
+                : t.hero.subtitle}
             </p>
 
-            {/* Clean Search Pill */}
-            <div className="mx-auto mt-4 max-w-xl sm:mt-6">
-              <SearchBar variant="hero" />
-            </div>
+            {/* Clean Search Pill (only once a city is chosen) */}
+            {hasSelectedPlace && (
+              <div className="mx-auto mt-4 max-w-xl sm:mt-6">
+                <SearchBar variant="hero" />
+              </div>
+            )}
 
             {/* Black & White Quick Category Pills */}
-            <div className="mt-4 flex flex-nowrap items-center justify-start gap-2 overflow-x-auto pb-1 no-scrollbar sm:mt-5 sm:justify-center">
-              {quickLinks.map((item, idx) => {
-                const Icon = item.icon;
-                const isPrimary = idx === 0;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(
-                      "inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold active:scale-95 transition-all",
-                      isPrimary
-                        ? "bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)]"
-                        : "border border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
-                    )}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
+            {hasSelectedPlace && (
+              <div className="mt-4 flex flex-nowrap items-center justify-start gap-2 overflow-x-auto pb-1 no-scrollbar sm:mt-5 sm:justify-center">
+                {quickLinks.map((item, idx) => {
+                  const Icon = item.icon;
+                  const isPrimary = idx === 0;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={cn(
+                        "inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold active:scale-95 transition-all",
+                        isPrimary
+                          ? "bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)]"
+                          : "border border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+                      )}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Primary Solid Black Action */}
-            <div className="mt-4 flex items-center justify-center sm:mt-5">
-              <Link
-                href="/explore"
-                className="inline-flex min-h-[44px] sm:min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[var(--primary)] px-8 py-2.5 text-sm font-semibold text-white hover:bg-[var(--primary-hover)] active:scale-[0.99] transition-all"
-              >
-                <PeacockFeatherIcon inverted className="h-4.5 w-4.5" />
-                <span>{t.hero.ctaExplore}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
+            {hasSelectedPlace && (
+              <div className="mt-4 flex items-center justify-center sm:mt-5">
+                <Link
+                  href="/explore"
+                  className="inline-flex min-h-[44px] sm:min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[var(--primary)] px-8 py-2.5 text-sm font-semibold text-white hover:bg-[var(--primary-hover)] active:scale-[0.99] transition-all"
+                >
+                  <PeacockFeatherIcon inverted className="h-4.5 w-4.5" />
+                  <span>{t.hero.ctaExplore}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </div>

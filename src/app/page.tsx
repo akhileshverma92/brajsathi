@@ -63,7 +63,7 @@ const whyFeatures = [
 ];
 
 export default function HomePage() {
-  const { activePlaceId, activePlace } = usePlace();
+  const { activePlaceId, activePlace, hasSelectedPlace } = usePlace();
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [temples, setTemples] = useState<Temple[]>([]);
   const [guides, setGuides] = useState<TravelGuide[]>([]);
@@ -108,174 +108,179 @@ export default function HomePage() {
     <div>
       <HeroSection />
 
-      {/* 1-Tap City Essentials, Helplines & Scam-Alert Bar */}
-      <section className="mx-auto max-w-7xl px-5 pt-4 sm:px-6 lg:px-8">
-        <button
-          type="button"
-          onClick={() => setEssentialsOpen(true)}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white px-4 py-3 text-left shadow-xs hover:bg-[#fafaf9] active:scale-[0.99] transition-all cursor-pointer"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#111111] text-white">
-              <ShieldAlert className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-xs sm:text-sm font-semibold text-[#111111]">
-                {activePlace.name} Helplines &amp; Alerts
-              </p>
-              <p className="truncate text-[11px] text-[var(--muted)]">
-                Police, lost &amp; found, free water, tout warnings &amp; official links
-              </p>
-            </div>
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#f2f2f0] px-3 py-1.5 text-[11px] font-semibold text-[#111111]">
-            <Phone className="h-3 w-3" />
-            <span>Open</span>
-          </span>
-        </button>
-      </section>
-
-      <CityEssentialsDrawer
-        open={essentialsOpen}
-        onClose={() => setEssentialsOpen(false)}
-      />
-
-      {/* Story-Style City Areas Quick Strip */}
-      {cityDestinations.length > 0 && (
-        <section className="mx-auto max-w-7xl px-5 pt-7 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar sm:justify-center">
-            {cityDestinations.map((dest) => (
-              <Link
-                key={dest.id}
-                href={`/destinations/${dest.slug}`}
-                className="group flex w-20 shrink-0 flex-col items-center gap-1.5 text-center"
-              >
-                <div className="relative h-20 w-20 overflow-hidden rounded-2xl border-2 border-[var(--border)] bg-[var(--surface-muted)] p-0.5 shadow-xs transition-all group-hover:border-[var(--accent)] group-hover:-translate-y-0.5">
-                  <div className="h-full w-full overflow-hidden rounded-[13px]">
-                    <SafeImage
-                      src={dest.image}
-                      alt={dest.name}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  </div>
-                </div>
-                <span className="truncate w-full text-xs font-semibold text-[var(--foreground)] group-hover:text-[var(--accent)]">
-                  {dest.name}
+      {/* City-specific content only renders AFTER user picks a city */}
+      {hasSelectedPlace && (
+        <>
+          {/* 1-Tap City Essentials, Helplines & Scam-Alert Bar */}
+          <section className="mx-auto max-w-7xl px-5 pt-4 sm:px-6 lg:px-8">
+            <button
+              type="button"
+              onClick={() => setEssentialsOpen(true)}
+              className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white px-4 py-3 text-left shadow-xs hover:bg-[#fafaf9] active:scale-[0.99] transition-all cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#111111] text-white">
+                  <ShieldAlert className="h-4 w-4" />
                 </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Destinations & Popular Temples (if city has no destinations, show temples first) */}
-      {(() => {
-        const destinationsSection = (
-          <section
-            key="destinations"
-            className="mx-auto max-w-7xl px-5 py-10 sm:py-14 sm:px-6 lg:px-8"
-          >
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--foreground)]">
-                  Explore Destinations
-                </h2>
-                <p className="mt-1 text-sm text-[var(--muted)]">
-                  Sacred places across {activePlace.name}.
-                </p>
-              </div>
-              <Link
-                href="/explore"
-                className="inline-flex shrink-0 items-center gap-1 text-xs sm:text-sm font-medium text-[var(--accent)] hover:opacity-80"
-              >
-                <span>See all</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-
-            <div className="mt-6 sm:mt-8">
-              {loading ? (
-                <CardGridSkeleton count={3} />
-              ) : cityDestinations.length === 0 ? (
-                <EmptyState
-                  title={`No destinations in ${activePlace.name} yet`}
-                  description="Destinations added for this city from the Admin panel will appear here."
-                />
-              ) : (
-                <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-                  {cityDestinations.map((dest) => (
-                    <div
-                      key={dest.id}
-                      className="w-[82vw] max-w-[320px] shrink-0 snap-start sm:w-auto sm:max-w-none"
-                    >
-                      <DestinationCard destination={dest} />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-        );
-
-        const templesSection = (
-          <section
-            key="temples"
-            className="mx-auto max-w-7xl px-5 py-8 sm:py-12 sm:px-6 lg:px-8"
-          >
-            <div>
-              <div className="flex items-end justify-between gap-4">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--foreground)]">
-                    Popular Temples
-                  </h2>
-                  <p className="mt-1 text-sm text-[var(--muted)]">
-                    Darshan timings, rules, and visitor tips.
+                <div className="min-w-0">
+                  <p className="truncate text-xs sm:text-sm font-semibold text-[#111111]">
+                    {activePlace.name} Helplines &amp; Alerts
+                  </p>
+                  <p className="truncate text-[11px] text-[var(--muted)]">
+                    Police, lost &amp; found, free water, tout warnings &amp; official links
                   </p>
                 </div>
-                <Link
-                  href="/temples"
-                  className="inline-flex shrink-0 items-center gap-1 text-xs sm:text-sm font-medium text-[var(--accent)] hover:opacity-80"
-                >
-                  <span>All ({cityTemples.length})</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
               </div>
-
-              <div className="mt-6 sm:mt-8">
-                {loading ? (
-                  <CardGridSkeleton count={4} />
-                ) : displayTemples.length === 0 ? (
-                  <EmptyState
-                    title={`No temples in ${activePlace.name} yet`}
-                    description="Temples added for this city from the Admin panel will appear here."
-                  />
-                ) : (
-                  <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
-                    {displayTemples.map((temple) => (
-                      <div
-                        key={temple.id}
-                        className="w-[78vw] max-w-[300px] shrink-0 snap-start sm:w-auto sm:max-w-none"
-                      >
-                        <TempleCard temple={temple} compact />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#f2f2f0] px-3 py-1.5 text-[11px] font-semibold text-[#111111]">
+                <Phone className="h-3 w-3" />
+                <span>Open</span>
+              </span>
+            </button>
           </section>
-        );
 
-        if (!loading && cityDestinations.length === 0 && cityTemples.length > 0) {
-          return templesSection;
-        }
-        return (
-          <>
-            {destinationsSection}
-            {templesSection}
-          </>
-        );
-      })()}
+          <CityEssentialsDrawer
+            open={essentialsOpen}
+            onClose={() => setEssentialsOpen(false)}
+          />
+
+          {/* Story-Style City Areas Quick Strip */}
+          {cityDestinations.length > 0 && (
+            <section className="mx-auto max-w-7xl px-5 pt-7 sm:px-6 lg:px-8">
+              <div className="flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar sm:justify-center">
+                {cityDestinations.map((dest) => (
+                  <Link
+                    key={dest.id}
+                    href={`/destinations/${dest.slug}`}
+                    className="group flex w-20 shrink-0 flex-col items-center gap-1.5 text-center"
+                  >
+                    <div className="relative h-20 w-20 overflow-hidden rounded-2xl border-2 border-[var(--border)] bg-[var(--surface-muted)] p-0.5 shadow-xs transition-all group-hover:border-[var(--accent)] group-hover:-translate-y-0.5">
+                      <div className="h-full w-full overflow-hidden rounded-[13px]">
+                        <SafeImage
+                          src={dest.image}
+                          alt={dest.name}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                    </div>
+                    <span className="truncate w-full text-xs font-semibold text-[var(--foreground)] group-hover:text-[var(--accent)]">
+                      {dest.name}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Destinations & Popular Temples (if city has no destinations, show temples first) */}
+          {(() => {
+            const destinationsSection = (
+              <section
+                key="destinations"
+                className="mx-auto max-w-7xl px-5 py-10 sm:py-14 sm:px-6 lg:px-8"
+              >
+                <div className="flex items-end justify-between gap-4">
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--foreground)]">
+                      Explore Destinations
+                    </h2>
+                    <p className="mt-1 text-sm text-[var(--muted)]">
+                      Sacred places across {activePlace.name}.
+                    </p>
+                  </div>
+                  <Link
+                    href="/explore"
+                    className="inline-flex shrink-0 items-center gap-1 text-xs sm:text-sm font-medium text-[var(--accent)] hover:opacity-80"
+                  >
+                    <span>See all</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+
+                <div className="mt-6 sm:mt-8">
+                  {loading ? (
+                    <CardGridSkeleton count={3} />
+                  ) : cityDestinations.length === 0 ? (
+                    <EmptyState
+                      title={`No destinations in ${activePlace.name} yet`}
+                      description="Destinations added for this city from the Admin panel will appear here."
+                    />
+                  ) : (
+                    <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+                      {cityDestinations.map((dest) => (
+                        <div
+                          key={dest.id}
+                          className="w-[82vw] max-w-[320px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                        >
+                          <DestinationCard destination={dest} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </section>
+            );
+
+            const templesSection = (
+              <section
+                key="temples"
+                className="mx-auto max-w-7xl px-5 py-8 sm:py-12 sm:px-6 lg:px-8"
+              >
+                <div>
+                  <div className="flex items-end justify-between gap-4">
+                    <div>
+                      <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--foreground)]">
+                        Popular Temples
+                      </h2>
+                      <p className="mt-1 text-sm text-[var(--muted)]">
+                        Darshan timings, rules, and visitor tips.
+                      </p>
+                    </div>
+                    <Link
+                      href="/temples"
+                      className="inline-flex shrink-0 items-center gap-1 text-xs sm:text-sm font-medium text-[var(--accent)] hover:opacity-80"
+                    >
+                      <span>All ({cityTemples.length})</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+
+                  <div className="mt-6 sm:mt-8">
+                    {loading ? (
+                      <CardGridSkeleton count={4} />
+                    ) : displayTemples.length === 0 ? (
+                      <EmptyState
+                        title={`No temples in ${activePlace.name} yet`}
+                        description="Temples added for this city from the Admin panel will appear here."
+                      />
+                    ) : (
+                      <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
+                        {displayTemples.map((temple) => (
+                          <div
+                            key={temple.id}
+                            className="w-[78vw] max-w-[300px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                          >
+                            <TempleCard temple={temple} compact />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+            );
+
+            if (!loading && cityDestinations.length === 0 && cityTemples.length > 0) {
+              return templesSection;
+            }
+            return (
+              <>
+                {destinationsSection}
+                {templesSection}
+              </>
+            );
+          })()}
+        </>
+      )}
 
       {/* Why TeerthWise */}
       <section className="mx-auto max-w-7xl px-5 py-8 sm:py-12 sm:px-6 lg:px-8">
@@ -313,8 +318,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Featured Travel Guides */}
-      <section className="mx-auto max-w-7xl px-5 py-8 sm:py-12 sm:px-6 lg:px-8">
+      {/* Featured Travel Guides (only after city selection) */}
+      {hasSelectedPlace && (
+        <section className="mx-auto max-w-7xl px-5 py-8 sm:py-12 sm:px-6 lg:px-8">
         <div>
           <div className="flex items-end justify-between gap-4">
             <div>
@@ -364,6 +370,7 @@ export default function HomePage() {
           */}
         </div>
       </section>
+      )}
     </div>
   );
 }

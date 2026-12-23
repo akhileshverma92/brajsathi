@@ -24,6 +24,7 @@ import { JsonAutofillBox } from "@/components/admin/JsonAutofillBox";
 import { BulkTempleUpdateBox } from "@/components/admin/BulkTempleUpdateBox";
 import { PlaceMigrationBox } from "@/components/admin/PlaceMigrationBox";
 import { AdminPlacesManager } from "@/components/admin/AdminPlacesManager";
+import { AdminSubmissionsTab } from "@/components/admin/AdminSubmissionsTab";
 import { DEFAULT_PLACE_ID, matchesPlaceId } from "@/lib/places";
 import { AdminVideoForm } from "@/components/admin/AdminVideoForm";
 import {
@@ -76,7 +77,8 @@ type AdminTab =
   | "destinations"
   | "temples"
   | "local-guide"
-  | "travel-guides";
+  | "travel-guides"
+  | "community";
 
 const DESTINATIONS: DestinationName[] = [
   "Vrindavan",
@@ -939,6 +941,7 @@ export default function AdminDashboardPage() {
           { id: "temples" as const, label: `Temples (${templesList.filter((t) => selectedCityFilter === "all" || matchesPlaceId(t.place_id, selectedCityFilter)).length})`, icon: MandirIcon },
           { id: "local-guide" as const, label: `Hotels & Local (${localList.filter((l) => selectedCityFilter === "all" || matchesPlaceId(l.place_id, selectedCityFilter)).length})`, icon: Store },
           { id: "travel-guides" as const, label: `Guides (${guidesList.filter((g) => selectedCityFilter === "all" || matchesPlaceId(g.place_id, selectedCityFilter)).length})`, icon: BookOpen },
+          { id: "community" as const, label: "Community & Fellows", icon: ShieldCheck },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -2551,6 +2554,16 @@ export default function AdminDashboardPage() {
               <AdminVideoForm temples={templesList} />
             </div>
           )}
+        </div>
+      )}
+
+      {activeTab === "community" && (
+        <div className="mt-6">
+          <AdminSubmissionsTab
+            places={placesList}
+            selectedCityFilter={selectedCityFilter}
+            onRefreshParent={loadAll}
+          />
         </div>
       )}
     </div>

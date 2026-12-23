@@ -11,6 +11,7 @@ import { FilterSidebar } from "@/components/shared/FilterSidebar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { CardGridSkeleton } from "@/components/shared/LoadingSkeleton";
+import { SuggestTempleModal } from "@/components/shared/SuggestTempleModal";
 import { cn } from "@/lib/utils";
 
 type FacilityKey = keyof TempleFacilityFlags;
@@ -75,6 +76,7 @@ export default function TemplesDirectoryPage() {
   const [typeFilter, setTypeFilter] = useState("All");
   const [darshanFilter, setDarshanFilter] = useState("All");
   const [activeFacilities, setActiveFacilities] = useState<FacilityKey[]>([]);
+  const [suggestOpen, setSuggestOpen] = useState(false);
 
   const toggleFacility = (key: FacilityKey) => {
     setActiveFacilities((prev) =>
@@ -219,9 +221,23 @@ export default function TemplesDirectoryPage() {
             })}
           </div>
 
-          <p className="mb-4 text-xs font-medium text-[var(--muted)]">
-            Showing {filteredTemples.length} of {placeTemples.length} temples in {activePlace.name}
-          </p>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-medium text-[var(--muted)]">
+              Showing {filteredTemples.length} of {placeTemples.length} temples in {activePlace.name}
+            </p>
+            <button
+              type="button"
+              onClick={() => setSuggestOpen(true)}
+              className="inline-flex h-8 items-center justify-center rounded-full border border-[var(--border)] bg-white px-3.5 text-xs font-semibold text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer"
+            >
+              + Suggest a Temple
+            </button>
+          </div>
+
+          <SuggestTempleModal
+            open={suggestOpen}
+            onClose={() => setSuggestOpen(false)}
+          />
 
           {dbError && (
             <div className="mb-5 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">

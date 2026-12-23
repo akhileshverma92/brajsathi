@@ -21,18 +21,21 @@ import { db, storage } from "@/lib/firebase";
 import { uploadMediaToCloudinary } from "@/lib/cloudinary-upload";
 import { DEFAULT_PLACE, DEFAULT_PLACE_ID } from "@/lib/places";
 import {
+  CityModerator,
   Destination,
   EarlyAccessEntry,
   ItineraryPlan,
   LocalPlace,
   LocalPlaceReview,
   Place,
+  PlaceClaimSubmission,
   PlaceEvent,
   SavedItem,
   Temple,
   TempleGalleryVideo,
   TempleMediaItem,
   TempleReview,
+  TempleSuggestion,
   TravelGuide,
 } from "@/types";
 
@@ -1549,4 +1552,267 @@ export async function fetchEarlyAccessSignups(): Promise<EarlyAccessEntry[]> {
   } catch {
     return [];
   }
+}
+
+// ---------- Community Suggestions, Owner Claims & TeerthWise Fellows ----------
+
+function safeSlug(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || `item-${Date.now()}`;
+}
+
+export async function submitTempleSuggestion(
+  input: Omit<TempleSuggestion, "id" | "status" | "createdAt" | "reviewedAt">
+): Promise<string> {
+  const ref = await addDoc(collection(db, "temple_suggestions"), {
+    ...input,
+    status: "pending",
+    createdAt: new Date().toISOString(),
+    reviewedAt: null,
+  });
+  return ref.id;
+}
+
+export async function fetchTempleSuggestions(): Promise<TempleSuggestion[]> {
+  try {
+    const q = query(
+      collection(db, "temple_suggestions"),
+      orderBy("createdAt", "desc")
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({
+      ...(d.data() as Omit<TempleSuggestion, "id">),
+      id: d.id,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function updateTempleSuggestionStatus(
+  id: string,
+  status: "approved" | "rejected"
+): Promise<void> {
+  await updateDoc(doc(db, "temple_suggestions", id), {
+    status,
+    reviewedAt: new Date().toISOString(),
+  });
+}
+
+export async function approveTempleSuggestion(
+  suggestion: TempleSuggestion
+): Promise<void> {
+  const now = new Date().toISOString().split("T")[0];
+  if (suggestion.kind === "edit" && suggestion.templeId) {
+    const patch: Record<string, unknown> = {
+      lastUpdated: now,
+    };
+    if (suggestion.morningTiming) patch.morningTiming = suggestion.morningTiming;
+    if (suggestion.eveningTiming) patch.eveningTiming = suggestion.eveningTiming;
+    if (suggestion.rulesNote) {
+      patch.templeRules = suggestion.rulesNote
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+    if (suggestion.phoneLockerNote) {
+      patch["visitorPolicies.mobilePhones"] = suggestion.phoneLockerNote;
+      patch["facilities.cloakroom"] = suggestion.phoneLockerNote;
+    }
+    await updateDoc(doc(db, COLLECTIONS.temples, suggestion.templeId), patch);
+  } else {
+    const id = `${safeSlug(suggestion.templeName)}-${suggestion.place_id}`;
+    const newTemple: Temple = {
+      id,
+      place_id: suggestion.place_id,
+      slug: id,
+      name: suggestion.templeName,
+      destination: suggestion.destination || suggestion.place_id,
+      description: `${suggestion.templeName} in ${suggestion.destination || suggestion.place_id}. Submitted via community suggestion.`,
+      history: `${suggestion.templeName} in ${suggestion.destination || suggestion.place_id}.`,
+      image: "/images/temples/banke-bihari.svg",
+      morningTiming: suggestion.morningTiming || "Confirm locally",
+      eveningTiming: suggestion.eveningTiming || "Confirm locally",
+      bestVisitingTime: "Morning or Evening",
+      entryFee: "Free",
+      category: "Hindu Temple",
+      attractionCategory: "Temples",
+      verificationStatus: "verified",
+      lastUpdated: now,
+      timingsBreakdown: [
+        {
+          season: "Summer",
+          morning: suggestion.morningTiming || "Confirm locally",
+          evening: suggestion.eveningTiming || "Confirm locally",
+          note: suggestion.sourceNote || "",
+        },
+        {
+          season: "Winter",
+          morning: suggestion.winterMorningTiming || suggestion.morningTiming || "Confirm locally",
+          evening: suggestion.winterEveningTiming || suggestion.eveningTiming || "Confirm locally",
+          note: suggestion.sourceNote || "",
+        },
+      ],
+      aartiInfo: [],
+      templeRules: suggestion.rulesNote
+        ? suggestion.rulesNote.split("\n").map((s) => s.trim()).filter(Boolean)
+        : [],
+      visitorTips: [],
+      nearbyPlaces: [],
+      distancesFromNearby: [],
+      mapQuery: `${suggestion.templeName} ${suggestion.destination}`,
+      isPopular: false,
+      visitorPolicies: suggestion.phoneLockerNote
+        ? {
+            photography: null,
+            mobilePhones: suggestion.phoneLockerNote,
+            dressCode: null,
+            luggageRestrictions: null,
+          }
+        : undefined,
+      verification: {
+        status: "verified",
+        lastVerifiedAt: now,
+        verifiedFields: ["community_submission"],
+      },
+    };
+    await setDoc(doc(db, COLLECTIONS.temples, id), newTemple);
+  }
+  await updateTempleSuggestionStatus(suggestion.id, "approved");
+}
+
+export async function submitPlaceClaim(
+  input: Omit<PlaceClaimSubmission, "id" | "status" | "createdAt" | "reviewedAt">
+): Promise<string> {
+  const ref = await addDoc(collection(db, "place_claims"), {
+    ...input,
+    status: "pending",
+    createdAt: new Date().toISOString(),
+    reviewedAt: null,
+  });
+  return ref.id;
+}
+
+export async function fetchPlaceClaims(): Promise<PlaceClaimSubmission[]> {
+  try {
+    const q = query(
+      collection(db, "place_claims"),
+      orderBy("createdAt", "desc")
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({
+      ...(d.data() as Omit<PlaceClaimSubmission, "id">),
+      id: d.id,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function updatePlaceClaimStatus(
+  id: string,
+  status: "approved" | "rejected"
+): Promise<void> {
+  await updateDoc(doc(db, "place_claims", id), {
+    status,
+    reviewedAt: new Date().toISOString(),
+  });
+}
+
+export async function approvePlaceClaim(
+  claim: PlaceClaimSubmission
+): Promise<void> {
+  const now = new Date().toISOString().split("T")[0];
+  const targetId =
+    claim.existingPlaceId ||
+    `${safeSlug(claim.businessName)}-${claim.place_id}`;
+
+  const listing: LocalPlace = {
+    id: targetId,
+    place_id: claim.place_id,
+    name: claim.businessName,
+    category: claim.category,
+    destination: claim.destination || claim.place_id,
+    location: claim.address,
+    description: claim.description || `${claim.category} in ${claim.destination}.`,
+    image: claim.photoUrls?.[0] || "/images/local-places/sattvic-bhoj.svg",
+    gallery: (claim.photoUrls || []).map((url) => ({
+      url,
+      type: /\.(mp4|webm|mov|m3u8)(\?|$)/i.test(url) || url.includes("/video/upload/")
+        ? "video"
+        : "image",
+      caption: claim.businessName,
+    })),
+    priceRange: claim.priceRange || "Confirm directly",
+    openingHours: claim.openingHours || "Confirm directly",
+    contactPlaceholder: claim.whatsappNumber || "",
+    rating: 0,
+    verificationStatus: "verified",
+    highlights: [
+      ...(claim.pureVegConfirmed ? ["Pure Veg"] : []),
+      ...(claim.noOnionGarlic ? ["No Onion / Garlic"] : []),
+      ...(claim.roomsSummary ? [claim.roomsSummary] : []),
+    ],
+    mapQuery: `${claim.businessName} ${claim.address || claim.destination}`,
+    trustNote: {
+      verifiedAt: now,
+      verifiedMethod: "Owner claim reviewed via WhatsApp / phone",
+      pureVegConfirmed: claim.pureVegConfirmed,
+      noOnionGarlic: claim.noOnionGarlic,
+      familyRoomPolicy: claim.roomsSummary || null,
+      note: null,
+    },
+  };
+
+  await setDoc(doc(db, COLLECTIONS.localPlaces, targetId), listing, {
+    merge: true,
+  });
+  await updatePlaceClaimStatus(claim.id, "approved");
+}
+
+export async function fetchCityModerators(): Promise<CityModerator[]> {
+  try {
+    const snap = await getDocs(collection(db, "city_moderators"));
+    return snap.docs.map((d) => ({
+      ...(d.data() as Omit<CityModerator, "uid">),
+      uid: d.id,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchMyCityModerator(
+  uid: string
+): Promise<CityModerator | null> {
+  try {
+    const snap = await getDoc(doc(db, "city_moderators", uid));
+    if (!snap.exists()) return null;
+    return {
+      ...(snap.data() as Omit<CityModerator, "uid">),
+      uid: snap.id,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertCityModerator(
+  moderator: CityModerator
+): Promise<void> {
+  await setDoc(doc(db, "city_moderators", moderator.uid.trim()), {
+    name: moderator.name.trim(),
+    email: moderator.email.trim().toLowerCase(),
+    role: "city_moderator",
+    assignedCityIds: moderator.assignedCityIds,
+    isActive: moderator.isActive,
+    createdAt: moderator.createdAt || new Date().toISOString(),
+  });
+}
+
+export async function deleteCityModerator(uid: string): Promise<void> {
+  await deleteDoc(doc(db, "city_moderators", uid));
 }

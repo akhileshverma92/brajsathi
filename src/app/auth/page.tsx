@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  Check,
+  Copy,
   Database,
   LogIn,
   LogOut,
@@ -17,9 +19,15 @@ import {
   ShieldCheck,
   ChevronRight,
   Compass,
+  Store,
 } from "lucide-react";
 import { useAppContext } from "@/components/shared/AppProviders";
+import { usePlace } from "@/components/shared/PlaceProvider";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
+import { ClaimPlaceModal } from "@/components/shared/ClaimPlaceModal";
+import { SuggestTempleModal } from "@/components/shared/SuggestTempleModal";
+import { fetchMyCityModerator } from "@/lib/firestore-data";
+import type { CityModerator } from "@/types";
 import { cn } from "@/lib/utils";
 
 export default function AuthPage() {
@@ -43,6 +51,32 @@ export default function AuthPage() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [claimOpen, setClaimOpen] = useState(false);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [fellow, setFellow] = useState<CityModerator | null>(null);
+  const [uidCopied, setUidCopied] = useState(false);
+  const { activePlace } = usePlace();
+
+  useEffect(() => {
+    if (!user?.uid) {
+      setFellow(null);
+      return;
+    }
+    let mounted = true;
+    fetchMyCityModerator(user.uid).then((mod) => {
+      if (mounted) setFellow(mod && mod.isActive ? mod : null);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [user?.uid]);
+
+  const handleCopyUid = async () => {
+    if (!user?.uid || !navigator.clipboard) return;
+    await navigator.clipboard.writeText(user.uid);
+    setUidCopied(true);
+    window.setTimeout(() => setUidCopied(false), 2000);
+  };
 
   const formatAuthError = (err: unknown): string => {
     const msg = err instanceof Error ? err.message : "Authentication failed.";
@@ -231,11 +265,85 @@ export default function AuthPage() {
             </div>
           )}
 
+          {/* Owner Self-Serve Listing Card (available to every signed-in user) */}
+          <div className="rounded-3xl border border-[var(--border)] bg-white p-5 sm:p-6 shadow-xs">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#111111] text-white">
+                  <Store className="h-5 w-5" />
+                </span>
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-[#111111]">
+                    Own a Hotel, Dharamshala or Restaurant?
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[var(--muted)]">
+                    Request to list your property under {activePlace.name} Verified. Reviewed before going live.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setClaimOpen(true)}
+                className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#111111] px-5 text-xs font-semibold text-white hover:bg-[#262626] active:scale-95 transition-all cursor-pointer"
+              >
+                + List Your Property
+              </button>
+            </div>
+          </div>
+
+          {/* TeerthWise Fellow Contributor Card (shown when assigned city_moderator role) */}
+          {fellow && (
+            <div className="rounded-3xl border border-[#111111]/20 bg-[#fafaf9] p-5 sm:p-6 shadow-xs space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#111111] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white">
+                    <ShieldCheck className="h-3 w-3" />
+                    <span>TeerthWise Fellow</span>
+                  </span>
+                  <span className="text-xs text-[var(--muted)]">
+                    Cities: {fellow.assignedCityIds.join(", ")}
+                  </span>
+                </div>
+              </div>
+              <p className="text-xs leading-relaxed text-[#111111]/80">
+                Submit temples or timing updates for your assigned cities. All submissions go to the admin preview queue and publish once approved.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSuggestOpen(true)}
+                  className="inline-flex h-10 items-center justify-center rounded-full bg-[#111111] px-5 text-xs font-semibold text-white hover:bg-[#262626] active:scale-95 transition-all cursor-pointer"
+                >
+                  + Add Temple (Preview)
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Account Actions */}
           <div className="rounded-3xl border border-[var(--border)] bg-white p-4 sm:p-5 shadow-xs space-y-2">
             <div className="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
               Account &amp; Quick Links
             </div>
+
+            <div className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--background)] px-3.5 py-2.5 text-xs">
+              <span className="text-[var(--muted)]">Account UID (for Fellow role)</span>
+              <button
+                type="button"
+                onClick={handleCopyUid}
+                className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#111111] hover:opacity-75 cursor-pointer"
+              >
+                <span className="max-w-[140px] truncate">{user.uid}</span>
+                {uidCopied ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5 text-[var(--muted)]" />
+                )}
+              </button>
+            </div>
+
+            <ClaimPlaceModal open={claimOpen} onClose={() => setClaimOpen(false)} />
+            <SuggestTempleModal open={suggestOpen} onClose={() => setSuggestOpen(false)} />
 
             <div className="flex items-center justify-between rounded-2xl bg-[var(--background)] px-3.5 py-2.5 text-xs">
               <span className="text-[var(--muted)]">Member Since</span>
