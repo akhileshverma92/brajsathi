@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -16,6 +16,8 @@ import {
   fetchTemples,
   fetchTravelGuides,
 } from "@/lib/firestore-data";
+import { usePlace } from "@/components/shared/PlaceProvider";
+import { matchesPlaceId } from "@/lib/places";
 import { Destination, Temple, TravelGuide } from "@/types";
 import { HeroSection } from "@/components/home/HeroSection";
 import { SafeImage } from "@/components/shared/SafeImage";
@@ -59,6 +61,7 @@ const whyFeatures = [
 ];
 
 export default function HomePage() {
+  const { activePlaceId, activePlace } = usePlace();
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [temples, setTemples] = useState<Temple[]>([]);
   const [guides, setGuides] = useState<TravelGuide[]>([]);
@@ -81,19 +84,32 @@ export default function HomePage() {
     };
   }, []);
 
-  const popularTemples = temples.filter((t) => t.isPopular).slice(0, 8);
-  const displayTemples = popularTemples.length > 0 ? popularTemples : temples.slice(0, 8);
-  const featuredGuides = guides.slice(0, 4);
+  const cityDestinations = useMemo(
+    () => destinations.filter((d) => matchesPlaceId(d.place_id, activePlaceId)),
+    [destinations, activePlaceId]
+  );
+  const cityTemples = useMemo(
+    () => temples.filter((t) => matchesPlaceId(t.place_id, activePlaceId)),
+    [temples, activePlaceId]
+  );
+  const cityGuides = useMemo(
+    () => guides.filter((g) => matchesPlaceId(g.place_id, activePlaceId)),
+    [guides, activePlaceId]
+  );
+
+  const popularTemples = cityTemples.filter((t) => t.isPopular).slice(0, 8);
+  const displayTemples = popularTemples.length > 0 ? popularTemples : cityTemples.slice(0, 8);
+  const featuredGuides = cityGuides.slice(0, 4);
 
   return (
     <div>
       <HeroSection />
 
-      {/* Story-Style Braj Towns Quick Strip */}
-      {destinations.length > 0 && (
+      {/* Story-Style City Areas Quick Strip */}
+      {cityDestinations.length > 0 && (
         <section className="mx-auto max-w-7xl px-5 pt-7 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar sm:justify-center">
-            {destinations.map((dest) => (
+            {cityDestinations.map((dest) => (
               <Link
                 key={dest.id}
                 href={`/destinations/${dest.slug}`}
@@ -125,7 +141,7 @@ export default function HomePage() {
               Explore Destinations
             </h2>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              Sacred towns across Braj Bhoomi.
+              Sacred places across {activePlace.name}.
             </p>
           </div>
           <Link
@@ -140,14 +156,14 @@ export default function HomePage() {
         <div className="mt-6 sm:mt-8">
           {loading ? (
             <CardGridSkeleton count={3} />
-          ) : destinations.length === 0 ? (
+          ) : cityDestinations.length === 0 ? (
             <EmptyState
-              title="No destinations added yet"
-              description="Destinations added from the Admin panel will appear here."
+              title={`No destinations in ${activePlace.name} yet`}
+              description="Destinations added for this city from the Admin panel will appear here."
             />
           ) : (
             <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-              {destinations.map((dest) => (
+              {cityDestinations.map((dest) => (
                 <div
                   key={dest.id}
                   className="w-[82vw] max-w-[320px] shrink-0 snap-start sm:w-auto sm:max-w-none"
@@ -176,7 +192,7 @@ export default function HomePage() {
               href="/temples"
               className="inline-flex shrink-0 items-center gap-1 text-xs sm:text-sm font-medium text-[var(--accent)] hover:opacity-80"
             >
-              <span>All ({temples.length})</span>
+              <span>All ({cityTemples.length})</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -186,8 +202,8 @@ export default function HomePage() {
               <CardGridSkeleton count={4} />
             ) : displayTemples.length === 0 ? (
               <EmptyState
-                title="No temples added yet"
-                description="Temples added from the Admin panel will appear here."
+                title={`No temples in ${activePlace.name} yet`}
+                description="Temples added for this city from the Admin panel will appear here."
               />
             ) : (
               <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">

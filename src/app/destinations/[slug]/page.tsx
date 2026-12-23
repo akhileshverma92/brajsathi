@@ -18,6 +18,7 @@ import {
   fetchLocalPlaces,
   fetchTemples,
 } from "@/lib/firestore-data";
+import { DEFAULT_PLACE_ID, matchesPlaceId } from "@/lib/places";
 import { Destination, LocalPlace, Temple } from "@/types";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { SafeImage } from "@/components/shared/SafeImage";
@@ -61,8 +62,21 @@ function DestinationDetailContent() {
         if (!mounted) return;
         setDest(d);
         if (d) {
-          setDestTemples(allTemples.filter((t) => t.destination === d.name));
-          setDestLocalPlaces(allLocal.filter((l) => l.destination === d.name));
+          const destPlaceId = d.place_id || DEFAULT_PLACE_ID;
+          setDestTemples(
+            allTemples.filter(
+              (t) =>
+                matchesPlaceId(t.place_id, destPlaceId) &&
+                t.destination === d.name
+            )
+          );
+          setDestLocalPlaces(
+            allLocal.filter(
+              (l) =>
+                matchesPlaceId(l.place_id, destPlaceId) &&
+                l.destination === d.name
+            )
+          );
         }
       })
       .finally(() => {

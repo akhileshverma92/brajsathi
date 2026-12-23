@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Heart, Globe, Search, X, Menu, User, ShieldCheck } from "lucide-react";
+import { Heart, Search, X, Menu, User, ShieldCheck } from "lucide-react";
 import { mainNavItems, translations } from "@/data/navigation";
 import { useAppContext } from "@/components/shared/AppProviders";
 import { SearchBar } from "@/components/shared/SearchBar";
+import { PlaceSelector } from "@/components/shared/PlaceSelector";
 import { useIsClient } from "@/lib/use-is-client";
 import { cn } from "@/lib/utils";
 
@@ -14,13 +15,11 @@ export function Navbar() {
   const pathname = usePathname();
   const app = useAppContext();
   const isClient = useIsClient();
-  const language = isClient ? app.language : "en";
   const t = isClient ? app.t : translations.en;
   const savedItems = isClient ? app.savedItems : [];
   const isHydrated = isClient && app.isHydrated;
   const user = isClient ? app.user : null;
   const isAdmin = isClient && app.isAdmin;
-  const { setLanguage } = app;
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -28,17 +27,12 @@ export function Navbar() {
     <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--background)]/90 backdrop-blur-md no-print">
       <div className="mx-auto flex h-14 sm:h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Brand */}
-        <Link href="/" className="flex items-center gap-2.5 shrink-0">
+        <Link href="/" className="flex items-center shrink-0" aria-label={t.brand}>
           <img
-            src="/images/logo.png"
-            alt="Braj Saarthi"
-            className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl object-cover shadow-xs"
+            src="/images/teerthwise-logo-dark.png"
+            alt="TeerthWise"
+            className="h-8 sm:h-9 w-auto object-contain"
           />
-          <div className="leading-tight">
-            <span className="block text-base sm:text-lg font-semibold tracking-tight text-[var(--foreground)]">
-              {t.brand}
-            </span>
-          </div>
         </Link>
 
         {/* Desktop Nav */}
@@ -66,7 +60,9 @@ export function Navbar() {
 
         {/* Controls */}
         <div className="flex items-center gap-2">
-          <div className="hidden xl:block w-60">
+          <PlaceSelector variant="header" className="inline-flex" />
+
+          <div className="hidden xl:block w-56">
             <SearchBar variant="navbar" />
           </div>
 
@@ -83,17 +79,6 @@ export function Navbar() {
             )}
           >
             {mobileSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
-          </button>
-
-          {/* Language Toggle */}
-          <button
-            type="button"
-            onClick={() => setLanguage(language === "en" ? "hi" : "en")}
-            aria-label="Switch language"
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-3 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--surface-muted)] active:scale-95 transition-all cursor-pointer"
-          >
-            <Globe className="h-3.5 w-3.5 text-[var(--muted)]" />
-            <span>{language === "en" ? "EN" : "हिं"}</span>
           </button>
 
           {/* Tablet Menu Toggle (hidden on mobile where bottom nav handles More) */}

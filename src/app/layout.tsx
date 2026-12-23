@@ -22,11 +22,11 @@ const SITE_URL =
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Braj Saarthi — Mathura Vrindavan Trip & Temple Guide",
-    template: "%s | Braj Saarthi",
+    default: "TeerthWise — Sacred City, Temple & Pilgrimage Guide",
+    template: "%s | TeerthWise",
   },
   description:
-    "Plan your Mathura Vrindavan trip with verified temple darshan timings, 2-day itineraries, dharamshalas, veg food, and Barsana & Govardhan maps.",
+    "Explore sacred temples, darshan timings, verified hotels, pure veg food, parking, and itineraries across Mathura (Braj) and pilgrimage cities in India.",
   keywords: [
     "Braj Saarthi",
     "Vrindavan Mathura",
@@ -61,19 +61,19 @@ export const metadata: Metadata = {
     follow: true,
   },
   openGraph: {
-    title: "Braj Saarthi — Your Personal Guide to Braj",
+    title: "TeerthWise — Sacred City, Temple & Pilgrimage Guide",
     description:
-      "First-time visitor travel companion for Vrindavan, Mathura, Barsana, Govardhan, and Nandgaon.",
+      "City-based pilgrimage companion for temples, darshan timings, verified stays, veg food, and travel routes.",
     type: "website",
     locale: "en_IN",
-    siteName: "Braj Saarthi",
+    siteName: "TeerthWise",
     url: SITE_URL,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Braj Saarthi — Your Personal Guide to Braj",
+    title: "TeerthWise — Sacred City, Temple & Pilgrimage Guide",
     description:
-      "Temple darshan timings, OpenStreetMap locations, local essentials, and Braj Yatra guides.",
+      "Temple darshan timings, OpenStreetMap locations, verified stays, pure veg food, and travel guides.",
   },
   verification: {
     google: "ttPIjvu-f5jqNO9Esf9OpIskoVk7BjYR8_3R9SaVDXI",
@@ -84,16 +84,16 @@ const GLOBAL_JSON_LD = [
   {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "Braj Saarthi",
+    name: "TeerthWise",
     url: SITE_URL,
     logo: `${SITE_URL}/icons/icon-512.png`,
     description:
-      "Calm, verified pilgrimage and travel companion for Vrindavan, Mathura, Barsana, Govardhan, and Nandgaon.",
+      "City-based pilgrimage and temple travel companion covering Mathura (Braj) and more sacred cities.",
   },
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: "Braj Saarthi",
+    name: "TeerthWise",
     url: SITE_URL,
     inLanguage: ["en-IN", "hi-IN"],
     potentialAction: {

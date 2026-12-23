@@ -8,6 +8,18 @@ rules_version = '2';
 //             localPlaces/{docId}, travelGuides/{docId}
 //   - Publicly readable catalog collections; admin-only write.
 //
+// Collection: places/{docId}
+//   - Publicly readable catalog collection; admin-only write.
+//   Fields:
+//     - id, name, name_hi, slug, state, cover_image, lat, lng, zoom, is_active
+//     - is_popular (optional), hero_images (optional)
+//
+// Collection: events/{docId}
+//   - Publicly readable catalog collection; admin-only write.
+//   Fields:
+//     - id, place_id, title, description, date, location
+//     - image (optional)
+//
 // Collection: users/{userId}/{document=**}
 //   - Private per-user saved places & itineraries; owner-only read/write.
 //
@@ -270,6 +282,14 @@ service cloud.firestore {
         || isAdmin();
     }
     match /travelGuides/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /places/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /events/{docId} {
       allow read: if true;
       allow write: if isAdmin();
     }

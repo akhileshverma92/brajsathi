@@ -4,6 +4,8 @@ import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { Map, LayoutGrid, Search, AlertCircle } from "lucide-react";
 import { fetchDestinations, fetchTemples, getLastFirestoreError } from "@/lib/firestore-data";
+import { usePlace } from "@/components/shared/PlaceProvider";
+import { matchesPlaceId } from "@/lib/places";
 import { AttractionCategory, Destination, Temple } from "@/types";
 import { DestinationCard } from "@/components/destinations/DestinationCard";
 import { TempleCard } from "@/components/temples/TempleCard";
@@ -23,6 +25,7 @@ const categories: ("All" | AttractionCategory)[] = [
 ];
 
 export default function ExplorePage() {
+  const { activePlaceId } = usePlace();
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [temples, setTemples] = useState<Temple[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,6 +54,7 @@ export default function ExplorePage() {
   const filteredDestinations = useMemo(() => {
     const q = search.trim().toLowerCase();
     return destinations.filter((d) => {
+      if (!matchesPlaceId(d.place_id, activePlaceId)) return false;
       const matchesQuery =
         !q ||
         d.name.toLowerCase().includes(q) ||
@@ -61,11 +65,12 @@ export default function ExplorePage() {
         d.featuredCategories?.includes(selectedCategory);
       return matchesQuery && matchesCat;
     });
-  }, [destinations, search, selectedCategory]);
+  }, [destinations, activePlaceId, search, selectedCategory]);
 
   const featuredAttractions = useMemo(() => {
     const q = search.trim().toLowerCase();
     return temples.filter((t) => {
+      if (!matchesPlaceId(t.place_id, activePlaceId)) return false;
       const matchesQuery =
         !q ||
         t.name.toLowerCase().includes(q) ||
@@ -74,7 +79,7 @@ export default function ExplorePage() {
         selectedCategory === "All" || t.attractionCategory === selectedCategory;
       return matchesQuery && matchesCat;
     });
-  }, [temples, search, selectedCategory]);
+  }, [temples, activePlaceId, search, selectedCategory]);
 
   const resetFilters = () => {
     setSearch("");

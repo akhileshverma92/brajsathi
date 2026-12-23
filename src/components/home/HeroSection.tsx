@@ -12,6 +12,7 @@ import { useAppContext } from "@/components/shared/AppProviders";
 import { SearchBar } from "@/components/shared/SearchBar";
 import { PeacockFeatherIcon } from "@/components/shared/PeacockFeatherIcon";
 import { MandirIcon } from "@/components/shared/MandirIcon";
+import { usePlace } from "@/components/shared/PlaceProvider";
 import { cn } from "@/lib/utils";
 
 const HERO_SLIDES = [
@@ -30,30 +31,50 @@ const HERO_SLIDES = [
 const quickLinks = [
   { href: "/temples", label: "Temples", icon: MandirIcon },
   { href: "/explore", label: "Destinations", icon: MapPin },
-  { href: "/braj-verified", label: "Braj Verified", icon: BadgeCheck },
+  { href: "/braj-verified", label: "Verified Places", icon: BadgeCheck },
   { href: "/travel-guide", label: "Guides", icon: BookOpen },
 ];
 
 export function HeroSection() {
-  const { t } = useAppContext();
+  const { t, language } = useAppContext();
+  const { activePlace } = usePlace();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
+  const slides =
+    activePlace.hero_images && activePlace.hero_images.length > 0
+      ? activePlace.hero_images.map((src, idx) => ({
+          src,
+          alt: `${activePlace.name} highlight ${idx + 1}`,
+          position: idx === 0 ? "object-[50%_32%]" : "object-[50%_22%]",
+        }))
+      : [
+          {
+            src: activePlace.cover_image || "/images/hero-braj.svg",
+            alt: activePlace.name,
+            position: "object-center",
+          },
+        ];
+
   useEffect(() => {
-    if (isPaused || HERO_SLIDES.length <= 1) return;
+    setActiveIndex(0);
+  }, [activePlace.id]);
+
+  useEffect(() => {
+    if (isPaused || slides.length <= 1) return;
     const timer = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+      setActiveIndex((prev) => (prev + 1) % slides.length);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [isPaused]);
+  }, [isPaused, slides.length]);
 
   const goPrev = () => {
-    setActiveIndex((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+    setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length);
   };
 
   const goNext = () => {
-    setActiveIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+    setActiveIndex((prev) => (prev + 1) % slides.length);
   };
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
@@ -86,10 +107,10 @@ export function HeroSection() {
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
           aria-roledescription="carousel"
-          aria-label="Featured Braj Bhoomi highlights"
+          aria-label={`Featured ${activePlace.name} highlights`}
         >
           <div className="relative h-[220px] sm:h-[320px] md:h-[370px] lg:h-[410px] w-full overflow-hidden">
-            {HERO_SLIDES.map((slide, idx) => {
+            {slides.map((slide, idx) => {
               const active = idx === activeIndex;
               return (
                 <img
@@ -113,9 +134,9 @@ export function HeroSection() {
             />
 
             {/* Slide Indicators */}
-            {HERO_SLIDES.length > 1 && (
+            {slides.length > 1 && (
               <div className="absolute bottom-9 sm:bottom-12 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 backdrop-blur-xs">
-                {HERO_SLIDES.map((slide, idx) => (
+                {slides.map((slide, idx) => (
                   <button
                     key={slide.src}
                     type="button"
@@ -139,7 +160,9 @@ export function HeroSection() {
         <div className="relative z-20 -mt-6 sm:-mt-9 px-4 pt-1 pb-7 text-center text-[var(--foreground)] sm:px-10 sm:pb-11">
           <div className="mx-auto max-w-3xl">
             <h1 className="font-serif text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl lg:text-[46px] leading-[1.15]">
-              {t.hero.headline}
+              {language === "hi"
+                ? `${activePlace.name_hi || activePlace.name} को जानें। हर पल को अनुभव करें।`
+                : `Discover ${activePlace.name}. Experience Every Moment.`}
             </h1>
 
             <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-[var(--muted)] sm:mt-3 sm:text-base">

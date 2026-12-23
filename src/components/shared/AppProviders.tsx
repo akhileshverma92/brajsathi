@@ -22,6 +22,7 @@ import {
 } from "@/lib/firestore-data";
 import { ItineraryPlan, Language, SavedItem } from "@/types";
 import { translations } from "@/data/navigation";
+import { PlaceProvider } from "@/components/shared/PlaceProvider";
 
 interface AppContextValue {
   language: Language;
@@ -255,7 +256,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         isHydrated,
       }}
     >
-      {children}
+      <PlaceProvider>{children}</PlaceProvider>
     </AppContext.Provider>
   );
 }

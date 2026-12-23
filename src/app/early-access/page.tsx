@@ -114,13 +114,10 @@ export default function EarlyAccessPage() {
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 pt-5 pb-2 sm:px-6">
         <div className="flex items-center gap-2">
           <img
-            src="/images/logo.png"
-            alt="Braj Saarthi"
-            className="h-8 w-8 rounded-xl object-cover shadow-xs"
+            src="/images/teerthwise-logo-dark.png"
+            alt="TeerthWise"
+            className="h-8 w-auto object-contain"
           />
-          <span className="text-sm font-semibold tracking-tight">
-            Braj Saarthi
-          </span>
         </div>
 
 
@@ -138,7 +135,7 @@ export default function EarlyAccessPage() {
           {/* App Emblem */}
           <img
             src="/images/logo.png"
-            alt="Braj Saarthi"
+            alt="TeerthWise"
             className="mx-auto mb-5 h-16 w-16 rounded-2xl object-cover shadow-md"
           />
 

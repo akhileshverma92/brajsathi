@@ -21,6 +21,8 @@ import {
 } from "@/lib/firestore-data";
 import { Destination, LocalPlace, Temple, TravelGuide } from "@/types";
 import { useAppContext } from "@/components/shared/AppProviders";
+import { usePlace } from "@/components/shared/PlaceProvider";
+import { matchesPlaceId } from "@/lib/places";
 import { SafeImage } from "@/components/shared/SafeImage";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +51,7 @@ const QUICK_BROWSE = [
 
 export function SearchBar({ variant = "hero", className }: SearchBarProps) {
   const { t } = useAppContext();
+  const { activePlaceId } = usePlace();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [overlayMounted, setOverlayMounted] = useState(false);
@@ -202,6 +205,7 @@ export function SearchBar({ variant = "hero", className }: SearchBarProps) {
 
     const matchedDestinations = destinations
       .filter((d) =>
+        matchesPlaceId(d.place_id, activePlaceId) &&
         matchesAllTokens([
           d.name,
           d.tagline,
@@ -215,6 +219,7 @@ export function SearchBar({ variant = "hero", className }: SearchBarProps) {
 
     const matchedTemples = temples
       .filter((item) =>
+        matchesPlaceId(item.place_id, activePlaceId) &&
         matchesAllTokens([
           item.name,
           item.destination,
@@ -230,6 +235,7 @@ export function SearchBar({ variant = "hero", className }: SearchBarProps) {
 
     const matchedLocal = localPlaces
       .filter((l) =>
+        matchesPlaceId(l.place_id, activePlaceId) &&
         matchesAllTokens([
           l.name,
           l.category,
@@ -243,6 +249,7 @@ export function SearchBar({ variant = "hero", className }: SearchBarProps) {
 
     const matchedGuides = travelGuides
       .filter((g) =>
+        matchesPlaceId(g.place_id, activePlaceId) &&
         matchesAllTokens([
           g.title,
           g.subtitle,
@@ -267,7 +274,7 @@ export function SearchBar({ variant = "hero", className }: SearchBarProps) {
       guides: matchedGuides,
       total,
     };
-  }, [query, destinations, temples, localPlaces, travelGuides]);
+  }, [query, activePlaceId, destinations, temples, localPlaces, travelGuides]);
 
   const renderResultGroups = (onNavigate: () => void) => {
     if (!results) return null;

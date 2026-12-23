@@ -58,25 +58,25 @@ export const translations: Record<
   }
 > = {
   en: {
-    brand: "Braj Saarthi",
-    tagline: "Your Personal Guide to Braj.",
+    brand: "TeerthWise",
+    tagline: "Your Personal Pilgrimage Guide.",
     nav: {
       home: "Home",
       explore: "Explore",
       temples: "Temples",
       planYatra: "Plan Yatra",
-      localGuide: "Braj Verified",
+      localGuide: "Verified Places",
       travelGuide: "Travel Guide",
       saved: "Saved",
       planShort: "Plan",
       guideShort: "Guide",
     },
-    searchPlaceholder: "Search temples, places or destinations...",
+    searchPlaceholder: "Search temples, stays, food or areas...",
     hero: {
-      headline: "Discover Braj. Experience Every Moment.",
+      headline: "Discover Sacred Cities. Experience Every Moment.",
       subtitle:
-        "Explore sacred temples, discover beautiful destinations and plan your perfect Braj Yatra with confidence.",
-      ctaExplore: "Explore Braj",
+        "Explore temples, darshan timings, verified hotels, pure veg food, and travel routes across your chosen pilgrimage city.",
+      ctaExplore: "Explore City",
       ctaPlan: "Plan Your Yatra",
     },
     sections: {
@@ -105,25 +105,25 @@ export const translations: Record<
     },
   },
   hi: {
-    brand: "ब्रज सारथी",
-    tagline: "ब्रज यात्रा के लिए आपका व्यक्तिगत मार्गदर्शक।",
+    brand: "तीर्थवाइज",
+    tagline: "आपकी तीर्थ यात्रा के लिए व्यक्तिगत मार्गदर्शक।",
     nav: {
       home: "होम",
       explore: "एक्सप्लोर",
       temples: "मंदिर",
       planYatra: "यात्रा प्लान",
-      localGuide: "ब्रज वेरीफाइड",
+      localGuide: "वेरीफाइड स्थान",
       travelGuide: "यात्रा गाइड",
       saved: "सहेजे गए",
       planShort: "प्लान",
       guideShort: "गाइड",
     },
-    searchPlaceholder: "मंदिर, स्थान या शहर खोजें...",
+    searchPlaceholder: "मंदिर, होटल, भोजन या स्थान खोजें...",
     hero: {
-      headline: "ब्रज को जानें। हर पल को अनुभव करें।",
+      headline: "पवित्र नगर जानें। हर पल को अनुभव करें।",
       subtitle:
-        "पवित्र मंदिरों के दर्शन करें, सुंदर स्थलों को जानें और आत्मविश्वास के साथ अपनी ब्रज यात्रा की योजना बनाएं।",
-      ctaExplore: "ब्रज एक्सप्लोर करें",
+        "अपने चुने हुए तीर्थ नगर के मंदिर, दर्शन समय, वेरीफाइड होटल, शुद्ध शाकाहारी भोजन और यात्रा मार्ग देखें।",
+      ctaExplore: "शहर एक्सप्लोर करें",
       ctaPlan: "यात्रा प्लान बनाएं",
     },
     sections: {

@@ -1,9 +1,29 @@
-export type DestinationName =
-  | "Vrindavan"
-  | "Mathura"
-  | "Barsana"
-  | "Govardhan"
-  | "Nandgaon";
+export type DestinationName = string;
+
+export interface Place {
+  id: string;
+  name: string;
+  name_hi: string;
+  slug: string;
+  state: string;
+  cover_image: string;
+  lat: number;
+  lng: number;
+  zoom: number;
+  is_active: boolean;
+  is_popular?: boolean;
+  hero_images?: string[];
+}
+
+export interface PlaceEvent {
+  id: string;
+  place_id: string;
+  title: string;
+  description: string;
+  date: string;
+  location: string;
+  image?: string;
+}
 
 export interface LocalizedContentFields {
   name?: string;
@@ -38,6 +58,7 @@ export interface EarlyAccessEntry {
 
 export interface Destination {
   id: string;
+  place_id?: string;
   slug: string;
   name: DestinationName;
   tagline: string;
@@ -162,6 +183,7 @@ export interface TempleMediaItem {
 
 export interface Temple {
   id: string;
+  place_id?: string;
   slug: string;
   name: string;
   destination: DestinationName;
@@ -208,6 +230,7 @@ export type LocalPlaceCategory =
 
 export interface LocalPlace {
   id: string;
+  place_id?: string;
   name: string;
   category: LocalPlaceCategory;
   destination: DestinationName;
@@ -227,6 +250,7 @@ export interface LocalPlace {
 
 export interface TravelGuide {
   id: string;
+  place_id?: string;
   slug: string;
   title: string;
   subtitle: string;

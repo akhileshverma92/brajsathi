@@ -1,24 +1,30 @@
+"use client";
+
 import Link from "next/link";
+import { Globe } from "lucide-react";
+import { useAppContext } from "@/components/shared/AppProviders";
+import { useIsClient } from "@/lib/use-is-client";
 
 export function Footer() {
+  const app = useAppContext();
+  const isClient = useIsClient();
+  const language = isClient ? app.language : "en";
+  const { setLanguage } = app;
   return (
     <footer className="mt-auto border-t border-[var(--border)] bg-white pb-20 md:pb-10 no-print">
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
           <div className="md:col-span-2">
-            <Link href="/" className="inline-flex items-center gap-2.5">
+            <Link href="/" className="inline-flex items-center" aria-label="TeerthWise">
               <img
-                src="/images/logo.png"
-                alt="Braj Saarthi"
-                className="h-9 w-9 rounded-xl object-cover shadow-xs"
+                src="/images/teerthwise-logo-dark.png"
+                alt="TeerthWise"
+                className="h-10 w-auto object-contain"
               />
-              <span className="text-lg font-semibold tracking-tight text-[var(--foreground)]">
-                Braj Saarthi
-              </span>
             </Link>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-[var(--muted)]">
-              Your personal guide to Vrindavan, Mathura, Barsana, Govardhan, and
-              Nandgaon. Calm, clear pilgrimage planning for first-time visitors and families.
+              City-based pilgrimage guide for temples, darshan timings, verified
+              hotels, pure veg food, parking, and travel planning.
             </p>
           </div>
 
@@ -91,9 +97,22 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-[var(--border)] pt-6 text-xs text-[var(--muted)] sm:flex-row sm:items-center">
-          <p>© 2026 Braj Saarthi. Always confirm live temple timings locally.</p>
-          <p>Vrindavan • Mathura • Barsana • Govardhan • Nandgaon</p>
+        <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-[var(--border)] pt-6 text-xs text-[var(--muted)] sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+            <p>© 2026 TeerthWise. City-based temple &amp; pilgrimage guide.</p>
+            <span className="hidden sm:inline text-[var(--border)]">•</span>
+            <p>Mathura (Braj) &amp; more sacred cities</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setLanguage(language === "en" ? "hi" : "en")}
+            aria-label="Switch language"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--surface-muted)] active:scale-95 transition-all cursor-pointer"
+          >
+            <Globe className="h-3.5 w-3.5 text-[var(--muted)]" />
+            <span>{language === "en" ? "English (EN)" : "हिन्दी (HI)"}</span>
+          </button>
         </div>
       </div>
     </footer>

@@ -4,6 +4,7 @@ import {
   arrayUnion,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -18,12 +19,15 @@ import {
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
 import { uploadMediaToCloudinary } from "@/lib/cloudinary-upload";
+import { DEFAULT_PLACE, DEFAULT_PLACE_ID } from "@/lib/places";
 import {
   Destination,
   EarlyAccessEntry,
   ItineraryPlan,
   LocalPlace,
   LocalPlaceReview,
+  Place,
+  PlaceEvent,
   SavedItem,
   Temple,
   TempleGalleryVideo,
@@ -33,11 +37,13 @@ import {
 } from "@/types";
 
 export const COLLECTIONS = {
+  places: "places",
   destinations: "destinations",
   temples: "temples",
   verifiedTemples: "verifiedTemples",
   localPlaces: "localPlaces",
   travelGuides: "travelGuides",
+  events: "events",
   users: "users",
 } as const;
 
@@ -373,13 +379,17 @@ function normalizeTextField(value: unknown, fallback: string): string {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function normalizeTempleDoc(docId: string, raw: Record<string, any>): Temple {
   const isBilingual = typeof raw.name === "object" && raw.name !== null;
-  const name = isBilingual ? raw.name.en || raw.name.hi || docId : raw.name || docId;
+  const name = isBilingual
+    ? raw.name.en || raw.name.hi || docId
+    : raw.name || raw.templeName || docId;
   const description =
     typeof raw.shortDescription === "object" && raw.shortDescription !== null
       ? raw.shortDescription.en || raw.shortDescription.hi || ""
-      : typeof raw.description === "object" && raw.description !== null
-        ? raw.description.en || raw.description.hi || ""
-        : raw.description || "";
+      : typeof raw.shortDescription === "string" && raw.shortDescription.trim()
+        ? raw.shortDescription
+        : typeof raw.description === "object" && raw.description !== null
+          ? raw.description.en || raw.description.hi || ""
+          : raw.description || "";
   const history =
     typeof raw.historyAndSignificance === "object" && raw.historyAndSignificance !== null
       ? raw.historyAndSignificance.en || raw.historyAndSignificance.hi || description
@@ -390,7 +400,24 @@ export function normalizeTempleDoc(docId: string, raw: Record<string, any>): Tem
           : raw.history || description;
 
   const destination =
-    raw.destination || raw.location?.city || "Vrindavan";
+    raw.destination ||
+    raw.destinationArea ||
+    raw.city ||
+    raw.location?.city ||
+    "Vrindavan";
+
+  const rawCitySlug =
+    typeof raw.place_id === "string" && raw.place_id.trim()
+      ? raw.place_id.trim().toLowerCase()
+      : typeof raw.placeId === "string" && raw.placeId.trim()
+        ? raw.placeId.trim().toLowerCase()
+        : typeof raw.city === "string" && raw.city.trim()
+          ? raw.city
+              .trim()
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/^-|-$/g, "")
+          : DEFAULT_PLACE_ID;
 
   const seasonalArr = Array.isArray(raw.darshan?.seasonalTimings)
     ? raw.darshan.seasonalTimings
@@ -413,16 +440,38 @@ export function normalizeTempleDoc(docId: string, raw: Record<string, any>): Tem
   const eveningOpen = summerEvening?.open || summerEvening?.openingTime;
   const eveningClose = summerEvening?.close || summerEvening?.closingTime;
 
+  // Support flat seasonalDarshanTimings format (e.g. winterMorning, winterAfternoon, winterEvening)
+  const flatSeasonal =
+    raw.seasonalDarshanTimings && typeof raw.seasonalDarshanTimings === "object"
+      ? raw.seasonalDarshanTimings
+      : null;
+  const flatMorning =
+    flatSeasonal?.summerMorning ||
+    flatSeasonal?.winterMorning ||
+    flatSeasonal?.morning ||
+    "";
+  const flatEvening = [
+    flatSeasonal?.summerAfternoon || flatSeasonal?.winterAfternoon || flatSeasonal?.afternoon,
+    flatSeasonal?.summerEvening || flatSeasonal?.winterEvening || flatSeasonal?.evening,
+  ]
+    .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+    .join(" | ");
+  const flatWinterMorning = flatSeasonal?.winterMorning || flatMorning;
+  const flatWinterEvening =
+    [flatSeasonal?.winterAfternoon, flatSeasonal?.winterEvening]
+      .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+      .join(" | ") || flatEvening;
+
   const morningTiming =
     raw.morningTiming ||
     (morningOpen && morningClose
       ? `${morningOpen} – ${morningClose}`
-      : "Confirm locally");
+      : flatMorning || "Confirm locally");
   const eveningTiming =
     raw.eveningTiming ||
     (eveningOpen && eveningClose
       ? `${eveningOpen} – ${eveningClose}`
-      : "Confirm locally");
+      : flatEvening || "Confirm locally");
 
   const parsedRules = extractBilingualList(
     Array.isArray(raw.templeRules) && raw.templeRules.length > 0
@@ -433,16 +482,22 @@ export function normalizeTempleDoc(docId: string, raw: Record<string, any>): Tem
   const visitorTips = parsedTips.en;
 
   const rawVerStatus = String(
-    raw.verificationStatus || raw.verification?.status || "verified"
+    raw.verificationStatus ||
+      (typeof raw.verification === "string" ? raw.verification : raw.verification?.status) ||
+      raw.verificationMetadata?.status ||
+      "verified"
   ).toLowerCase();
   const verificationStatus: Temple["verificationStatus"] =
-    rawVerStatus === "verified"
+    rawVerStatus.includes("verified") && !rawVerStatus.includes("unverified")
       ? "verified"
       : rawVerStatus === "sample"
         ? "sample"
         : "unverified";
 
-  const scheduleNote = normalizeTextField(raw.darshan?.scheduleNote, "");
+  const scheduleNote = normalizeTextField(
+    raw.darshan?.scheduleNote ?? flatSeasonal?.timingNote,
+    ""
+  );
   const timingsBreakdown = Array.isArray(raw.timingsBreakdown)
     ? raw.timingsBreakdown
     : seasonalArr.length > 0
@@ -464,17 +519,36 @@ export function normalizeTempleDoc(docId: string, raw: Record<string, any>): Tem
             };
           }
         )
-      : [
-          {
-            season: "General Schedule",
-            morning: morningTiming,
-            evening: eveningTiming,
-            note: scheduleNote,
-          },
-        ];
+      : flatSeasonal
+        ? [
+            {
+              season: "Summer",
+              morning: flatSeasonal.summerMorning || morningTiming,
+              evening:
+                [flatSeasonal.summerAfternoon, flatSeasonal.summerEvening]
+                  .filter(Boolean)
+                  .join(" | ") || eveningTiming,
+              note: scheduleNote,
+            },
+            {
+              season: "Winter",
+              morning: flatWinterMorning,
+              evening: flatWinterEvening,
+              note: scheduleNote,
+            },
+          ]
+        : [
+            {
+              season: "General Schedule",
+              morning: morningTiming,
+              evening: eveningTiming,
+              note: scheduleNote,
+            },
+          ];
 
   return {
     id: raw.id || docId,
+    place_id: rawCitySlug || DEFAULT_PLACE_ID,
     slug: raw.slug || raw.id || docId,
     name,
     destination,
@@ -484,6 +558,7 @@ export function normalizeTempleDoc(docId: string, raw: Record<string, any>): Tem
       raw.image ||
       raw.media?.coverImage ||
       raw.media?.coverImageUrl ||
+      (raw.mandirCoverImage?.url && String(raw.mandirCoverImage.url).trim()) ||
       "/images/temples/banke-bihari.svg",
     gallery: formatTempleGallery(raw.gallery ?? raw.media?.gallery),
     morningTiming,
@@ -501,6 +576,7 @@ export function normalizeTempleDoc(docId: string, raw: Record<string, any>): Tem
     ),
     attractionCategory:
       raw.attractionCategory ||
+      raw.exploreCategory ||
       (Array.isArray(raw.categories) ? raw.categories[0] : null) ||
       "Temples",
     verificationStatus,
@@ -514,7 +590,13 @@ export function normalizeTempleDoc(docId: string, raw: Record<string, any>): Tem
             timing: a.time || "See temple schedule",
             description: a.description || "",
           }))
-        : [],
+        : Array.isArray(raw.aartiSchedule)
+          ? raw.aartiSchedule.map((a: { name?: string; time?: string; timing?: string; description?: string }) => ({
+              name: a.name || "Aarti",
+              timing: a.time || a.timing || "See temple schedule",
+              description: a.description || "",
+            }))
+          : [],
     templeRules: parsedRules.en,
     visitorTips,
     nearbyPlaces: formatNearbyPlacesList(raw.nearbyPlaces),
@@ -552,9 +634,14 @@ export function normalizeTempleDoc(docId: string, raw: Record<string, any>): Tem
       ? {
           recommendedDuration: formatTempleDuration(raw.visitGuide.recommendedDuration),
           bestVisitingTime: formatTempleBestTime(raw.visitGuide.bestVisitingTime),
-          crowdInformation: formatTempleCrowd(
-            raw.visitGuide.crowdInformation ?? raw.visitGuide.crowdLevel
-          ),
+          crowdInformation:
+            raw.visitGuide.crowdDescription && raw.visitGuide.crowdLevel
+              ? `${raw.visitGuide.crowdLevel} — ${raw.visitGuide.crowdDescription}`
+              : formatTempleCrowd(
+                  raw.visitGuide.crowdInformation ??
+                    raw.visitGuide.crowdDescription ??
+                    raw.visitGuide.crowdLevel
+                ),
           firstTimeVisitorGuide: Array.isArray(raw.visitGuide.firstTimeVisitorGuide)
             ? raw.visitGuide.firstTimeVisitorGuide
             : Array.isArray(raw.visitGuide.visitorTips)
@@ -588,9 +675,12 @@ export function normalizeTempleDoc(docId: string, raw: Record<string, any>): Tem
           localTransport:
             formatTempleTransportList(raw.howToReach.localTransport).length > 0
               ? formatTempleTransportList(raw.howToReach.localTransport)
-              : raw.howToReach.byRoad?.description
-                ? [String(raw.howToReach.byRoad.description)]
-                : [],
+              : typeof raw.howToReach.localTransport === "string" &&
+                  raw.howToReach.localTransport.trim()
+                ? [raw.howToReach.localTransport.trim()]
+                : raw.howToReach.byRoad?.description
+                  ? [String(raw.howToReach.byRoad.description)]
+                  : [],
           parkingInformation: formatTempleFacility(
             raw.howToReach.parkingInformation ?? raw.howToReach.parking
           ),
@@ -607,10 +697,14 @@ export function normalizeTempleDoc(docId: string, raw: Record<string, any>): Tem
           drinkingWater: formatTempleFacility(raw.facilities.drinkingWater),
           toilets: formatTempleFacility(raw.facilities.toilets),
           footwearStorage: formatTempleFacility(
-            raw.facilities.footwearStorage ?? raw.facilities.footwearStand
+            raw.facilities.footwearStorage ??
+              raw.facilities.footwearStand ??
+              raw.facilities.footwear
           ),
           wheelchairAccess: formatTempleFacility(
-            raw.facilities.wheelchairAccess ?? raw.facilities.wheelchairAccessibility
+            raw.facilities.wheelchairAccess ??
+              raw.facilities.wheelchairAccessibility ??
+              raw.facilities.wheelchair
           ),
           seating: formatTempleFacility(raw.facilities.seating),
           cloakroom: formatTempleFacility(raw.facilities.cloakroom),
@@ -626,15 +720,32 @@ export function normalizeTempleDoc(docId: string, raw: Record<string, any>): Tem
           ),
         }
       : undefined,
-    verification: raw.verification
-      ? {
-          status: raw.verification.status || "needs_review",
-          lastVerifiedAt: raw.verification.lastVerifiedAt ?? null,
-          verifiedFields: Array.isArray(raw.verification.verifiedFields)
-            ? raw.verification.verifiedFields
-            : [],
-        }
-      : undefined,
+    verification:
+      (raw.verification && typeof raw.verification === "object") ||
+      raw.verificationMetadata
+        ? {
+            status:
+              raw.verification?.status === "verified" ||
+              raw.verification?.status === "source_checked" ||
+              raw.verification?.status === "needs_review" ||
+              raw.verification?.status === "sample"
+                ? raw.verification.status
+                : String(raw.verificationMetadata?.status || "")
+                      .toLowerCase()
+                      .includes("verified")
+                  ? "verified"
+                  : "needs_review",
+            lastVerifiedAt:
+              raw.verification?.lastVerifiedAt ??
+              raw.verificationMetadata?.lastVerified ??
+              null,
+            verifiedFields: Array.isArray(raw.verification?.verifiedFields)
+              ? raw.verification.verifiedFields
+              : Array.isArray(raw.verificationMetadata?.verifiedFields)
+                ? raw.verificationMetadata.verifiedFields
+                : [],
+          }
+        : undefined,
     translations:
       raw.translations && typeof raw.translations === "object"
         ? raw.translations
@@ -880,6 +991,176 @@ export async function upsertDestination(dest: Destination): Promise<void> {
 
 export async function deleteDestination(id: string): Promise<void> {
   await deleteDoc(doc(db, COLLECTIONS.destinations, id));
+}
+
+export async function upsertPlace(place: Place): Promise<void> {
+  await setDoc(doc(db, COLLECTIONS.places, place.id), place);
+}
+
+export async function deletePlace(id: string): Promise<void> {
+  await deleteDoc(doc(db, COLLECTIONS.places, id));
+}
+
+export async function fetchPlaces(): Promise<Place[]> {
+  try {
+    const snap = await getDocs(collection(db, COLLECTIONS.places));
+    if (snap.empty) return [DEFAULT_PLACE];
+    return snap.docs.map((d) => {
+      const data = d.data() as Partial<Place>;
+      return {
+        id: data.id || d.id,
+        name: data.name || d.id,
+        name_hi: data.name_hi || data.name || d.id,
+        slug: data.slug || data.id || d.id,
+        state: data.state || "",
+        cover_image: data.cover_image || DEFAULT_PLACE.cover_image,
+        lat: typeof data.lat === "number" ? data.lat : DEFAULT_PLACE.lat,
+        lng: typeof data.lng === "number" ? data.lng : DEFAULT_PLACE.lng,
+        zoom: typeof data.zoom === "number" ? data.zoom : DEFAULT_PLACE.zoom,
+        is_active: data.is_active !== false,
+        is_popular: Boolean(data.is_popular),
+        hero_images: Array.isArray(data.hero_images) ? data.hero_images : undefined,
+      };
+    });
+  } catch {
+    return [DEFAULT_PLACE];
+  }
+}
+
+export async function fetchPlaceBySlug(slug: string): Promise<Place | null> {
+  const normalized = slug.trim().toLowerCase();
+  const places = await fetchPlaces();
+  return places.find((p) => p.slug.toLowerCase() === normalized) ?? null;
+}
+
+export async function fetchEvents(placeId?: string): Promise<PlaceEvent[]> {
+  try {
+    const snap = await getDocs(collection(db, COLLECTIONS.events));
+    const list = snap.docs.map((d) => ({
+      ...(d.data() as PlaceEvent),
+      id: (d.data() as PlaceEvent).id || d.id,
+    }));
+    if (!placeId) return list;
+    const norm = placeId.trim().toLowerCase();
+    return list.filter((e) => (e.place_id || DEFAULT_PLACE_ID).toLowerCase() === norm);
+  } catch {
+    return [];
+  }
+}
+
+export async function upsertEvent(event: PlaceEvent): Promise<void> {
+  await setDoc(doc(db, COLLECTIONS.events, event.id), event);
+}
+
+export async function deleteEvent(id: string): Promise<void> {
+  await deleteDoc(doc(db, COLLECTIONS.events, id));
+}
+
+export interface PlaceMigrationReport {
+  targetPlaceId: string;
+  createdDefaultPlace: boolean;
+  updatedByCollection: Record<string, string[]>;
+  timestamp: string;
+}
+
+const MIGRATABLE_COLLECTIONS = [
+  COLLECTIONS.destinations,
+  COLLECTIONS.temples,
+  COLLECTIONS.verifiedTemples,
+  COLLECTIONS.localPlaces,
+  COLLECTIONS.travelGuides,
+] as const;
+
+export async function exportFirestoreBackup(): Promise<Record<string, unknown>> {
+  const backup: Record<string, unknown> = {
+    exportedAt: new Date().toISOString(),
+    collections: {},
+  };
+  const cols = backup.collections as Record<string, Array<{ id: string; data: unknown }>>;
+  for (const colName of [
+    COLLECTIONS.places,
+    ...MIGRATABLE_COLLECTIONS,
+    COLLECTIONS.events,
+  ]) {
+    try {
+      const snap = await getDocs(collection(db, colName));
+      cols[colName] = snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+    } catch {
+      cols[colName] = [];
+    }
+  }
+  return backup;
+}
+
+export async function migrateAssignPlaceId(
+  targetPlaceId: string = DEFAULT_PLACE_ID
+): Promise<PlaceMigrationReport> {
+  const report: PlaceMigrationReport = {
+    targetPlaceId,
+    createdDefaultPlace: false,
+    updatedByCollection: {},
+    timestamp: new Date().toISOString(),
+  };
+
+  // Ensure default place document exists
+  const placeRef = doc(db, COLLECTIONS.places, targetPlaceId);
+  const placeSnap = await getDoc(placeRef);
+  if (!placeSnap.exists()) {
+    await setDoc(placeRef, { ...DEFAULT_PLACE, id: targetPlaceId, slug: targetPlaceId });
+    report.createdDefaultPlace = true;
+  }
+
+  for (const colName of MIGRATABLE_COLLECTIONS) {
+    const snap = await getDocs(collection(db, colName));
+    const updatedIds: string[] = [];
+    let batch = writeBatch(db);
+    let ops = 0;
+
+    for (const d of snap.docs) {
+      const data = d.data() as { place_id?: string };
+      if (!data.place_id) {
+        batch.set(d.ref, { place_id: targetPlaceId }, { merge: true });
+        updatedIds.push(d.id);
+        ops++;
+        if (ops >= 400) {
+          await batch.commit();
+          batch = writeBatch(db);
+          ops = 0;
+        }
+      }
+    }
+    if (ops > 0) {
+      await batch.commit();
+    }
+    report.updatedByCollection[colName] = updatedIds;
+  }
+
+  return report;
+}
+
+export async function revertPlaceIdMigration(
+  report: PlaceMigrationReport
+): Promise<number> {
+  let revertedCount = 0;
+  for (const [colName, ids] of Object.entries(report.updatedByCollection)) {
+    if (!ids.length) continue;
+    let batch = writeBatch(db);
+    let ops = 0;
+    for (const id of ids) {
+      batch.update(doc(db, colName, id), { place_id: deleteField() });
+      revertedCount++;
+      ops++;
+      if (ops >= 400) {
+        await batch.commit();
+        batch = writeBatch(db);
+        ops = 0;
+      }
+    }
+    if (ops > 0) {
+      await batch.commit();
+    }
+  }
+  return revertedCount;
 }
 
 export async function upsertTemple(temple: Temple): Promise<void> {

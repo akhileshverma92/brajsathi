@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Braj Saarthi — Your Personal Guide to Braj",
-    short_name: "Braj Saarthi",
+    name: "TeerthWise — Sacred City & Temple Guide",
+    short_name: "TeerthWise",
     description:
-      "Explore sacred temples, darshan timings, routes, and local essentials across Vrindavan, Mathura, Barsana, Govardhan, and Nandgaon.",
+      "City-based pilgrimage guide for temples, darshan timings, verified hotels, pure veg food, and travel routes.",
     start_url: "/",
     display: "standalone",
     background_color: "#f5f5f4",

@@ -3,6 +3,8 @@
 import { useState, useMemo, useEffect } from "react";
 import { AlertCircle, Search } from "lucide-react";
 import { fetchTemples, getLastFirestoreError } from "@/lib/firestore-data";
+import { usePlace } from "@/components/shared/PlaceProvider";
+import { matchesPlaceId } from "@/lib/places";
 import { Temple } from "@/types";
 import { TempleCard } from "@/components/temples/TempleCard";
 import { FilterSidebar } from "@/components/shared/FilterSidebar";
@@ -11,6 +13,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { CardGridSkeleton } from "@/components/shared/LoadingSkeleton";
 
 export default function TemplesDirectoryPage() {
+  const { activePlaceId, activePlace } = usePlace();
   const [temples, setTemples] = useState<Temple[]>([]);
   const [loading, setLoading] = useState(true);
   const [dbError, setDbError] = useState<string | null>(null);
@@ -35,13 +38,23 @@ export default function TemplesDirectoryPage() {
     };
   }, []);
 
-  const destinationOptions = ["All", "Vrindavan", "Mathura", "Barsana", "Govardhan", "Nandgaon"];
+  const placeTemples = useMemo(
+    () => temples.filter((t) => matchesPlaceId(t.place_id, activePlaceId)),
+    [temples, activePlaceId]
+  );
+
+  const destinationOptions = useMemo(() => {
+    const unique = Array.from(
+      new Set(placeTemples.map((t) => t.destination).filter(Boolean))
+    );
+    return ["All", ...unique];
+  }, [placeTemples]);
   const typeOptions = ["All", "Temples", "Ghats", "Gardens", "Historical Places", "Spiritual Attractions"];
   const darshanOptions = ["All", "Morning Darshan", "Evening Darshan"];
 
   const filteredTemples = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return temples.filter((t) => {
+    return placeTemples.filter((t) => {
       const matchesSearch =
         !q ||
         t.name.toLowerCase().includes(q) ||
@@ -59,7 +72,7 @@ export default function TemplesDirectoryPage() {
 
       return matchesSearch && matchesDest && matchesType && matchesDarshan;
     });
-  }, [temples, search, destinationFilter, typeFilter, darshanFilter]);
+  }, [placeTemples, search, destinationFilter, typeFilter, darshanFilter]);
 
   const resetAll = () => {
     setSearch("");

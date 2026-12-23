@@ -96,19 +96,19 @@ export function PwaInstallBanner() {
   return (
     <div
       role="region"
-      aria-label="Install Braj Saarthi App"
+      aria-label="Install TeerthWise App"
       className="border-b border-[var(--accent)]/25 bg-[var(--accent-soft)]/85 text-[var(--foreground)] no-print"
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
         <div className="flex items-center gap-2.5 min-w-0">
           <img
             src="/images/logo.png"
-            alt="Braj Saarthi"
+            alt="TeerthWise"
             className="h-8 w-8 shrink-0 rounded-xl object-cover shadow-xs"
           />
           <div className="min-w-0">
             <p className="truncate text-xs sm:text-sm font-semibold text-[var(--foreground)]">
-              Install Braj Saarthi App
+              Install TeerthWise App
             </p>
             <p className="truncate text-[11px] text-[var(--muted)]">
               {hint || "Fast access to temples, darshan timings & maps"}

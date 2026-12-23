@@ -22,6 +22,9 @@ import { SafeImage } from "@/components/shared/SafeImage";
 import { MarkdownContent } from "@/components/shared/MarkdownContent";
 import { JsonAutofillBox } from "@/components/admin/JsonAutofillBox";
 import { BulkTempleUpdateBox } from "@/components/admin/BulkTempleUpdateBox";
+import { PlaceMigrationBox } from "@/components/admin/PlaceMigrationBox";
+import { AdminPlacesManager } from "@/components/admin/AdminPlacesManager";
+import { DEFAULT_PLACE_ID, matchesPlaceId } from "@/lib/places";
 import { AdminVideoForm } from "@/components/admin/AdminVideoForm";
 import {
   compactTranslations,
@@ -39,6 +42,7 @@ import {
   fetchDestinations,
   fetchEarlyAccessSignups,
   fetchLocalPlaces,
+  fetchPlaces,
   fetchTemples,
   fetchTravelGuides,
   formatTempleGallery,
@@ -59,6 +63,7 @@ import {
   EarlyAccessEntry,
   LocalPlace,
   LocalPlaceCategory,
+  Place,
   Temple,
   TranslationsMap,
   TravelGuide,
@@ -67,6 +72,7 @@ import { cn } from "@/lib/utils";
 
 type AdminTab =
   | "overview"
+  | "places"
   | "destinations"
   | "temples"
   | "local-guide"
@@ -132,6 +138,8 @@ export default function AdminDashboardPage() {
 
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   const [counts, setCounts] = useState<SeedResult | null>(null);
+  const [placesList, setPlacesList] = useState<Place[]>([]);
+  const [selectedCityFilter, setSelectedCityFilter] = useState<string>("all");
   const [destinationsList, setDestinationsList] = useState<Destination[]>([]);
   const [templesList, setTemplesList] = useState<Temple[]>([]);
   const [localList, setLocalList] = useState<LocalPlace[]>([]);
@@ -140,6 +148,7 @@ export default function AdminDashboardPage() {
 
   // Destination Form State
   const [editingDestId, setEditingDestId] = useState<string | null>(null);
+  const [dPlaceId, setDPlaceId] = useState<string>(DEFAULT_PLACE_ID);
   const [dName, setDName] = useState<DestinationName>("Vrindavan");
   const [dTagline, setDTagline] = useState("");
   const [dDesc, setDDesc] = useState("");
@@ -158,6 +167,7 @@ export default function AdminDashboardPage() {
   const [editingTempleId, setEditingTempleId] = useState<string | null>(null);
   const [tName, setTName] = useState("");
   const [tDest, setTDest] = useState<DestinationName>("Vrindavan");
+  const [tPlaceId, setTPlaceId] = useState<string>(DEFAULT_PLACE_ID);
   const [tCat, setTCat] = useState("Krishna Temple");
   const [tAttractionCat, setTAttractionCat] =
     useState<Temple["attractionCategory"]>("Temples");
@@ -227,6 +237,7 @@ export default function AdminDashboardPage() {
   const [lName, setLName] = useState("");
   const [lCat, setLCat] = useState<LocalPlaceCategory>("Prasad Shops");
   const [lDest, setLDest] = useState<DestinationName>("Vrindavan");
+  const [lPlaceId, setLPlaceId] = useState<string>(DEFAULT_PLACE_ID);
   const [lLocation, setLLocation] = useState("");
   const [lDesc, setLDesc] = useState("");
   const [lPrice, setLPrice] = useState("₹100 – ₹400");
@@ -250,8 +261,9 @@ export default function AdminDashboardPage() {
     setBusy(true);
     setError(null);
     try {
-      const [c, d, t, l, g, w] = await Promise.all([
+      const [c, p, d, t, l, g, w] = await Promise.all([
         getFirestoreCollectionCounts(),
+        fetchPlaces(),
         fetchDestinations(),
         fetchTemples(),
         fetchLocalPlaces(),
@@ -259,6 +271,7 @@ export default function AdminDashboardPage() {
         fetchEarlyAccessSignups(),
       ]);
       setCounts(c);
+      setPlacesList(p);
       setDestinationsList(d);
       setTemplesList(t);
       setLocalList(l);
@@ -324,10 +337,13 @@ export default function AdminDashboardPage() {
     setMessage(null);
     setError(null);
     try {
-      const id = editingDestId || dName.toLowerCase();
+      const effectivePlaceId = dPlaceId || DEFAULT_PLACE_ID;
+      const destSlug = dName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      const id = editingDestId || `${effectivePlaceId}-${destSlug}`;
       const payload: Destination = {
         id,
-        slug: dName.toLowerCase(),
+        place_id: effectivePlaceId,
+        slug: destSlug,
         name: dName,
         tagline: dTagline.trim() || `Explore ${dName}`,
         description: dDesc.trim() || `Sacred town of ${dName} in Braj Bhoomi.`,
@@ -368,18 +384,44 @@ export default function AdminDashboardPage() {
     const rawName =
       typeof raw.name === "object" && raw.name !== null
         ? raw.name.en || raw.name.hi || "Temple"
-        : String(raw.name || "Temple");
+        : String(raw.name || raw.templeName || "Temple");
     const normalized = normalizeTempleDoc(
       String(raw.id || slugify(rawName)),
       raw
     );
-    const destination: DestinationName = DESTINATIONS.includes(
-      normalized.destination as DestinationName
+    // Match city / place_id against configured places (by id, slug, EN name, or HI name)
+    const cityCandidate = String(
+      raw.place_id || raw.placeId || raw.city || raw.location?.city || ""
     )
-      ? (normalized.destination as DestinationName)
-      : "Vrindavan";
+      .trim()
+      .toLowerCase();
+    const matchedPlace = cityCandidate
+      ? placesList.find(
+          (p) =>
+            p.id.toLowerCase() === cityCandidate ||
+            p.slug.toLowerCase() === cityCandidate ||
+            p.name.toLowerCase() === cityCandidate ||
+            (p.name_hi && p.name_hi.toLowerCase() === cityCandidate)
+        )
+      : undefined;
+    const resolvedPlaceId =
+      matchedPlace?.id ||
+      (cityCandidate ? slugify(cityCandidate) : "") ||
+      normalized.place_id ||
+      DEFAULT_PLACE_ID;
+
+    const destination: DestinationName =
+      String(
+        raw.destination ||
+          raw.destinationArea ||
+          normalized.destination ||
+          raw.city ||
+          "Vrindavan"
+      ).trim() || "Vrindavan";
+
     return {
       ...normalized,
+      place_id: resolvedPlaceId,
       destination,
       lastUpdated: new Date().toISOString().split("T")[0],
     };
@@ -388,6 +430,7 @@ export default function AdminDashboardPage() {
   const loadTempleIntoForm = (t: Temple, idOverride?: string | null) => {
     setEditingTempleId(idOverride !== undefined ? idOverride : t.id);
     setTName(t.name);
+    setTPlaceId(t.place_id || DEFAULT_PLACE_ID);
     setTDest(t.destination);
     setTCat(t.category);
     setTAttractionCat(t.attractionCategory);
@@ -463,6 +506,9 @@ export default function AdminDashboardPage() {
 
   const resetTempleForm = () => {
     setEditingTempleId(null);
+    setTPlaceId(
+      selectedCityFilter === "all" ? DEFAULT_PLACE_ID : selectedCityFilter
+    );
     setTName("");
     setTDest("Vrindavan");
     setTCat("Krishna Temple");
@@ -586,6 +632,7 @@ export default function AdminDashboardPage() {
         id,
         slug: slugify(safeStr(tName, "temple")),
         name: safeStr(tName, "Temple"),
+        place_id: tPlaceId || DEFAULT_PLACE_ID,
         destination: tDest,
         description: safeStr(tDesc) || `${safeStr(tName)} in ${tDest}.`,
         history:
@@ -702,6 +749,7 @@ export default function AdminDashboardPage() {
       const id = editingLocalId || `${slugify(lName)}-${Date.now().toString().slice(-4)}`;
       const payload: LocalPlace = {
         id,
+        place_id: lPlaceId || DEFAULT_PLACE_ID,
         name: lName.trim(),
         category: lCat,
         destination: lDest,
@@ -764,6 +812,8 @@ export default function AdminDashboardPage() {
 
       const payload: TravelGuide = {
         id,
+        place_id:
+          selectedCityFilter === "all" ? DEFAULT_PLACE_ID : selectedCityFilter,
         slug: slugify(resolvedTitle),
         title: resolvedTitle,
         subtitle: gSubtitle.trim() || "Practical Braj travel guidance",
@@ -840,14 +890,55 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
+      {/* City-Wise Filter Bar */}
+      <div className="mt-6 flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--border)] bg-white p-3 shadow-xs">
+        <span className="inline-flex items-center gap-1.5 px-2 text-xs font-semibold text-[#111111]">
+          <MapPin className="h-3.5 w-3.5" />
+          <span>Active City:</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => setSelectedCityFilter("all")}
+          className={cn(
+            "rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+            selectedCityFilter === "all"
+              ? "bg-[#111111] text-white"
+              : "bg-[#f2f2f0] text-[#111111] hover:bg-[#e5e5e2]"
+          )}
+        >
+          All Cities
+        </button>
+        {placesList.map((city) => (
+          <button
+            key={city.id}
+            type="button"
+            onClick={() => setSelectedCityFilter(city.id)}
+            className={cn(
+              "rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+              selectedCityFilter === city.id
+                ? "bg-[#111111] text-white"
+                : "bg-[#f2f2f0] text-[#111111] hover:bg-[#e5e5e2]"
+            )}
+          >
+            {city.name}
+          </button>
+        ))}
+        {selectedCityFilter !== "all" && (
+          <span className="ml-auto text-[11px] text-[var(--muted)] px-2">
+            New items save to <strong className="text-[#111111]">{selectedCityFilter}</strong>
+          </span>
+        )}
+      </div>
+
       {/* Navigation Tabs */}
-      <div className="mt-6 flex flex-nowrap gap-2 overflow-x-auto pb-1 no-scrollbar">
+      <div className="mt-4 flex flex-nowrap gap-2 overflow-x-auto pb-1 no-scrollbar">
         {[
           { id: "overview" as const, label: "Overview", icon: Database },
-          { id: "destinations" as const, label: `Destinations (${destinationsList.length})`, icon: MapPin },
-          { id: "temples" as const, label: `Temples (${templesList.length})`, icon: MandirIcon },
-          { id: "local-guide" as const, label: `Shops & Local (${localList.length})`, icon: Store },
-          { id: "travel-guides" as const, label: `Guides (${guidesList.length})`, icon: BookOpen },
+          { id: "places" as const, label: `Cities (${placesList.length})`, icon: MapPin },
+          { id: "destinations" as const, label: `Destinations (${destinationsList.filter((d) => selectedCityFilter === "all" || matchesPlaceId(d.place_id, selectedCityFilter)).length})`, icon: MapPin },
+          { id: "temples" as const, label: `Temples (${templesList.filter((t) => selectedCityFilter === "all" || matchesPlaceId(t.place_id, selectedCityFilter)).length})`, icon: MandirIcon },
+          { id: "local-guide" as const, label: `Hotels & Local (${localList.filter((l) => selectedCityFilter === "all" || matchesPlaceId(l.place_id, selectedCityFilter)).length})`, icon: Store },
+          { id: "travel-guides" as const, label: `Guides (${guidesList.filter((g) => selectedCityFilter === "all" || matchesPlaceId(g.place_id, selectedCityFilter)).length})`, icon: BookOpen },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -872,7 +963,9 @@ export default function AdminDashboardPage() {
 
       {/* Tab 1: Overview */}
       {activeTab === "overview" && (
-        <div className="mt-6 rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs space-y-4">
+        <div className="mt-6 space-y-6">
+        <PlaceMigrationBox onDone={loadAll} />
+        <div className="rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs space-y-4">
           <h2 className="font-serif text-xl font-bold text-[var(--foreground)]">
             Live Firestore Collections
           </h2>
@@ -933,6 +1026,12 @@ export default function AdminDashboardPage() {
             )}
           </div>
         </div>
+        </div>
+      )}
+
+      {/* Tab: Manage Cities / Places */}
+      {activeTab === "places" && (
+        <AdminPlacesManager places={placesList} onRefresh={loadAll} />
       )}
 
       {/* Tab: Manage Destinations */}
@@ -999,15 +1098,37 @@ export default function AdminDashboardPage() {
                 }
               }}
             />
-            <select
-              value={dName}
-              onChange={(e) => setDName(e.target.value as DestinationName)}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm"
-            >
-              {DESTINATIONS.map((d) => (
-                <option key={d} value={d}>{d}</option>
-              ))}
-            </select>
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[var(--muted)]">City *</label>
+              <select
+                value={dPlaceId}
+                onChange={(e) => setDPlaceId(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm font-medium"
+              >
+                {placesList.map((city) => (
+                  <option key={city.id} value={city.id}>
+                    {city.name} ({city.name_hi})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[var(--muted)]">Destination / Area Name *</label>
+              <input
+                type="text"
+                required
+                list="dest-name-options"
+                value={dName}
+                onChange={(e) => setDName(e.target.value)}
+                placeholder="e.g., Vrindavan, Barsana, Ram Janmabhoomi..."
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm"
+              />
+              <datalist id="dest-name-options">
+                {DESTINATIONS.map((d) => (
+                  <option key={d} value={d} />
+                ))}
+              </datalist>
+            </div>
             <input
               type="text"
               required
@@ -1112,13 +1233,20 @@ export default function AdminDashboardPage() {
           </form>
 
           <div className="lg:col-span-7 space-y-3">
-            {destinationsList.map((d) => (
+            {destinationsList
+              .filter((d) => selectedCityFilter === "all" || matchesPlaceId(d.place_id, selectedCityFilter))
+              .map((d) => (
               <div
                 key={d.id}
                 className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 sm:flex-row sm:items-center"
               >
                 <div>
-                  <p className="font-semibold text-[var(--foreground)]">{d.name}</p>
+                  <p className="font-semibold text-[var(--foreground)] flex flex-wrap items-center gap-1.5">
+                    <span>{d.name}</span>
+                    <span className="rounded-full bg-[#f2f2f0] px-2 py-0.5 text-[10px] font-medium text-[#111111]">
+                      {placesList.find((c) => c.id === (d.place_id || DEFAULT_PLACE_ID))?.name || d.place_id || DEFAULT_PLACE_ID}
+                    </span>
+                  </p>
                   <p className="text-xs text-[var(--muted)]">{d.tagline}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -1126,6 +1254,7 @@ export default function AdminDashboardPage() {
                     type="button"
                     onClick={() => {
                       setEditingDestId(d.id);
+                      setDPlaceId(d.place_id || DEFAULT_PLACE_ID);
                       setDName(d.name);
                       setDTagline(d.tagline);
                       setDDesc(d.description);
@@ -1218,6 +1347,26 @@ export default function AdminDashboardPage() {
             />
 
             <div className="space-y-1">
+              <label className="text-xs font-semibold text-[var(--muted)]">City *</label>
+              <select
+                value={tPlaceId}
+                onChange={(e) => setTPlaceId(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm font-medium"
+              >
+                {placesList.map((city) => (
+                  <option key={city.id} value={city.id}>
+                    {city.name} ({city.name_hi})
+                  </option>
+                ))}
+                {tPlaceId && !placesList.some((c) => c.id === tPlaceId) && (
+                  <option value={tPlaceId}>
+                    {tPlaceId} (not added in Cities tab yet)
+                  </option>
+                )}
+              </select>
+            </div>
+
+            <div className="space-y-1">
               <label className="text-xs font-semibold text-[var(--muted)]">Temple Name *</label>
               <input
                 type="text"
@@ -1231,16 +1380,26 @@ export default function AdminDashboardPage() {
 
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-[var(--muted)]">Destination</label>
-                <select
+                <label className="text-xs font-semibold text-[var(--muted)]">Destination / Area</label>
+                <input
+                  type="text"
+                  list="temple-dest-options"
                   value={tDest}
-                  onChange={(e) => setTDest(e.target.value as DestinationName)}
+                  onChange={(e) => setTDest(e.target.value)}
+                  placeholder="Select or type area..."
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm"
-                >
-                  {DESTINATIONS.map((d) => (
-                    <option key={d} value={d}>{d}</option>
+                />
+                <datalist id="temple-dest-options">
+                  {Array.from(
+                    new Set(
+                      destinationsList
+                        .filter((d) => matchesPlaceId(d.place_id, tPlaceId))
+                        .map((d) => d.name)
+                    )
+                  ).map((d) => (
+                    <option key={d} value={d} />
                   ))}
-                </select>
+                </datalist>
               </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-[var(--muted)]">Temple Type</label>
@@ -1813,7 +1972,9 @@ export default function AdminDashboardPage() {
           </form>
 
           <div className="lg:col-span-7 space-y-3">
-            {templesList.map((t) => (
+            {templesList
+              .filter((t) => selectedCityFilter === "all" || matchesPlaceId(t.place_id, selectedCityFilter))
+              .map((t) => (
               <div
                 key={t.id}
                 className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 sm:flex-row sm:items-center"
@@ -1932,6 +2093,20 @@ export default function AdminDashboardPage() {
                 }
               }}
             />
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[var(--muted)]">City *</label>
+              <select
+                value={lPlaceId}
+                onChange={(e) => setLPlaceId(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm font-medium"
+              >
+                {placesList.map((city) => (
+                  <option key={city.id} value={city.id}>
+                    {city.name} ({city.name_hi})
+                  </option>
+                ))}
+              </select>
+            </div>
             <input
               type="text"
               required
@@ -1950,15 +2125,25 @@ export default function AdminDashboardPage() {
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
-              <select
+              <input
+                type="text"
+                list="local-dest-options"
                 value={lDest}
-                onChange={(e) => setLDest(e.target.value as DestinationName)}
+                onChange={(e) => setLDest(e.target.value)}
+                placeholder="Area / town..."
                 className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2.5 text-xs"
-              >
-                {DESTINATIONS.map((d) => (
-                  <option key={d} value={d}>{d}</option>
+              />
+              <datalist id="local-dest-options">
+                {Array.from(
+                  new Set(
+                    destinationsList
+                      .filter((d) => matchesPlaceId(d.place_id, lPlaceId))
+                      .map((d) => d.name)
+                  )
+                ).map((d) => (
+                  <option key={d} value={d} />
                 ))}
-              </select>
+              </datalist>
             </div>
             <input
               type="text"
@@ -2071,7 +2256,9 @@ export default function AdminDashboardPage() {
           </form>
 
           <div className="lg:col-span-2 space-y-3">
-            {localList.map((p) => (
+            {localList
+              .filter((p) => selectedCityFilter === "all" || matchesPlaceId(p.place_id, selectedCityFilter))
+              .map((p) => (
               <div
                 key={p.id}
                 className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 sm:flex-row sm:items-center"
@@ -2087,6 +2274,7 @@ export default function AdminDashboardPage() {
                     type="button"
                     onClick={() => {
                       setEditingLocalId(p.id);
+                      setLPlaceId(p.place_id || DEFAULT_PLACE_ID);
                       setLName(p.name);
                       setLCat(p.category);
                       setLDest(p.destination);
@@ -2304,7 +2492,9 @@ export default function AdminDashboardPage() {
           </form>
 
           <div className="lg:col-span-2 space-y-3">
-            {guidesList.map((g) => (
+            {guidesList
+              .filter((g) => selectedCityFilter === "all" || matchesPlaceId(g.place_id, selectedCityFilter))
+              .map((g) => (
               <div
                 key={g.id}
                 className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 sm:flex-row sm:items-center"

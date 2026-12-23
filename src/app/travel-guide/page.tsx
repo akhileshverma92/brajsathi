@@ -3,6 +3,8 @@
 import { useState, useMemo, useEffect } from "react";
 import { Search } from "lucide-react";
 import { fetchTravelGuides } from "@/lib/firestore-data";
+import { usePlace } from "@/components/shared/PlaceProvider";
+import { matchesPlaceId } from "@/lib/places";
 import { TravelGuide } from "@/types";
 import { GuideCard } from "@/components/shared/GuideCard";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
@@ -19,6 +21,7 @@ const guideCategories: ("All" | TravelGuide["category"])[] = [
 ];
 
 export default function TravelGuideIndexPage() {
+  const { activePlaceId, activePlace } = usePlace();
   const [guides, setGuides] = useState<TravelGuide[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -41,6 +44,7 @@ export default function TravelGuideIndexPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return guides.filter((g) => {
+      if (!matchesPlaceId(g.place_id, activePlaceId)) return false;
       const matchesSearch =
         !q ||
         g.title.toLowerCase().includes(q) ||
@@ -48,7 +52,7 @@ export default function TravelGuideIndexPage() {
       const matchesCat = category === "All" || g.category === category;
       return matchesSearch && matchesCat;
     });
-  }, [guides, search, category]);
+  }, [guides, activePlaceId, search, category]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -59,7 +63,7 @@ export default function TravelGuideIndexPage() {
       </h1>
       <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">
         Easy-to-follow articles covering trains, local e-rickshaws, darshan tips,
-        travelling with elders, and staying safe in Braj.
+        travelling with elders, and staying safe in {activePlace.name}.
       </p>
 
       <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">

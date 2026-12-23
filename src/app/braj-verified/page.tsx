@@ -4,6 +4,8 @@ import { Suspense, useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { BadgeCheck, Search } from "lucide-react";
 import { fetchLocalPlaces } from "@/lib/firestore-data";
+import { usePlace } from "@/components/shared/PlaceProvider";
+import { matchesPlaceId } from "@/lib/places";
 import { LocalPlace, LocalPlaceCategory } from "@/types";
 import { LocalPlaceCard } from "@/components/local-guide/LocalPlaceCard";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
@@ -24,11 +26,10 @@ const categories: ("All" | LocalPlaceCategory)[] = [
   "Local Transport",
 ];
 
-const destinationOptions = ["All", "Vrindavan", "Mathura", "Barsana", "Govardhan", "Nandgaon"];
-
 function LocalGuideContent() {
   const searchParams = useSearchParams();
   const initialCat = searchParams.get("category") as LocalPlaceCategory | null;
+  const { activePlaceId } = usePlace();
 
   const [places, setPlaces] = useState<LocalPlace[]>([]);
   const [loading, setLoading] = useState(true);
@@ -56,9 +57,21 @@ function LocalGuideContent() {
     }
   }, [initialCat]);
 
+  const placeScopedListings = useMemo(
+    () => places.filter((p) => matchesPlaceId(p.place_id, activePlaceId)),
+    [places, activePlaceId]
+  );
+
+  const destinationOptions = useMemo(() => {
+    const unique = Array.from(
+      new Set(placeScopedListings.map((p) => p.destination).filter(Boolean))
+    );
+    return ["All", ...unique];
+  }, [placeScopedListings]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return places.filter((p) => {
+    return placeScopedListings.filter((p) => {
       const matchesSearch =
         !q ||
         p.name.toLowerCase().includes(q) ||
@@ -70,7 +83,7 @@ function LocalGuideContent() {
         selectedDestination === "All" || p.destination === selectedDestination;
       return matchesSearch && matchesCat && matchesDest;
     });
-  }, [places, search, selectedCategory, selectedDestination]);
+  }, [placeScopedListings, search, selectedCategory, selectedDestination]);
 
   const resetFilters = () => {
     setSearch("");
