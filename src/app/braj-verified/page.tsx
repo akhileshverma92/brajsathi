@@ -29,7 +29,8 @@ const categories: ("All" | LocalPlaceCategory)[] = [
 function LocalGuideContent() {
   const searchParams = useSearchParams();
   const initialCat = searchParams.get("category") as LocalPlaceCategory | null;
-  const { activePlaceId } = usePlace();
+  const { activePlaceId, activePlace } = usePlace();
+  const cityLabel = activePlace?.name || "this city";
 
   const [places, setPlaces] = useState<LocalPlace[]>([]);
   const [loading, setLoading] = useState(true);
@@ -93,43 +94,46 @@ function LocalGuideContent() {
 
   return (
     <>
-      <div className="mt-6 space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
+      {/* Compact Inline Search & Filter Toolbar */}
+      <div className="mt-4 space-y-2.5 sm:mt-5">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search restaurants, prasad, dharamshalas, parking..."
-              className="w-full rounded-full border border-[var(--border)] bg-white py-2.5 pl-10 pr-4 text-base sm:text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+              placeholder="Search hotels, food, parking..."
+              className="h-10 w-full rounded-full border border-[var(--border)] bg-white pl-10 pr-4 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[#111111] focus:outline-none"
             />
           </div>
 
-          <select
-            value={selectedDestination}
-            onChange={(e) => setSelectedDestination(e.target.value)}
-            aria-label="Filter by destination"
-            className="rounded-full border border-[var(--border)] bg-white px-4 py-2.5 text-sm font-medium text-[var(--foreground)] focus:outline-none"
-          >
-            {destinationOptions.map((d) => (
-              <option key={d} value={d}>
-                {d === "All" ? "All Destinations" : d}
-              </option>
-            ))}
-          </select>
+          {destinationOptions.length > 1 && (
+            <select
+              value={selectedDestination}
+              onChange={(e) => setSelectedDestination(e.target.value)}
+              aria-label="Filter by area"
+              className="h-10 max-w-[140px] shrink-0 rounded-full border border-[var(--border)] bg-white px-3 text-xs font-medium text-[var(--foreground)] focus:border-[#111111] focus:outline-none sm:max-w-[180px] sm:px-4 sm:text-sm"
+            >
+              {destinationOptions.map((d) => (
+                <option key={d} value={d}>
+                  {d === "All" ? "All Areas" : d}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
-        <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:pb-0">
+        <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 no-scrollbar sm:flex-wrap sm:gap-2">
           {categories.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
               className={cn(
-                "min-h-[38px] shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                "h-8 shrink-0 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer sm:h-9 sm:px-3.5",
                 selectedCategory === cat
-                  ? "border-[var(--primary)] bg-[var(--primary)] text-white"
+                  ? "border-[#111111] bg-[#111111] text-white"
                   : "border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
               )}
             >
@@ -139,52 +143,73 @@ function LocalGuideContent() {
         </div>
       </div>
 
-      <p className="mt-6 mb-4 text-xs font-medium text-[var(--muted)]">
-        Showing {filtered.length} listings
-      </p>
-
-      {loading ? (
-        <CardGridSkeleton count={6} />
-      ) : filtered.length === 0 ? (
-        <EmptyState
-          title="No local listings found"
-          description={
-            places.length === 0
-              ? "Shops, restaurants, and stays added from the Admin panel will appear here."
-              : "Try selecting a different category or clearing your search query."
-          }
-          onReset={places.length > 0 ? resetFilters : undefined}
-        />
-      ) : (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((place) => (
-            <LocalPlaceCard key={place.id} place={place} />
-          ))}
-        </div>
+      {!loading && filtered.length > 0 && (
+        <p className="mt-4 mb-3 text-xs font-medium text-[var(--muted)]">
+          {filtered.length} {filtered.length === 1 ? "listing" : "listings"}
+        </p>
       )}
+
+      <div className={filtered.length === 0 ? "mt-5" : ""}>
+        {loading ? (
+          <div className="mt-4">
+            <CardGridSkeleton count={6} />
+          </div>
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            title={
+              placeScopedListings.length === 0
+                ? `No verified places in ${cityLabel} yet`
+                : "No matching listings"
+            }
+            description={
+              placeScopedListings.length === 0
+                ? "Verified hotels, pure veg food, parking, and shops added for this city will appear here."
+                : "Try selecting a different category or clearing your search."
+            }
+            onReset={
+              placeScopedListings.length > 0 &&
+              (search || selectedCategory !== "All" || selectedDestination !== "All")
+                ? resetFilters
+                : undefined
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((place) => (
+              <LocalPlaceCard key={place.id} place={place} />
+            ))}
+          </div>
+        )}
+      </div>
     </>
   );
 }
 
 export default function LocalGuidePage() {
+  const { activePlace } = usePlace();
+  const cityLabel = activePlace?.name || "City";
+
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-6 pb-28 sm:px-6 sm:pt-10 md:pb-14 lg:px-8">
-      <Breadcrumbs items={[{ label: "Braj Verified" }]} />
-      <div className="flex flex-wrap items-center gap-2.5">
-        <h1 className="font-serif text-3xl font-bold text-[var(--foreground)] sm:text-4xl">
-          Braj Verified
-        </h1>
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#111111] px-2.5 py-1 text-[11px] font-semibold text-white">
-          <BadgeCheck className="h-3.5 w-3.5" />
-          <span>Trusted Listings</span>
-        </span>
+    <div className="mx-auto max-w-7xl px-4 pt-4 pb-28 sm:px-6 sm:pt-8 md:pb-14 lg:px-8">
+      <div className="hidden sm:block">
+        <Breadcrumbs items={[{ label: `${cityLabel} Verified` }]} />
       </div>
-      <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">
-        Verified hotels, sattvic restaurants, parking, prasad &amp; sweet shops,
-        dharamshalas, and medical stores across Braj — backed by real visitor reviews.
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="font-serif text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">
+            {cityLabel} Verified
+          </h1>
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#111111] px-2 py-0.5 text-[10px] font-semibold text-white sm:px-2.5 sm:text-[11px]">
+            <BadgeCheck className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+            <span>Trusted</span>
+          </span>
+        </div>
+      </div>
+      <p className="mt-1 hidden text-sm text-[var(--muted)] sm:block">
+        Verified hotels, pure veg dining, parking, prasad shops &amp; dharamshalas across {cityLabel}.
       </p>
 
-      <Suspense fallback={<div className="mt-8"><CardGridSkeleton count={6} /></div>}>
+      <Suspense fallback={<div className="mt-6"><CardGridSkeleton count={6} /></div>}>
         <LocalGuideContent />
       </Suspense>
     </div>

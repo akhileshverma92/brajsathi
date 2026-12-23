@@ -86,7 +86,7 @@ export const translations: Record<
       templesTitle: "Popular Temples",
       templesSubtitle:
         "Start with Braj's most visited temples. Sample darshan timings are illustrative—always confirm locally before visiting.",
-      whyTitle: "Why Braj Saarthi?",
+      whyTitle: "Why TeerthWise?",
       whySubtitle:
         "Designed specifically for first-time visitors and families seeking clarity without confusion.",
       guidesTitle: "Featured Travel Guides",

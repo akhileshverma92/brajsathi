@@ -205,7 +205,7 @@ export function LocalPlaceReviewsModal({
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-full bg-[#111111] px-2.5 py-0.5 text-[10px] font-semibold text-white">
                 <BadgeCheck className="h-3 w-3" />
-                <span>Braj Verified</span>
+                <span>Verified Place</span>
               </span>
               {avgRating && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[#f7f7f6] px-2.5 py-0.5 text-[11px] font-semibold text-[#111111]">

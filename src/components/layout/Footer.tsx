@@ -52,7 +52,7 @@ export function Footer() {
               */}
               <li>
                 <Link href="/braj-verified" className="hover:text-[var(--foreground)] transition-colors">
-                  Braj Verified
+                  Verified Places
                 </Link>
               </li>
               <li>
@@ -70,7 +70,7 @@ export function Footer() {
             <ul className="mt-3 space-y-2.5 text-sm text-[var(--muted)]">
               <li>
                 <Link href="/info#about" className="hover:text-[var(--foreground)] transition-colors">
-                  About Braj Saarthi
+                  About TeerthWise
                 </Link>
               </li>
               <li>

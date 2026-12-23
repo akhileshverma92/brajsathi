@@ -96,8 +96,8 @@ export function LocalPlaceDetailClient() {
       <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
         <EmptyState
           title="Listing not found"
-          description="This Braj Verified place could not be found."
-          actionLabel="Back to Braj Verified"
+          description="This verified place could not be found."
+          actionLabel="Back to Verified Places"
           actionHref="/braj-verified"
         />
       </div>
@@ -156,7 +156,7 @@ export function LocalPlaceDetailClient() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-full bg-[#111111] px-2.5 py-0.5 text-[11px] font-semibold text-white">
                 <BadgeCheck className="h-3.5 w-3.5" />
-                <span>Braj Verified</span>
+                <span>Verified Place</span>
               </span>
               <span className="rounded-full border border-[var(--border)] bg-[#f7f7f6] px-2.5 py-0.5 text-[11px] font-medium text-[#111111]">
                 {place.category}

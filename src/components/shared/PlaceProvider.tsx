@@ -37,6 +37,8 @@ interface PlaceContextValue {
   places: Place[];
   activePlace: Place;
   activePlaceId: string;
+  hasSelectedPlace: boolean;
+  selectionChecked: boolean;
   placesLoading: boolean;
   setActivePlace: (slugOrId: string) => void;
   refreshPlaces: () => Promise<void>;
@@ -70,20 +72,31 @@ function PlaceUrlSync({
 
 export function PlaceProvider({ children }: { children: React.ReactNode }) {
   const [places, setPlaces] = useState<Place[]>([DEFAULT_PLACE]);
-  const [selectedSlug, setSelectedSlug] = useState<string>(DEFAULT_PLACE_ID);
+  const [selectedSlug, setSelectedSlug] = useState<string>("");
+  const [selectionChecked, setSelectionChecked] = useState(false);
   const [placesLoading, setPlacesLoading] = useState(true);
 
   const loadPlaces = useCallback(async () => {
     try {
       const list = await fetchPlaces();
       const activeOnly = list.filter((p) => p.is_active !== false);
-      setPlaces(activeOnly.length > 0 ? activeOnly : [DEFAULT_PLACE]);
+      if (activeOnly.length === 0) {
+        setPlaces([DEFAULT_PLACE]);
+      } else {
+        // Ensure Mathura (Braj) is always available alongside Firestore places
+        const hasDefault = activeOnly.some(
+          (p) =>
+            p.id.toLowerCase() === DEFAULT_PLACE_ID ||
+            p.slug.toLowerCase() === DEFAULT_PLACE_ID
+        );
+        setPlaces(hasDefault ? activeOnly : [DEFAULT_PLACE, ...activeOnly]);
+      }
     } finally {
       setPlacesLoading(false);
     }
   }, []);
 
-  // Load saved choice from localStorage on mount
+  // Load saved choice from localStorage on mount (no default city on first visit)
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(ACTIVE_PLACE_KEY);
@@ -92,6 +105,8 @@ export function PlaceProvider({ children }: { children: React.ReactNode }) {
       }
     } catch {
       // Ignore storage errors
+    } finally {
+      setSelectionChecked(true);
     }
     loadPlaces();
   }, [loadPlaces]);
@@ -107,28 +122,51 @@ export function PlaceProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const activePlace = useMemo(() => {
+  const matchedPlace = useMemo(() => {
+    if (!selectedSlug) return null;
     return (
       places.find(
         (p) =>
           p.slug.toLowerCase() === selectedSlug ||
           p.id.toLowerCase() === selectedSlug
-      ) ??
-      places[0] ??
-      DEFAULT_PLACE
+      ) ?? null
     );
   }, [places, selectedSlug]);
+
+  const hasSelectedPlace = Boolean(matchedPlace);
+
+  const activePlace = useMemo(() => {
+    if (matchedPlace) return matchedPlace;
+    return (
+      places.find(
+        (p) =>
+          p.id.toLowerCase() === DEFAULT_PLACE_ID ||
+          p.slug.toLowerCase() === DEFAULT_PLACE_ID
+      ) ??
+      DEFAULT_PLACE
+    );
+  }, [matchedPlace, places]);
 
   const value = useMemo<PlaceContextValue>(
     () => ({
       places,
       activePlace,
       activePlaceId: activePlace.id,
+      hasSelectedPlace,
+      selectionChecked,
       placesLoading,
       setActivePlace,
       refreshPlaces: loadPlaces,
     }),
-    [places, activePlace, placesLoading, setActivePlace, loadPlaces]
+    [
+      places,
+      activePlace,
+      hasSelectedPlace,
+      selectionChecked,
+      placesLoading,
+      setActivePlace,
+      loadPlaces,
+    ]
   );
 
   return (
@@ -152,6 +190,8 @@ export function usePlace() {
       places: [DEFAULT_PLACE],
       activePlace: DEFAULT_PLACE,
       activePlaceId: DEFAULT_PLACE_ID,
+      hasSelectedPlace: false,
+      selectionChecked: true,
       placesLoading: false,
       setActivePlace: () => {},
       refreshPlaces: async () => {},

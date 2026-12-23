@@ -31,27 +31,23 @@ interface SearchBarProps {
   className?: string;
 }
 
-const POPULAR_SEARCHES = [
-  "Banke Bihari",
-  "Prem Mandir",
-  "ISKCON",
-  "Nidhivan",
-  "Barsana",
-  "Govardhan",
+const NEUTRAL_SEARCH_FALLBACKS = [
+  "Temples",
   "Dharamshala",
   "Veg Restaurant",
+  "Parking",
 ];
 
 const QUICK_BROWSE = [
   { href: "/temples", label: "Temples", icon: MandirIcon },
   { href: "/explore", label: "Destinations", icon: MapPin },
-  { href: "/braj-verified", label: "Braj Verified", icon: BadgeCheck },
+  { href: "/braj-verified", label: "Verified Places", icon: BadgeCheck },
   { href: "/travel-guide", label: "Travel Guides", icon: BookOpen },
 ];
 
 export function SearchBar({ variant = "hero", className }: SearchBarProps) {
   const { t } = useAppContext();
-  const { activePlaceId } = usePlace();
+  const { activePlaceId, activePlace } = usePlace();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [overlayMounted, setOverlayMounted] = useState(false);
@@ -276,16 +272,47 @@ export function SearchBar({ variant = "hero", className }: SearchBarProps) {
     };
   }, [query, activePlaceId, destinations, temples, localPlaces, travelGuides]);
 
+  const citySuggestions = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    const pushUnique = (label?: string) => {
+      const clean = label?.trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      list.push(clean);
+    };
+
+    temples
+      .filter((item) => matchesPlaceId(item.place_id, activePlaceId))
+      .slice(0, 5)
+      .forEach((item) => pushUnique(item.name));
+
+    destinations
+      .filter((d) => matchesPlaceId(d.place_id, activePlaceId))
+      .slice(0, 3)
+      .forEach((d) => pushUnique(d.name));
+
+    localPlaces
+      .filter((l) => matchesPlaceId(l.place_id, activePlaceId))
+      .slice(0, 2)
+      .forEach((l) => pushUnique(l.name));
+
+    if (list.length === 0) return NEUTRAL_SEARCH_FALLBACKS;
+    return list.slice(0, 8);
+  }, [activePlaceId, temples, destinations, localPlaces]);
+
   const renderResultGroups = (onNavigate: () => void) => {
     if (!results) return null;
     if (results.total === 0) {
       return (
         <div className="py-10 text-center">
           <p className="text-sm font-medium text-[#111111]">
-            No results found for &ldquo;{query}&rdquo;
+            No results found in {activePlace.name} for &ldquo;{query}&rdquo;
           </p>
           <p className="mt-1 text-xs text-[var(--muted)]">
-            Try searching for Banke Bihari, Prem Mandir, Barsana, or Dharamshala.
+            Try another keyword or switch city from the top header.
           </p>
         </div>
       );
@@ -356,7 +383,7 @@ export function SearchBar({ variant = "hero", className }: SearchBarProps) {
         {results.localPlaces.length > 0 && (
           <div>
             <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
-              <Store className="h-3.5 w-3.5" /> Braj Verified
+              <Store className="h-3.5 w-3.5" /> Verified Places
             </p>
             <div className="space-y-1.5">
               {results.localPlaces.map((place) => (
@@ -448,7 +475,7 @@ export function SearchBar({ variant = "hero", className }: SearchBarProps) {
             <div
               role="dialog"
               aria-modal="true"
-              aria-label="Search Braj Saarthi"
+              aria-label="Search TeerthWise"
               style={
                 dragOffsetY > 0
                   ? { transform: `translate3d(0, ${dragOffsetY}px, 0)` }
@@ -524,10 +551,10 @@ export function SearchBar({ variant = "hero", className }: SearchBarProps) {
                     <div className="space-y-7">
                       <div>
                         <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
-                          Popular Searches
+                          Popular in {activePlace.name}
                         </p>
                         <div className="flex flex-wrap gap-2">
-                          {POPULAR_SEARCHES.map((term) => (
+                          {citySuggestions.map((term) => (
                             <button
                               key={term}
                               type="button"

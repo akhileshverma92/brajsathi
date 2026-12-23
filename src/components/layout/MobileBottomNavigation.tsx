@@ -130,8 +130,8 @@ export function MobileBottomNavigation() {
 
           {/* Floating Card Above Dock */}
           <div
-            style={{ bottom: "calc(5.25rem + env(safe-area-inset-bottom))" }}
-            className="absolute left-4 right-4 mx-auto max-w-sm rounded-3xl border border-white/15 bg-[#1c1917]/95 backdrop-blur-xl p-4 text-white shadow-[0_16px_40px_rgba(0,0,0,0.45)]"
+            style={{ bottom: "calc(5.6rem + env(safe-area-inset-bottom))" }}
+            className="absolute left-4 right-4 mx-auto max-w-sm rounded-3xl border border-white/15 bg-[#111111] p-4 text-white shadow-[0_18px_42px_rgba(0,0,0,0.42)]"
           >
             <div className="flex items-center justify-between pb-3">
               <h2 className="text-sm font-semibold text-white">More Routes</h2>
@@ -155,18 +155,30 @@ export function MobileBottomNavigation() {
                     href={item.href}
                     onClick={() => setMoreOpen(false)}
                     className={cn(
-                      "flex min-h-[46px] items-center justify-between rounded-2xl border px-3 py-2 text-xs font-medium transition-colors",
+                      "flex min-h-[46px] items-center justify-between rounded-2xl border px-3 py-2 text-xs font-semibold transition-colors",
                       active
-                        ? "border-white/30 bg-white/20 text-white"
-                        : "border-white/10 bg-white/10 text-white/85 hover:bg-white/15"
+                        ? "border-white bg-white text-[#111111]"
+                        : "border-white/10 bg-white/10 text-white/90 hover:bg-white/15"
                     )}
                   >
                     <span className="inline-flex items-center gap-2 min-w-0">
-                      <Icon className="h-4 w-4 shrink-0 text-[#ffd2a6]" />
+                      <Icon
+                        className={cn(
+                          "h-4 w-4 shrink-0",
+                          active ? "text-[#111111]" : "text-white"
+                        )}
+                      />
                       <span className="truncate">{item.label}</span>
                     </span>
                     {item.badge ? (
-                      <span className="rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      <span
+                        className={cn(
+                          "rounded-full px-1.5 py-0.5 text-[10px] font-bold",
+                          active
+                            ? "bg-[#111111] text-white"
+                            : "bg-white text-[#111111]"
+                        )}
+                      >
                         {item.badge}
                       </span>
                     ) : null}
@@ -180,7 +192,7 @@ export function MobileBottomNavigation() {
                 onClick={() => setLanguage(language === "en" ? "hi" : "en")}
                 className="col-span-2 flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/10 px-3 py-2 text-xs font-medium text-white/90 hover:bg-white/15 cursor-pointer"
               >
-                <Globe className="h-4 w-4 shrink-0 text-[#ffd2a6]" />
+                <Globe className="h-4 w-4 shrink-0 text-white" />
                 <span>
                   {language === "en" ? "हिंदी में बदलें" : "Switch to EN"}
                 </span>
@@ -191,7 +203,7 @@ export function MobileBottomNavigation() {
                 <Link
                   href="/admin"
                   onClick={() => setMoreOpen(false)}
-                  className="col-span-2 flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-[var(--accent)]/50 bg-[var(--accent)]/25 px-4 py-2 text-xs font-semibold text-[#ffd2a6]"
+                  className="col-span-2 flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-white bg-white px-4 py-2 text-xs font-semibold text-[#111111]"
                 >
                   <ShieldCheck className="h-4 w-4" />
                   <span>Admin Dashboard</span>
@@ -202,15 +214,15 @@ export function MobileBottomNavigation() {
         </div>
       )}
 
-      {/* Floating Pill Bottom Navigation Dock */}
+      {/* Floating Pill Bottom Navigation Dock (Dark bg + Light active tab + labels) */}
       <nav
         aria-label="Mobile bottom navigation"
         style={{ bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
         className={cn(
-          "fixed left-4 z-40 overflow-hidden rounded-full border border-white/15 bg-[#1c1917]/90 p-1.5 backdrop-blur-xl shadow-[0_12px_32px_rgba(0,0,0,0.3)] transition-[width,max-width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden no-print",
+          "fixed left-3 right-3 z-40 mx-auto overflow-hidden rounded-[28px] border border-white/15 bg-[#111111] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.34)] transition-[width,max-width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden no-print",
           collapsed
-            ? "w-14 max-w-14"
-            : "w-[calc(100%-2rem)] max-w-sm"
+            ? "ml-0 mr-auto w-14 max-w-14 rounded-full"
+            : "w-[calc(100%-1.5rem)] max-w-md"
         )}
       >
         {collapsed ? (
@@ -218,7 +230,7 @@ export function MobileBottomNavigation() {
             type="button"
             onClick={() => setCollapsed(false)}
             aria-label="Expand navigation"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/20 text-white transition-transform duration-200 active:scale-95 cursor-pointer"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#111111] transition-transform duration-200 active:scale-95 cursor-pointer"
           >
             <Home className="h-5 w-5" />
           </button>
@@ -237,38 +249,44 @@ export function MobileBottomNavigation() {
                   aria-label={item.label}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-11 items-center justify-center rounded-full transition-all duration-200 active:scale-95",
+                    "flex h-13 flex-col items-center justify-center gap-1 rounded-[22px] px-1 transition-all duration-200 active:scale-95",
                     active
-                      ? "bg-white/20 text-white shadow-xs"
-                      : "text-white/70 hover:text-white"
+                      ? "bg-white text-[#111111] shadow-xs"
+                      : "text-white/75 hover:text-white"
                   )}
                 >
-                  <Icon className="h-5 w-5" />
+                  <Icon className="h-4.5 w-4.5 shrink-0" />
+                  <span className="truncate max-w-full text-[10px] font-semibold leading-none tracking-tight">
+                    {item.label}
+                  </span>
                 </Link>
               );
             })}
 
-            {/* 5th Item: Up/Down Arrow toggle for floating More card */}
+            {/* 5th Item: More toggle with label */}
             <button
               type="button"
               onClick={() => setMoreOpen((v) => !v)}
               aria-expanded={moreOpen}
               aria-label={moreOpen ? "Close more options" : "Open more options"}
               className={cn(
-                "relative flex h-11 items-center justify-center rounded-full transition-all duration-200 active:scale-95 cursor-pointer",
+                "relative flex h-13 flex-col items-center justify-center gap-1 rounded-[22px] px-1 transition-all duration-200 active:scale-95 cursor-pointer",
                 isMoreActive
-                  ? "bg-white/20 text-white shadow-xs"
-                  : "text-white/70 hover:text-white"
+                  ? "bg-white text-[#111111] shadow-xs"
+                  : "text-white/75 hover:text-white"
               )}
             >
               <ChevronUp
                 className={cn(
-                  "h-5 w-5 transition-transform duration-200",
+                  "h-4.5 w-4.5 shrink-0 transition-transform duration-200",
                   moreOpen && "rotate-180"
                 )}
               />
+              <span className="text-[10px] font-semibold leading-none tracking-tight">
+                {language === "hi" ? "अधिक" : "More"}
+              </span>
               {isHydrated && savedItems.length > 0 && !moreOpen && (
-                <span className="absolute right-3.5 top-2.5 h-2 w-2 rounded-full bg-[var(--accent)] ring-2 ring-[#1c1917]" />
+                <span className="absolute right-3 top-2 h-2 w-2 rounded-full bg-white ring-2 ring-[#111111]" />
               )}
             </button>
           </div>

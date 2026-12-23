@@ -30,7 +30,14 @@ export function PlaceSelector({
 }: PlaceSelectorProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { places, activePlace, setActivePlace } = usePlace();
+  const {
+    places,
+    activePlace,
+    hasSelectedPlace,
+    selectionChecked,
+    placesLoading,
+    setActivePlace,
+  } = usePlace();
   const { language } = useAppContext();
 
   const [mounted, setMounted] = useState(false);
@@ -38,6 +45,15 @@ export function PlaceSelector({
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const closeTimerRef = useRef<number | null>(null);
+  const autoOpenedRef = useRef(false);
+
+  const isBypassedRoute =
+    Boolean(pathname) &&
+    (pathname.startsWith("/admin") ||
+      pathname.startsWith("/auth") ||
+      pathname.startsWith("/early-access"));
+
+  const isFirstTimePrompt = !hasSelectedPlace && !isBypassedRoute;
 
   const openModal = () => {
     if (closeTimerRef.current !== null) {
@@ -60,13 +76,28 @@ export function PlaceSelector({
     }, 300);
   };
 
+  // Auto-open "Where do you want to go?" on first visit when no city is saved yet
+  useEffect(() => {
+    if (
+      autoOpenedRef.current ||
+      !selectionChecked ||
+      placesLoading ||
+      hasSelectedPlace ||
+      isBypassedRoute
+    ) {
+      return;
+    }
+    autoOpenedRef.current = true;
+    openModal();
+  }, [selectionChecked, placesLoading, hasSelectedPlace, isBypassedRoute]);
+
   useEffect(() => {
     if (!mounted) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const timer = window.setTimeout(() => inputRef.current?.focus(), 100);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeModal();
+      if (e.key === "Escape" && !isFirstTimePrompt) closeModal();
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -74,7 +105,7 @@ export function PlaceSelector({
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
-  }, [mounted]);
+  }, [mounted, isFirstTimePrompt]);
 
   const sortedAndFiltered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -112,8 +143,13 @@ export function PlaceSelector({
     }
   };
 
-  const displayName =
-    language === "hi" ? activePlace.name_hi || activePlace.name : activePlace.name;
+  const displayName = !hasSelectedPlace
+    ? language === "hi"
+      ? "शहर चुनें"
+      : "Choose city"
+    : language === "hi"
+      ? activePlace.name_hi || activePlace.name
+      : activePlace.name;
 
   return (
     <>
@@ -146,9 +182,11 @@ export function PlaceSelector({
             <button
               type="button"
               aria-label="Close place selector"
-              onClick={closeModal}
+              onClick={() => {
+                if (!isFirstTimePrompt) closeModal();
+              }}
               className={cn(
-                "absolute inset-0 bg-black/45 backdrop-blur-[2px] transition-opacity duration-250",
+                "absolute inset-0 bg-black/50 backdrop-blur-[3px] transition-opacity duration-250",
                 visible ? "opacity-100" : "opacity-0"
               )}
             />
@@ -167,20 +205,30 @@ export function PlaceSelector({
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h2 className="font-serif text-lg font-bold text-[#111111]">
-                      Choose Your City
+                      {isFirstTimePrompt
+                        ? language === "hi"
+                          ? "आप कहाँ जाना चाहते हैं?"
+                          : "Where do you want to go?"
+                        : language === "hi"
+                          ? "अपना शहर चुनें"
+                          : "Choose Your City"}
                     </h2>
                     <p className="text-xs text-[var(--muted)]">
-                      Show temples, hotels, food &amp; guides for this place
+                      {language === "hi"
+                        ? "इस शहर के मंदिर, होटल, भोजन और गाइड देखें"
+                        : "Show temples, hotels, food & guides for this place"}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={closeModal}
-                    aria-label="Close"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[#111111] hover:bg-[#f2f2f0] cursor-pointer"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
+                  {!isFirstTimePrompt && (
+                    <button
+                      type="button"
+                      onClick={closeModal}
+                      aria-label="Close"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[#111111] hover:bg-[#f2f2f0] cursor-pointer"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
 
                 {/* Hindi / English Search */}
@@ -215,8 +263,9 @@ export function PlaceSelector({
                 ) : (
                   sortedAndFiltered.map((place) => {
                     const selected =
-                      place.id === activePlace.id ||
-                      place.slug === activePlace.slug;
+                      hasSelectedPlace &&
+                      (place.id === activePlace.id ||
+                        place.slug === activePlace.slug);
                     return (
                       <button
                         key={place.id}

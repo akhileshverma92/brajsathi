@@ -29,34 +29,34 @@ import { EmptyState } from "@/components/shared/EmptyState";
 
 const whyFeatures = [
   {
-    icon: Compass,
-    title: "Beginner-Friendly Travel Planning",
-    description:
-      "Clear explanations of Braj towns, distances, and how everything connects—no guesswork.",
-  },
-  {
     icon: Clock,
-    title: "Temple Timing Info",
+    title: "Seasonal Darshan Timings",
     description:
-      "Understand morning, afternoon break, and evening darshan schedules before you step out.",
+      "Check morning, afternoon break, and evening aarti windows before you step out.",
   },
   {
     icon: Store,
-    title: "Curated Local Discovery",
+    title: "Verified Stays & Food",
     description:
-      "Listings for sattvic dining, prasad shops, dharamshalas, parking, and medical aid.",
+      "Trusted hotels, dharamshalas, pure veg dining, and parking with real visitor reviews.",
   },
   {
-    icon: Sparkles,
-    title: "Smart Yatra Itinerary",
+    icon: Compass,
+    title: "Clear Routes & Distances",
     description:
-      "Build a balanced 1 to 5-day schedule tailored to your group, budget, and transport style.",
+      "See how temples, ghats, and nearby areas connect so you save time on every trip.",
   },
   {
     icon: Route,
-    title: "Practical Travel Guidance",
+    title: "Practical Ground Tips",
     description:
-      "Actionable tips on e-rickshaws, elderly care, lane etiquette, and avoiding common hassles.",
+      "Temple rules, crowd notes, locker info, and local transport guidance in one place.",
+  },
+  {
+    icon: Sparkles,
+    title: "Plan Every Visit Smoothly",
+    description:
+      "Save favorite temples and places—handy whether it's your first visit or a return yatra.",
   },
 ];
 
@@ -133,116 +133,142 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* Destination Cards */}
-      <section className="mx-auto max-w-7xl px-5 py-10 sm:py-14 sm:px-6 lg:px-8">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--foreground)]">
-              Explore Destinations
-            </h2>
-            <p className="mt-1 text-sm text-[var(--muted)]">
-              Sacred places across {activePlace.name}.
-            </p>
-          </div>
-          <Link
-            href="/explore"
-            className="inline-flex shrink-0 items-center gap-1 text-xs sm:text-sm font-medium text-[var(--accent)] hover:opacity-80"
+      {/* Destinations & Popular Temples (if city has no destinations, show temples first) */}
+      {(() => {
+        const destinationsSection = (
+          <section
+            key="destinations"
+            className="mx-auto max-w-7xl px-5 py-10 sm:py-14 sm:px-6 lg:px-8"
           >
-            <span>See all</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-
-        <div className="mt-6 sm:mt-8">
-          {loading ? (
-            <CardGridSkeleton count={3} />
-          ) : cityDestinations.length === 0 ? (
-            <EmptyState
-              title={`No destinations in ${activePlace.name} yet`}
-              description="Destinations added for this city from the Admin panel will appear here."
-            />
-          ) : (
-            <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-              {cityDestinations.map((dest) => (
-                <div
-                  key={dest.id}
-                  className="w-[82vw] max-w-[320px] shrink-0 snap-start sm:w-auto sm:max-w-none"
-                >
-                  <DestinationCard destination={dest} />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Popular Temples */}
-      <section className="mx-auto max-w-7xl px-5 py-8 sm:py-12 sm:px-6 lg:px-8">
-        <div>
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--foreground)]">
-                Popular Temples
-              </h2>
-              <p className="mt-1 text-sm text-[var(--muted)]">
-                Darshan timings, rules, and visitor tips.
-              </p>
-            </div>
-            <Link
-              href="/temples"
-              className="inline-flex shrink-0 items-center gap-1 text-xs sm:text-sm font-medium text-[var(--accent)] hover:opacity-80"
-            >
-              <span>All ({cityTemples.length})</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <div className="mt-6 sm:mt-8">
-            {loading ? (
-              <CardGridSkeleton count={4} />
-            ) : displayTemples.length === 0 ? (
-              <EmptyState
-                title={`No temples in ${activePlace.name} yet`}
-                description="Temples added for this city from the Admin panel will appear here."
-              />
-            ) : (
-              <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
-                {displayTemples.map((temple) => (
-                  <div
-                    key={temple.id}
-                    className="w-[78vw] max-w-[300px] shrink-0 snap-start sm:w-auto sm:max-w-none"
-                  >
-                    <TempleCard temple={temple} compact />
-                  </div>
-                ))}
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--foreground)]">
+                  Explore Destinations
+                </h2>
+                <p className="mt-1 text-sm text-[var(--muted)]">
+                  Sacred places across {activePlace.name}.
+                </p>
               </div>
-            )}
-          </div>
-        </div>
-      </section>
+              <Link
+                href="/explore"
+                className="inline-flex shrink-0 items-center gap-1 text-xs sm:text-sm font-medium text-[var(--accent)] hover:opacity-80"
+              >
+                <span>See all</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
 
-      {/* Why Braj Saarthi */}
+            <div className="mt-6 sm:mt-8">
+              {loading ? (
+                <CardGridSkeleton count={3} />
+              ) : cityDestinations.length === 0 ? (
+                <EmptyState
+                  title={`No destinations in ${activePlace.name} yet`}
+                  description="Destinations added for this city from the Admin panel will appear here."
+                />
+              ) : (
+                <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+                  {cityDestinations.map((dest) => (
+                    <div
+                      key={dest.id}
+                      className="w-[82vw] max-w-[320px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                    >
+                      <DestinationCard destination={dest} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        );
+
+        const templesSection = (
+          <section
+            key="temples"
+            className="mx-auto max-w-7xl px-5 py-8 sm:py-12 sm:px-6 lg:px-8"
+          >
+            <div>
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--foreground)]">
+                    Popular Temples
+                  </h2>
+                  <p className="mt-1 text-sm text-[var(--muted)]">
+                    Darshan timings, rules, and visitor tips.
+                  </p>
+                </div>
+                <Link
+                  href="/temples"
+                  className="inline-flex shrink-0 items-center gap-1 text-xs sm:text-sm font-medium text-[var(--accent)] hover:opacity-80"
+                >
+                  <span>All ({cityTemples.length})</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+
+              <div className="mt-6 sm:mt-8">
+                {loading ? (
+                  <CardGridSkeleton count={4} />
+                ) : displayTemples.length === 0 ? (
+                  <EmptyState
+                    title={`No temples in ${activePlace.name} yet`}
+                    description="Temples added for this city from the Admin panel will appear here."
+                  />
+                ) : (
+                  <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
+                    {displayTemples.map((temple) => (
+                      <div
+                        key={temple.id}
+                        className="w-[78vw] max-w-[300px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                      >
+                        <TempleCard temple={temple} compact />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        );
+
+        if (!loading && cityDestinations.length === 0 && cityTemples.length > 0) {
+          return templesSection;
+        }
+        return (
+          <>
+            {destinationsSection}
+            {templesSection}
+          </>
+        );
+      })()}
+
+      {/* Why TeerthWise */}
       <section className="mx-auto max-w-7xl px-5 py-8 sm:py-12 sm:px-6 lg:px-8">
-        <div className="rounded-[28px] border border-[var(--border)] bg-white p-6 sm:p-8 shadow-[var(--shadow-card)]">
+        <div className="rounded-[28px] border border-[var(--border)] bg-white p-5 sm:p-8 shadow-[var(--shadow-card)]">
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--foreground)]">
-            Built for first-time visitors
+            Know before you go
           </h2>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Calm, practical guidance without the clutter.
+            Useful essentials for both first-time pilgrims and regular travellers.
           </p>
 
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
-            {whyFeatures.map((item) => {
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-4 lg:grid-cols-5">
+            {whyFeatures.map((item, idx) => {
               const Icon = item.icon;
               return (
-                <div key={item.title} className="space-y-2">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
+                <div
+                  key={item.title}
+                  className={`rounded-2xl border border-[var(--border)] bg-[#fafaf9] p-3.5 sm:p-4 space-y-2 ${
+                    idx === whyFeatures.length - 1 ? "col-span-2 lg:col-span-1" : ""
+                  }`}
+                >
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white border border-[var(--border)] text-[#111111]">
                     <Icon className="h-4 w-4" />
                   </div>
-                  <h3 className="text-sm font-semibold text-[var(--foreground)]">
+                  <h3 className="text-xs sm:text-sm font-semibold leading-snug text-[var(--foreground)]">
                     {item.title}
                   </h3>
-                  <p className="text-xs leading-relaxed text-[var(--muted)]">
+                  <p className="text-[11px] sm:text-xs leading-relaxed text-[var(--muted)]">
                     {item.description}
                   </p>
                 </div>
