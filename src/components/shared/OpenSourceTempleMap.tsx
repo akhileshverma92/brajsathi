@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, Loader2, LocateFixed, Navigation } from "lucide-react";
-import { MapplsTempleMap } from "@/components/shared/MapplsTempleMap";
+import { OlaTempleMap } from "@/components/shared/OlaTempleMap";
 import { Temple } from "@/types";
 import { cn } from "@/lib/utils";
 
-const MAPPLS_KEY = process.env.NEXT_PUBLIC_MAPPLS_MAP_KEY?.trim() || "";
+const OLA_MAPS_KEY = process.env.NEXT_PUBLIC_OLA_MAPS_API_KEY?.trim() || "";
 
 const TOWN_CENTERS: Record<string, [number, number]> = {
   Vrindavan: [27.5806, 77.7006],
@@ -48,9 +48,9 @@ export function OpenSourceTempleMap({
   heightClass = "h-80 sm:h-96",
   className,
 }: OpenSourceTempleMapProps) {
-  const [mapplsError, setMapplsError] = useState(false);
+  const [mapError, setMapError] = useState(false);
 
-  if (!MAPPLS_KEY) {
+  if (!OLA_MAPS_KEY) {
     return (
       <div
         className={cn(
@@ -64,15 +64,15 @@ export function OpenSourceTempleMap({
           Map key required
         </p>
         <p className="max-w-sm text-xs leading-relaxed text-[var(--muted)]">
-          Paste your map key into <code>.env.local</code> as{" "}
-          <code>NEXT_PUBLIC_MAPPLS_MAP_KEY=&lt;your-key&gt;</code> and restart{" "}
+          Paste your API key into <code>.env.local</code> as{" "}
+          <code>NEXT_PUBLIC_OLA_MAPS_API_KEY=&lt;your-key&gt;</code> and restart{" "}
           <code>npm run dev</code> to load maps here.
         </p>
       </div>
     );
   }
 
-  if (mapplsError) {
+  if (mapError) {
     return (
       <div
         className={cn(
@@ -86,20 +86,20 @@ export function OpenSourceTempleMap({
           Unable to load map
         </p>
         <p className="max-w-sm text-xs leading-relaxed text-[var(--muted)]">
-          Check that your map key is valid and that <code>localhost</code> / your
-          domain is whitelisted in the map console.
+          Check that your map API key is valid and that <code>localhost</code> / your
+          domain is allowed in the console.
         </p>
       </div>
     );
   }
 
   return (
-    <MapplsTempleMap
+    <OlaTempleMap
       temples={temples}
-      apiKey={MAPPLS_KEY}
+      apiKey={OLA_MAPS_KEY}
       heightClass={heightClass}
       className={className}
-      onFallback={() => setMapplsError(true)}
+      onFallback={() => setMapError(true)}
     />
   );
 }
