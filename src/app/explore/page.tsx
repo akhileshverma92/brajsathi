@@ -25,13 +25,14 @@ const categories: ("All" | AttractionCategory)[] = [
 ];
 
 export default function ExplorePage() {
-  const { activePlaceId } = usePlace();
+  const { activePlaceId, activePlace } = usePlace();
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [temples, setTemples] = useState<Temple[]>([]);
   const [loading, setLoading] = useState(true);
   const [dbError, setDbError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<"All" | AttractionCategory>("All");
+  const [selectedMapArea, setSelectedMapArea] = useState<string>("All");
   const [viewMode, setViewMode] = useState<"grid" | "map">("grid");
 
   useEffect(() => {
@@ -81,6 +82,39 @@ export default function ExplorePage() {
     });
   }, [temples, activePlaceId, search, selectedCategory]);
 
+  const cityTemples = useMemo(
+    () => temples.filter((t) => matchesPlaceId(t.place_id, activePlaceId)),
+    [temples, activePlaceId]
+  );
+
+  const mapAreaOptions = useMemo(() => {
+    const unique = Array.from(
+      new Set(cityTemples.map((t) => t.destination).filter(Boolean))
+    ).sort();
+    return ["All", ...unique];
+  }, [cityTemples]);
+
+  // Reset area filter when city changes
+  useEffect(() => {
+    setSelectedMapArea("All");
+  }, [activePlaceId]);
+
+  const mapTemples = useMemo(() => {
+    return selectedMapArea === "All"
+      ? cityTemples
+      : cityTemples.filter((t) => t.destination === selectedMapArea);
+  }, [cityTemples, selectedMapArea]);
+
+  const mapTemplesByArea = useMemo(() => {
+    const groups: Record<string, Temple[]> = {};
+    mapTemples.forEach((t) => {
+      const area = t.destination || activePlace.name;
+      if (!groups[area]) groups[area] = [];
+      groups[area].push(t);
+    });
+    return Object.entries(groups);
+  }, [mapTemples, activePlace.name]);
+
   const resetFilters = () => {
     setSearch("");
     setSelectedCategory("All");
@@ -126,7 +160,7 @@ export default function ExplorePage() {
             )}
           >
             <Map className="h-3.5 w-3.5" />
-            OpenStreetMap
+            Maps
           </button>
         </div>
       </div>
@@ -181,17 +215,90 @@ export default function ExplorePage() {
           <CardGridSkeleton count={6} />
         </div>
       ) : viewMode === "map" ? (
-        <section className="mt-8 rounded-[24px] border border-[var(--border)] bg-white p-5 sm:p-6 shadow-[var(--shadow-card)]">
-          <div className="mb-4">
-            <h2 className="font-serif text-xl font-semibold text-[var(--foreground)]">
-              Temple Locations Map (OpenStreetMap)
-            </h2>
-            <p className="text-xs text-[var(--muted)]">
-              Showing only the temples currently added in the app. Tap any pin for details.
-            </p>
+        <section className="mt-6 rounded-[24px] border border-[var(--border)] bg-white p-4 sm:p-6 shadow-[var(--shadow-card)] space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-serif text-xl font-semibold text-[var(--foreground)]">
+                {activePlace.name} Temple Locations Map
+              </h2>
+              <p className="text-xs text-[var(--muted)]">
+                Showing {mapTemples.length} {mapTemples.length === 1 ? "temple" : "temples"} pinned location-wise. Tap any pin for details.
+              </p>
+            </div>
           </div>
 
-          <OpenSourceTempleMap temples={featuredAttractions} heightClass="h-80 sm:h-[420px]" />
+          {/* Area / Location Pills */}
+          {mapAreaOptions.length > 1 && (
+            <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap">
+              {mapAreaOptions.map((area) => {
+                const active = selectedMapArea === area;
+                const count =
+                  area === "All"
+                    ? cityTemples.length
+                    : cityTemples.filter((t) => t.destination === area).length;
+                return (
+                  <button
+                    key={area}
+                    type="button"
+                    onClick={() => setSelectedMapArea(area)}
+                    className={cn(
+                      "h-8 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer",
+                      active
+                        ? "border-[#111111] bg-[#111111] text-white"
+                        : "border-[var(--border)] bg-white text-[#111111] hover:bg-[#f2f2f0]"
+                    )}
+                  >
+                    {area === "All" ? `All Areas (${count})` : `${area} (${count})`}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <OpenSourceTempleMap
+            key={`${activePlaceId}-${selectedMapArea}-${mapTemples.length}`}
+            temples={mapTemples}
+            heightClass="h-80 sm:h-[460px]"
+          />
+
+          {/* Location-Wise Temple Index Below Map */}
+          {mapTemplesByArea.length > 0 && (
+            <div className="pt-2 space-y-4">
+              {mapTemplesByArea.map(([area, areaTemples]) => (
+                <div key={area} className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+                      {area}
+                    </h3>
+                    <span className="text-[11px] font-medium text-[var(--muted)]">
+                      {areaTemples.length} {areaTemples.length === 1 ? "temple" : "temples"}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {areaTemples.map((t) => (
+                      <Link
+                        key={t.id}
+                        href={`/temples/${t.slug}`}
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[#fafaf9] px-3.5 py-2.5 text-left hover:bg-[#f2f2f0] transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-xs sm:text-sm font-semibold text-[#111111]">
+                            {t.name}
+                          </p>
+                          <p className="truncate text-[11px] text-[var(--muted)]">
+                            {t.morningTiming}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-xs font-semibold text-[#111111]">
+                          →
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       ) : filteredDestinations.length > 0 ? (
         <section className="mt-8">

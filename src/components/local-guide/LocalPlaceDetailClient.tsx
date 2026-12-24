@@ -23,6 +23,8 @@ import { SaveButton } from "@/components/shared/SaveButton";
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { LocalPlaceReviewsSection } from "@/components/local-guide/LocalPlaceReviewsSection";
+import { OpenSourceTempleMap } from "@/components/shared/OpenSourceTempleMap";
+import type { Temple } from "@/types";
 import { cn, getGoogleMapsUrl } from "@/lib/utils";
 
 type PlaceTab = "info" | "reviews";
@@ -176,7 +178,14 @@ export function LocalPlaceDetailClient() {
           </div>
 
           <a
-            href={getGoogleMapsUrl(place.mapQuery || `${place.name} ${place.destination}`)}
+            href={
+              place.mapplsUrl ||
+              (place.mapplsPin
+                ? `https://www.mappls.com/${place.mapplsPin}`
+                : getGoogleMapsUrl(
+                    place.mapQuery || `${place.name} ${place.destination}`
+                  ))
+            }
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#111111] px-5 text-xs font-semibold text-white hover:bg-[#262626] transition-colors self-start"
@@ -368,6 +377,54 @@ export function LocalPlaceDetailClient() {
                     </li>
                   ))}
                 </ul>
+              </div>
+            )}
+
+            {/* Embedded Pin Map when location pin / coordinates exist */}
+            {(place.mapplsPin ||
+              place.mapplsUrl ||
+              (typeof place.latitude === "number" &&
+                typeof place.longitude === "number")) && (
+              <div className="space-y-2">
+                <h3 className="text-sm font-bold text-[#111111]">
+                  Location on Map
+                </h3>
+                <OpenSourceTempleMap
+                  heightClass="h-64 sm:h-80"
+                  temples={[
+                    {
+                      id: place.id,
+                      place_id: place.place_id,
+                      slug: place.id,
+                      name: place.name,
+                      destination: place.destination,
+                      description: place.description,
+                      history: place.description,
+                      image: place.image,
+                      morningTiming: place.openingHours || "Open daily",
+                      eveningTiming: "",
+                      bestVisitingTime: "",
+                      entryFee: place.priceRange || "",
+                      category: place.category,
+                      attractionCategory: "Spiritual Attractions",
+                      verificationStatus: place.verificationStatus,
+                      lastUpdated: null,
+                      timingsBreakdown: [],
+                      aartiInfo: [],
+                      templeRules: [],
+                      visitorTips: [],
+                      nearbyPlaces: [],
+                      distancesFromNearby: [],
+                      mapQuery:
+                        place.mapQuery ||
+                        `${place.name} ${place.location} ${place.destination}`,
+                      mapplsPin: place.mapplsPin ?? null,
+                      mapplsUrl: place.mapplsUrl ?? null,
+                      latitude: place.latitude ?? null,
+                      longitude: place.longitude ?? null,
+                    } as Temple,
+                  ]}
+                />
               </div>
             )}
 

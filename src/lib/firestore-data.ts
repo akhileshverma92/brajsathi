@@ -620,6 +620,18 @@ export function normalizeTempleDoc(docId: string, raw: Record<string, any>): Tem
       raw.location?.googleMapsQuery ||
       raw.location?.address ||
       `${name} ${destination}`,
+    mapplsUrl:
+      typeof raw.mapplsUrl === "string" && raw.mapplsUrl.trim()
+        ? raw.mapplsUrl.trim()
+        : typeof raw.location?.mapplsUrl === "string" && raw.location.mapplsUrl.trim()
+          ? raw.location.mapplsUrl.trim()
+          : null,
+    mapplsPin:
+      typeof raw.mapplsPin === "string" && raw.mapplsPin.trim()
+        ? raw.mapplsPin.trim()
+        : typeof raw.location?.mapplsPin === "string" && raw.location.mapplsPin.trim()
+          ? raw.location.mapplsPin.trim()
+          : null,
     latitude:
       typeof raw.latitude === "number"
         ? raw.latitude

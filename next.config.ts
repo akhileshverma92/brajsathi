@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  allowedDevOrigins: ['local.brajsarthi.online'],
+
   experimental: {
     agentFeedback: true,
   },

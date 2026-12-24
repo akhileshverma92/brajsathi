@@ -2,8 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, Loader2, LocateFixed, Navigation } from "lucide-react";
+import { MapplsTempleMap } from "@/components/shared/MapplsTempleMap";
 import { Temple } from "@/types";
 import { cn } from "@/lib/utils";
+
+const MAPPLS_KEY = process.env.NEXT_PUBLIC_MAPPLS_MAP_KEY?.trim() || "";
 
 const TOWN_CENTERS: Record<string, [number, number]> = {
   Vrindavan: [27.5806, 77.7006],
@@ -41,6 +44,67 @@ interface OpenSourceTempleMapProps {
 }
 
 export function OpenSourceTempleMap({
+  temples,
+  heightClass = "h-80 sm:h-96",
+  className,
+}: OpenSourceTempleMapProps) {
+  const [mapplsError, setMapplsError] = useState(false);
+
+  if (!MAPPLS_KEY) {
+    return (
+      <div
+        className={cn(
+          "flex flex-col items-center justify-center gap-2 rounded-2xl border border-[var(--border)] bg-[#fafaf9] p-6 text-center",
+          heightClass,
+          className
+        )}
+      >
+        <Navigation className="h-6 w-6 text-[#111111]" />
+        <p className="text-sm font-semibold text-[#111111]">
+          Map key required
+        </p>
+        <p className="max-w-sm text-xs leading-relaxed text-[var(--muted)]">
+          Paste your map key into <code>.env.local</code> as{" "}
+          <code>NEXT_PUBLIC_MAPPLS_MAP_KEY=&lt;your-key&gt;</code> and restart{" "}
+          <code>npm run dev</code> to load maps here.
+        </p>
+      </div>
+    );
+  }
+
+  if (mapplsError) {
+    return (
+      <div
+        className={cn(
+          "flex flex-col items-center justify-center gap-2 rounded-2xl border border-[var(--border)] bg-[#fafaf9] p-6 text-center",
+          heightClass,
+          className
+        )}
+      >
+        <Navigation className="h-6 w-6 text-[#111111]" />
+        <p className="text-sm font-semibold text-[#111111]">
+          Unable to load map
+        </p>
+        <p className="max-w-sm text-xs leading-relaxed text-[var(--muted)]">
+          Check that your map key is valid and that <code>localhost</code> / your
+          domain is whitelisted in the map console.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <MapplsTempleMap
+      temples={temples}
+      apiKey={MAPPLS_KEY}
+      heightClass={heightClass}
+      className={className}
+      onFallback={() => setMapplsError(true)}
+    />
+  );
+}
+
+function LeafletFallbackTempleMap({
   temples,
   heightClass = "h-80 sm:h-96",
   className,

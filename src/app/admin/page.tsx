@@ -178,6 +178,7 @@ export default function AdminDashboardPage() {
   const [tIsPopular, setTIsPopular] = useState(true);
   const [tImage, setTImage] = useState("/images/temples/banke-bihari.svg");
   const [tMapQuery, setTMapQuery] = useState("");
+  const [tMapplsUrl, setTMapplsUrl] = useState("");
   const [tDesc, setTDesc] = useState("");
   const [tHistory, setTHistory] = useState("");
   const [tMorning, setTMorning] = useState("7:30 AM – 12:00 PM");
@@ -245,6 +246,7 @@ export default function AdminDashboardPage() {
   const [lPrice, setLPrice] = useState("₹100 – ₹400");
   const [lHours, setLHours] = useState("7:00 AM – 9:30 PM");
   const [lContact, setLContact] = useState("+91 00000 00000");
+  const [lMapplsUrl, setLMapplsUrl] = useState("");
   const [lImage, setLImage] = useState("/images/local-places/prasad.svg");
   const [lTranslations, setLTranslations] = useState<TranslationsMap>({});
 
@@ -440,6 +442,7 @@ export default function AdminDashboardPage() {
     setTIsPopular(Boolean(t.isPopular));
     setTImage(t.image);
     setTMapQuery(t.mapQuery);
+    setTMapplsUrl(t.mapplsUrl || t.mapplsPin || "");
     setTDesc(t.description);
     setTHistory(t.history);
     setTMorning(t.morningTiming);
@@ -519,6 +522,7 @@ export default function AdminDashboardPage() {
     setTIsPopular(true);
     setTImage("/images/temples/banke-bihari.svg");
     setTMapQuery("");
+    setTMapplsUrl("");
     setTDesc("");
     setTHistory("");
     setTMorning("7:30 AM – 12:00 PM");
@@ -675,6 +679,13 @@ export default function AdminDashboardPage() {
         nearbyPlaces: parsedNearby,
         distancesFromNearby: parsedDistances,
         mapQuery: safeStr(tMapQuery) || `${safeStr(tName)} ${tDest}`,
+        mapplsUrl: safeStr(tMapplsUrl) || null,
+        mapplsPin: (() => {
+          const v = safeStr(tMapplsUrl);
+          if (!v) return null;
+          const m = v.match(/mappls\.com\/([A-Za-z0-9]{5,10})(?:\/|$|\?)/i);
+          return m ? m[1] : /^[A-Za-z0-9]{5,10}$/.test(v) ? v : null;
+        })(),
         isPopular: tIsPopular,
         visitGuide: {
           recommendedDuration: safeStr(tRecommendedDuration) || null,
@@ -769,6 +780,13 @@ export default function AdminDashboardPage() {
         priceRange: lPrice,
         openingHours: lHours,
         contactPlaceholder: lContact,
+        mapplsUrl: safeStr(lMapplsUrl) || null,
+        mapplsPin: (() => {
+          const v = safeStr(lMapplsUrl);
+          if (!v) return null;
+          const m = v.match(/mappls\.com\/([A-Za-z0-9]{5,10})(?:\/|$|\?)/i);
+          return m ? m[1] : /^[A-Za-z0-9]{5,10}$/.test(v) ? v : null;
+        })(),
         rating: 4.5,
         verificationStatus: "verified",
         highlights: [lCat, lDest],
@@ -1592,6 +1610,18 @@ export default function AdminDashboardPage() {
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
                 />
               </div>
+              <div className="space-y-1 sm:col-span-2">
+                <label className="text-xs font-semibold text-[var(--muted)]">
+                  Map Location Link / Pin (e.g. https://www.mappls.com/3te62s)
+                </label>
+                <input
+                  type="text"
+                  value={tMapplsUrl}
+                  onChange={(e) => setTMapplsUrl(e.target.value)}
+                  placeholder="https://www.mappls.com/3te62s or 3te62s"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+                />
+              </div>
             </div>
 
             <div className="space-y-1">
@@ -2185,6 +2215,13 @@ export default function AdminDashboardPage() {
               placeholder="Contact phone"
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm"
             />
+            <input
+              type="text"
+              value={lMapplsUrl}
+              onChange={(e) => setLMapplsUrl(e.target.value)}
+              placeholder="Map location link / pin (e.g. https://www.mappls.com/3te62s)"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm"
+            />
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/60 p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[var(--foreground)]">Cover Image</span>
@@ -2286,6 +2323,7 @@ export default function AdminDashboardPage() {
                       setLPrice(p.priceRange);
                       setLHours(p.openingHours);
                       setLContact(p.contactPlaceholder);
+                      setLMapplsUrl(p.mapplsUrl || p.mapplsPin || "");
                       setLImage(p.image);
                       setLTranslations(p.translations || {});
                     }}
