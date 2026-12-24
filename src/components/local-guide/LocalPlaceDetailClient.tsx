@@ -178,14 +178,9 @@ export function LocalPlaceDetailClient() {
           </div>
 
           <a
-            href={
-              place.mapplsUrl ||
-              (place.mapplsPin
-                ? `https://www.mappls.com/${place.mapplsPin}`
-                : getGoogleMapsUrl(
-                    place.mapQuery || `${place.name} ${place.destination}`
-                  ))
-            }
+            href={getGoogleMapsUrl(
+              place.mapQuery || `${place.name} ${place.destination}`
+            )}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#111111] px-5 text-xs font-semibold text-white hover:bg-[#262626] transition-colors self-start"
@@ -380,11 +375,9 @@ export function LocalPlaceDetailClient() {
               </div>
             )}
 
-            {/* Embedded Pin Map when location pin / coordinates exist */}
-            {(place.mapplsPin ||
-              place.mapplsUrl ||
-              (typeof place.latitude === "number" &&
-                typeof place.longitude === "number")) && (
+            {/* Embedded Location Map when coordinates exist */}
+            {typeof place.latitude === "number" &&
+              typeof place.longitude === "number" && (
               <div className="space-y-2">
                 <h3 className="text-sm font-bold text-[#111111]">
                   Location on Map
@@ -418,8 +411,6 @@ export function LocalPlaceDetailClient() {
                       mapQuery:
                         place.mapQuery ||
                         `${place.name} ${place.location} ${place.destination}`,
-                      mapplsPin: place.mapplsPin ?? null,
-                      mapplsUrl: place.mapplsUrl ?? null,
                       latitude: place.latitude ?? null,
                       longitude: place.longitude ?? null,
                     } as Temple,

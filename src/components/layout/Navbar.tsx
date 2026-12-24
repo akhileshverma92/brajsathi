@@ -66,6 +66,21 @@ export function Navbar() {
             <SearchBar variant="navbar" />
           </div>
 
+          {/* Mobile Profile Icon Button (replaces search icon in top bar) */}
+          <Link
+            href="/auth"
+            aria-label={user ? "Open profile" : "Sign in"}
+            className={cn(
+              "inline-flex md:hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border active:scale-95 transition-all",
+              pathname === "/auth"
+                ? "border-[#111111] bg-[#111111] text-white"
+                : "border-[var(--border)] bg-white text-[#111111] hover:bg-[var(--surface-muted)]"
+            )}
+          >
+            <User className="h-4 w-4" />
+          </Link>
+
+          {/* Tablet / Medium Desktop Search Toggle */}
           <button
             type="button"
             onClick={() => {
@@ -74,8 +89,7 @@ export function Navbar() {
             }}
             aria-label="Toggle search"
             className={cn(
-              "h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)] active:scale-95 transition-all cursor-pointer",
-              pathname === "/" ? "hidden md:inline-flex xl:hidden" : "inline-flex xl:hidden"
+              "hidden md:inline-flex xl:hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)] active:scale-95 transition-all cursor-pointer"
             )}
           >
             {mobileSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
@@ -149,13 +163,16 @@ export function Navbar() {
       </div>
 
       {/* Expandable Search Drawer */}
+      {/* Compact Low-Height Mobile Search Strip Below Header (on non-home pages) */}
+      {pathname !== "/" && (
+        <div className="border-t border-[var(--border)]/70 bg-white/95 px-4 py-1.5 md:hidden">
+          <SearchBar variant="navbar" />
+        </div>
+      )}
+
+      {/* Tablet / Medium Desktop Search Expansion */}
       {mobileSearchOpen && (
-        <div
-          className={cn(
-            "border-t border-[var(--border)] bg-white px-4 py-3",
-            pathname === "/" ? "hidden md:block xl:hidden" : "xl:hidden"
-          )}
-        >
+        <div className="hidden md:block xl:hidden border-t border-[var(--border)] bg-white px-4 py-3">
           <div className="mx-auto max-w-2xl">
             <SearchBar variant="navbar" />
           </div>

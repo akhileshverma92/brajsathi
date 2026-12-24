@@ -178,7 +178,6 @@ export default function AdminDashboardPage() {
   const [tIsPopular, setTIsPopular] = useState(true);
   const [tImage, setTImage] = useState("/images/temples/banke-bihari.svg");
   const [tMapQuery, setTMapQuery] = useState("");
-  const [tMapplsUrl, setTMapplsUrl] = useState("");
   const [tLat, setTLat] = useState("");
   const [tLng, setTLng] = useState("");
   const [tDesc, setTDesc] = useState("");
@@ -248,7 +247,6 @@ export default function AdminDashboardPage() {
   const [lPrice, setLPrice] = useState("₹100 – ₹400");
   const [lHours, setLHours] = useState("7:00 AM – 9:30 PM");
   const [lContact, setLContact] = useState("+91 00000 00000");
-  const [lMapplsUrl, setLMapplsUrl] = useState("");
   const [lLat, setLLat] = useState("");
   const [lLng, setLLng] = useState("");
   const [lImage, setLImage] = useState("/images/local-places/prasad.svg");
@@ -446,7 +444,6 @@ export default function AdminDashboardPage() {
     setTIsPopular(Boolean(t.isPopular));
     setTImage(t.image);
     setTMapQuery(t.mapQuery);
-    setTMapplsUrl(t.mapplsUrl || t.mapplsPin || "");
     setTLat(typeof t.latitude === "number" ? String(t.latitude) : "");
     setTLng(typeof t.longitude === "number" ? String(t.longitude) : "");
     setTDesc(t.description);
@@ -528,7 +525,6 @@ export default function AdminDashboardPage() {
     setTIsPopular(true);
     setTImage("/images/temples/banke-bihari.svg");
     setTMapQuery("");
-    setTMapplsUrl("");
     setTLat("");
     setTLng("");
     setTDesc("");
@@ -687,13 +683,6 @@ export default function AdminDashboardPage() {
         nearbyPlaces: parsedNearby,
         distancesFromNearby: parsedDistances,
         mapQuery: safeStr(tMapQuery) || `${safeStr(tName)} ${tDest}`,
-        mapplsUrl: safeStr(tMapplsUrl) || null,
-        mapplsPin: (() => {
-          const v = safeStr(tMapplsUrl);
-          if (!v) return null;
-          const m = v.match(/mappls\.com\/([A-Za-z0-9]{5,10})(?:\/|$|\?)/i);
-          return m ? m[1] : /^[A-Za-z0-9]{5,10}$/.test(v) ? v : null;
-        })(),
         latitude:
           safeStr(tLat) && Number.isFinite(Number(tLat)) ? Number(tLat) : null,
         longitude:
@@ -792,13 +781,6 @@ export default function AdminDashboardPage() {
         priceRange: lPrice,
         openingHours: lHours,
         contactPlaceholder: lContact,
-        mapplsUrl: safeStr(lMapplsUrl) || null,
-        mapplsPin: (() => {
-          const v = safeStr(lMapplsUrl);
-          if (!v) return null;
-          const m = v.match(/mappls\.com\/([A-Za-z0-9]{5,10})(?:\/|$|\?)/i);
-          return m ? m[1] : /^[A-Za-z0-9]{5,10}$/.test(v) ? v : null;
-        })(),
         latitude:
           safeStr(lLat) && Number.isFinite(Number(lLat)) ? Number(lLat) : null,
         longitude:
@@ -1626,18 +1608,6 @@ export default function AdminDashboardPage() {
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
                 />
               </div>
-              <div className="space-y-1 sm:col-span-2">
-                <label className="text-xs font-semibold text-[var(--muted)]">
-                  Map Location Link / Pin (e.g. https://www.mappls.com/3te62s)
-                </label>
-                <input
-                  type="text"
-                  value={tMapplsUrl}
-                  onChange={(e) => setTMapplsUrl(e.target.value)}
-                  placeholder="https://www.mappls.com/3te62s or 3te62s"
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
-                />
-              </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-[var(--muted)]">Latitude</label>
                 <input
@@ -2253,13 +2223,6 @@ export default function AdminDashboardPage() {
               placeholder="Contact phone"
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm"
             />
-            <input
-              type="text"
-              value={lMapplsUrl}
-              onChange={(e) => setLMapplsUrl(e.target.value)}
-              placeholder="Map location link / pin (e.g. https://www.mappls.com/3te62s)"
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm"
-            />
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="number"
@@ -2379,7 +2342,6 @@ export default function AdminDashboardPage() {
                       setLPrice(p.priceRange);
                       setLHours(p.openingHours);
                       setLContact(p.contactPlaceholder);
-                      setLMapplsUrl(p.mapplsUrl || p.mapplsPin || "");
                       setLLat(typeof p.latitude === "number" ? String(p.latitude) : "");
                       setLLng(typeof p.longitude === "number" ? String(p.longitude) : "");
                       setLImage(p.image);

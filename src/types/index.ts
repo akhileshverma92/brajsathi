@@ -264,8 +264,6 @@ export interface Temple {
   nearbyPlaces: string[];
   distancesFromNearby: { place: string; distance: string; estimatedTime: string }[];
   mapQuery: string;
-  mapplsUrl?: string | null;
-  mapplsPin?: string | null;
   latitude?: number | null;
   longitude?: number | null;
   isPopular?: boolean;
@@ -316,8 +314,6 @@ export interface LocalPlace {
   verificationStatus: VerificationStatus;
   highlights: string[];
   mapQuery: string;
-  mapplsUrl?: string | null;
-  mapplsPin?: string | null;
   latitude?: number | null;
   longitude?: number | null;
   trustNote?: LocalPlaceTrustNote;

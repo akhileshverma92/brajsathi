@@ -3,4 +3,4 @@
  * Signed-in admin users (`isAdmin === true`) retain full access to all pages.
  * Set to `false` when ready to launch publicly.
  */
-export const EARLY_ACCESS_MODE = true;
+export const EARLY_ACCESS_MODE = false;

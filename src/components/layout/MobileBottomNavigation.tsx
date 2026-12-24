@@ -5,11 +5,11 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BadgeCheck,
   Home,
   Compass,
   User,
   ChevronUp,
-  Store,
   BookOpen,
   CalendarRange,
   Heart,
@@ -89,20 +89,19 @@ export function MobileBottomNavigation() {
     { href: "/", label: t.nav.home, icon: Home },
     { href: "/explore", label: t.nav.explore, icon: Compass },
     { href: "/temples", label: t.nav.temples, icon: MandirIcon },
-    { href: "/auth", label: "Profile", icon: User },
+    { href: "/braj-verified", label: language === "hi" ? "सत्यापित" : "Verified", icon: BadgeCheck },
   ];
 
   const isMoreActive =
     moreOpen ||
-    pathname.startsWith("/braj-verified") ||
-    pathname.startsWith("/local-guide") ||
+    pathname.startsWith("/auth") ||
     pathname.startsWith("/travel-guide") ||
     pathname.startsWith("/plan-yatra") ||
     pathname.startsWith("/saved") ||
     pathname.startsWith("/admin");
 
   const moreItems = [
-    { href: "/braj-verified", label: t.nav.localGuide, icon: Store },
+    { href: "/auth", label: "Profile", icon: User },
     { href: "/travel-guide", label: t.nav.travelGuide, icon: BookOpen },
     { href: "/plan-yatra", label: t.nav.planShort, icon: CalendarRange },
     {
@@ -235,14 +234,14 @@ export function MobileBottomNavigation() {
         onClose={() => setEssentialsOpen(false)}
       />
 
-      {/* Floating Pill Bottom Navigation Dock (Dark bg + Light active tab + labels) */}
+      {/* Floating Pill Bottom Navigation Dock (anchored left so collapse & expand originate at Home) */}
       <nav
         aria-label="Mobile bottom navigation"
         style={{ bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
         className={cn(
-          "fixed left-3 right-3 z-40 mx-auto overflow-hidden rounded-[28px] border border-white/15 bg-[#111111] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.34)] transition-[width,max-width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden no-print",
+          "fixed left-3 z-40 overflow-hidden rounded-[28px] border border-white/15 bg-[#111111] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.34)] transition-[width,max-width,border-radius] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden no-print",
           collapsed
-            ? "ml-0 mr-auto w-14 max-w-14 rounded-full"
+            ? "w-14 max-w-14 rounded-full"
             : "w-[calc(100%-1.5rem)] max-w-md"
         )}
       >

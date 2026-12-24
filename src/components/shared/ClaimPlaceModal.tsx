@@ -3,13 +3,24 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { CheckCircle2, ImagePlus, Loader2, LogIn, Trash2, Video, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ImagePlus,
+  Loader2,
+  LogIn,
+  Trash2,
+  Video,
+  X,
+} from "lucide-react";
 import { useAppContext } from "@/components/shared/AppProviders";
 import { usePlace } from "@/components/shared/PlaceProvider";
 import { uploadMediaToCloudinary } from "@/lib/cloudinary-upload";
 import { submitPlaceClaim } from "@/lib/firestore-data";
 import { DEFAULT_PLACE_ID } from "@/lib/places";
 import type { LocalPlaceCategory } from "@/types";
+import { cn } from "@/lib/utils";
 
 const OWNER_CATEGORIES: LocalPlaceCategory[] = [
   "Hotels & Accommodation",
@@ -31,8 +42,11 @@ export function ClaimPlaceModal({ open, onClose }: ClaimPlaceModalProps) {
   const { user } = useAppContext();
   const { activePlace } = usePlace();
 
+  const [step, setStep] = useState<1 | 2>(1);
   const [businessName, setBusinessName] = useState("");
-  const [category, setCategory] = useState<LocalPlaceCategory>("Hotels & Accommodation");
+  const [category, setCategory] = useState<LocalPlaceCategory>(
+    "Hotels & Accommodation"
+  );
   const [destination, setDestination] = useState("");
   const [address, setAddress] = useState("");
   const [priceRange, setPriceRange] = useState("");
@@ -46,51 +60,17 @@ export function ClaimPlaceModal({ open, onClose }: ClaimPlaceModalProps) {
   const [uploadedMedia, setUploadedMedia] = useState<
     { url: string; resourceType: "image" | "video" }[]
   >([]);
-  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [uploadingStatus, setUploadingStatus] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-    setUploadingMedia(true);
-    setError(null);
-    try {
-      const uploaded: { url: string; resourceType: "image" | "video" }[] = [];
-      for (const file of files) {
-        const isVideo = file.type.startsWith("video/");
-        const res = await uploadMediaToCloudinary(
-          file,
-          isVideo ? "videos" : "local-places"
-        );
-        uploaded.push({
-          url: res.url,
-          resourceType:
-            res.resourceType === "video" || isVideo ? "video" : "image",
-        });
-      }
-      setUploadedMedia((prev) => [...prev, ...uploaded]);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Media upload failed. Please check Cloudinary settings."
-      );
-    } finally {
-      setUploadingMedia(false);
-      e.target.value = "";
-    }
-  };
-
-  const removeUploadedMedia = (url: string) => {
-    setUploadedMedia((prev) => prev.filter((item) => item.url !== url));
-  };
-
   useEffect(() => {
     if (!open) return;
+    setStep(1);
     setSubmitted(false);
     setError(null);
+    setUploadingStatus(null);
     setDestination(activePlace.name || "");
   }, [open, activePlace.name]);
 
@@ -110,9 +90,64 @@ export function ClaimPlaceModal({ open, onClose }: ClaimPlaceModalProps) {
 
   if (!open || typeof document === "undefined") return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || !businessName.trim()) return;
+  const isUploading = Boolean(uploadingStatus);
+
+  const handleNextStep = () => {
+    setError(null);
+    if (!businessName.trim()) {
+      setError("Please enter your business or property name.");
+      return;
+    }
+    if (!whatsappNumber.trim()) {
+      setError("Please enter your WhatsApp number for verification.");
+      return;
+    }
+    if (!address.trim()) {
+      setError("Please enter the full address or landmark.");
+      return;
+    }
+    setStep(2);
+  };
+
+  const handleMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setError(null);
+    try {
+      const uploaded: { url: string; resourceType: "image" | "video" }[] = [];
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const isVideo = file.type.startsWith("video/");
+        setUploadingStatus(`Uploading ${i + 1} of ${files.length}...`);
+        const res = await uploadMediaToCloudinary(
+          file,
+          isVideo ? "videos" : "local-places"
+        );
+        uploaded.push({
+          url: res.url,
+          resourceType:
+            res.resourceType === "video" || isVideo ? "video" : "image",
+        });
+      }
+      setUploadedMedia((prev) => [...prev, ...uploaded]);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Upload failed. Check Cloudinary credentials in .env.local."
+      );
+    } finally {
+      setUploadingStatus(null);
+      e.target.value = "";
+    }
+  };
+
+  const removeUploadedMedia = (url: string) => {
+    setUploadedMedia((prev) => prev.filter((item) => item.url !== url));
+  };
+
+  const handleSubmit = async () => {
+    if (!user || isUploading || submitting) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -140,10 +175,13 @@ export function ClaimPlaceModal({ open, onClose }: ClaimPlaceModalProps) {
         description: description.trim(),
         photoUrls,
         submittedByUid: user.uid,
-        submittedByName: user.displayName || user.email?.split("@")[0] || "Owner",
+        submittedByName:
+          user.displayName || user.email?.split("@")[0] || "Owner",
         submittedByEmail: user.email || undefined,
       });
+
       setSubmitted(true);
+      setStep(1);
       setBusinessName("");
       setAddress("");
       setPriceRange("");
@@ -176,8 +214,9 @@ export function ClaimPlaceModal({ open, onClose }: ClaimPlaceModalProps) {
         className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
       />
 
-      <div className="relative z-10 flex max-h-[90dvh] sm:max-h-[84dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px] border border-[var(--border)] bg-white shadow-2xl">
-        <div className="shrink-0 border-b border-[var(--border)] bg-white px-5 pt-4 pb-3.5 relative z-10">
+      <div className="relative z-10 flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px] border border-[var(--border)] bg-white shadow-2xl">
+        {/* Pinned Header */}
+        <div className="shrink-0 border-b border-[var(--border)] bg-white px-5 pt-4 pb-3.5">
           <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-[#d4d4d0] sm:hidden" />
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -185,7 +224,7 @@ export function ClaimPlaceModal({ open, onClose }: ClaimPlaceModalProps) {
                 List / Claim Your Place
               </h2>
               <p className="text-xs text-[var(--muted)]">
-                For hotels, dharamshalas, pure veg dining &amp; prasad shops in {activePlace.name}.
+                {activePlace.name} Verified · Hotels, stays, food &amp; shops
               </p>
             </div>
             <button
@@ -197,8 +236,38 @@ export function ClaimPlaceModal({ open, onClose }: ClaimPlaceModalProps) {
               <X className="h-4 w-4" />
             </button>
           </div>
+
+          {user && !submitted && (
+            <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-full bg-[#f2f2f0] p-1">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className={cn(
+                  "rounded-full py-1.5 text-xs font-semibold transition-all cursor-pointer",
+                  step === 1
+                    ? "bg-[#111111] text-white shadow-xs"
+                    : "text-[#525252] hover:text-[#111111]"
+                )}
+              >
+                1. Property Info
+              </button>
+              <button
+                type="button"
+                onClick={handleNextStep}
+                className={cn(
+                  "rounded-full py-1.5 text-xs font-semibold transition-all cursor-pointer",
+                  step === 2
+                    ? "bg-[#111111] text-white shadow-xs"
+                    : "text-[#525252] hover:text-[#111111]"
+                )}
+              >
+                2. Photos &amp; Videos
+              </button>
+            </div>
+          )}
         </div>
 
+        {/* Scrollable Body */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4">
           {!user ? (
             <div className="py-8 text-center space-y-4">
@@ -206,7 +275,8 @@ export function ClaimPlaceModal({ open, onClose }: ClaimPlaceModalProps) {
                 Sign in to list or claim your business
               </p>
               <p className="text-xs text-[var(--muted)]">
-                After submission, our team verifies via a quick WhatsApp / phone check before granting the {activePlace.name} Verified badge.
+                Our team verifies via WhatsApp / phone before granting the{" "}
+                {activePlace.name} Verified badge.
               </p>
               <Link
                 href="/auth"
@@ -223,10 +293,11 @@ export function ClaimPlaceModal({ open, onClose }: ClaimPlaceModalProps) {
                 <CheckCircle2 className="h-6 w-6" />
               </span>
               <h3 className="text-base font-semibold text-[#111111]">
-                Claim submitted!
+                Submitted for verification!
               </h3>
               <p className="text-xs text-[var(--muted)] max-w-xs mx-auto">
-                Our team will verify your details via WhatsApp / phone before publishing with the {activePlace.name} Verified badge.
+                Your property info and uploaded media CDN links are saved. We
+                will review and verify shortly.
               </p>
               <button
                 type="button"
@@ -237,240 +308,305 @@ export function ClaimPlaceModal({ open, onClose }: ClaimPlaceModalProps) {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-3.5">
+            <div className="space-y-3.5">
               {error && (
                 <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
                   {error}
                 </p>
               )}
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#111111]">
-                    Business Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={businessName}
-                    onChange={(e) => setBusinessName(e.target.value)}
-                    placeholder="e.g. Shri Radhika Dharamshala"
-                    className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#111111]">
-                    Category *
-                  </label>
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value as LocalPlaceCategory)}
-                    className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
-                  >
-                    {OWNER_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#111111]">
-                    Area / Locality
-                  </label>
-                  <input
-                    type="text"
-                    value={destination}
-                    onChange={(e) => setDestination(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#111111]">
-                    WhatsApp Number *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={whatsappNumber}
-                    onChange={(e) => setWhatsappNumber(e.target.value)}
-                    placeholder="+91 98XXXXXXXX"
-                    className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-[#111111]">
-                  Full Address / Landmark *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#111111]">
-                    Pricing / Range
-                  </label>
-                  <input
-                    type="text"
-                    value={priceRange}
-                    onChange={(e) => setPriceRange(e.target.value)}
-                    placeholder="e.g. ₹800–₹1500/night"
-                    className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-[#111111]">
-                    Opening Hours
-                  </label>
-                  <input
-                    type="text"
-                    value={openingHours}
-                    onChange={(e) => setOpeningHours(e.target.value)}
-                    placeholder="e.g. 24 hrs or 7 AM–10 PM"
-                    className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-4 py-1">
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-[#111111] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={pureVegConfirmed}
-                    onChange={(e) => setPureVegConfirmed(e.target.checked)}
-                    className="h-4 w-4 rounded accent-[#111111]"
-                  />
-                  <span>Pure Veg Confirmed</span>
-                </label>
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-[#111111] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={noOnionGarlic}
-                    onChange={(e) => setNoOnionGarlic(e.target.checked)}
-                    className="h-4 w-4 rounded accent-[#111111]"
-                  />
-                  <span>No Onion / Garlic</span>
-                </label>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-[#111111]">
-                  Rooms / Facilities Summary
-                </label>
-                <input
-                  type="text"
-                  value={roomsSummary}
-                  onChange={(e) => setRoomsSummary(e.target.value)}
-                  placeholder="e.g. AC & Non-AC family rooms, lift, parking"
-                  className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-[#111111]">
-                  Short Description
-                </label>
-                <textarea
-                  rows={2}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              {/* Cloudinary Photo & Video Upload */}
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-[#111111]">
-                  Photos &amp; Videos (uploaded to Cloudinary)
-                </label>
-
-                <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-[#111111]/30 bg-[#fafaf9] px-4 py-3 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] transition-colors">
-                  {uploadingMedia ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Uploading to Cloudinary...</span>
-                    </>
-                  ) : (
-                    <>
-                      <ImagePlus className="h-4 w-4" />
-                      <Video className="h-4 w-4" />
-                      <span>Upload Photos / Videos</span>
-                    </>
-                  )}
-                  <input
-                    type="file"
-                    accept="image/*,video/*"
-                    multiple
-                    disabled={uploadingMedia}
-                    onChange={handleMediaUpload}
-                    className="sr-only"
-                  />
-                </label>
-
-                {uploadedMedia.length > 0 && (
-                  <div className="grid grid-cols-3 gap-2">
-                    {uploadedMedia.map((item) => (
-                      <div
-                        key={item.url}
-                        className="relative aspect-square overflow-hidden rounded-xl border border-[var(--border)] bg-[#f2f2f0]"
+              {step === 1 ? (
+                <>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-[#111111]">
+                        Business Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={businessName}
+                        onChange={(e) => setBusinessName(e.target.value)}
+                        placeholder="e.g. Shri Radhika Dharamshala"
+                        className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-[#111111]">
+                        Category *
+                      </label>
+                      <select
+                        value={category}
+                        onChange={(e) =>
+                          setCategory(e.target.value as LocalPlaceCategory)
+                        }
+                        className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
                       >
-                        {item.resourceType === "video" ? (
-                          <video
-                            src={item.url}
-                            className="h-full w-full object-cover"
-                            muted
-                            playsInline
-                          />
-                        ) : (
-                          <img
-                            src={item.url}
-                            alt="Uploaded property media"
-                            className="h-full w-full object-cover"
-                          />
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => removeUploadedMedia(item.url)}
-                          aria-label="Remove media"
-                          className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-white cursor-pointer"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                      </div>
-                    ))}
+                        {OWNER_CATEGORIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                )}
 
-                <textarea
-                  rows={2}
-                  value={photoUrlsText}
-                  onChange={(e) => setPhotoUrlsText(e.target.value)}
-                  placeholder="Or paste CDN photo/video URLs (optional, one per line)"
-                  className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
-                />
-              </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-[#111111]">
+                        Area / Locality
+                      </label>
+                      <input
+                        type="text"
+                        value={destination}
+                        onChange={(e) => setDestination(e.target.value)}
+                        className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-[#111111]">
+                        WhatsApp Number *
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        value={whatsappNumber}
+                        onChange={(e) => setWhatsappNumber(e.target.value)}
+                        placeholder="+91 98XXXXXXXX"
+                        className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
 
-              <button
-                type="submit"
-                disabled={submitting || uploadingMedia}
-                className="mt-1 flex h-11 w-full items-center justify-center rounded-full bg-[#111111] text-sm font-semibold text-white hover:bg-[#262626] disabled:opacity-50 cursor-pointer"
-              >
-                {submitting ? "Submitting..." : "Submit for Verification"}
-              </button>
-            </form>
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-[#111111]">
+                      Full Address / Landmark *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-[#111111]">
+                        Pricing / Range
+                      </label>
+                      <input
+                        type="text"
+                        value={priceRange}
+                        onChange={(e) => setPriceRange(e.target.value)}
+                        placeholder="e.g. ₹800–₹1500/night"
+                        className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-[#111111]">
+                        Opening Hours
+                      </label>
+                      <input
+                        type="text"
+                        value={openingHours}
+                        onChange={(e) => setOpeningHours(e.target.value)}
+                        placeholder="e.g. 24 hrs or 7 AM–10 PM"
+                        className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-4 py-1">
+                    <label className="inline-flex items-center gap-2 text-xs font-medium text-[#111111] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={pureVegConfirmed}
+                        onChange={(e) => setPureVegConfirmed(e.target.checked)}
+                        className="h-4 w-4 rounded accent-[#111111]"
+                      />
+                      <span>Pure Veg Confirmed</span>
+                    </label>
+                    <label className="inline-flex items-center gap-2 text-xs font-medium text-[#111111] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={noOnionGarlic}
+                        onChange={(e) => setNoOnionGarlic(e.target.checked)}
+                        className="h-4 w-4 rounded accent-[#111111]"
+                      />
+                      <span>No Onion / Garlic</span>
+                    </label>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-[#111111]">
+                      Rooms / Facilities Summary
+                    </label>
+                    <input
+                      type="text"
+                      value={roomsSummary}
+                      onChange={(e) => setRoomsSummary(e.target.value)}
+                      placeholder="e.g. AC & Non-AC family rooms, lift, parking"
+                      className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-[#111111]">
+                      Short Description
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs text-[var(--muted)]">
+                    Add photos or short videos of{" "}
+                    <strong className="text-[#111111]">{businessName}</strong>.
+                    Files upload directly to Cloudinary and their CDN URLs are
+                    saved with your listing.
+                  </p>
+
+                  <label className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#111111]/25 bg-[#fafaf9] px-4 py-7 text-center hover:bg-[#f2f2f0] transition-colors">
+                    {isUploading ? (
+                      <>
+                        <Loader2 className="h-6 w-6 animate-spin text-[#111111]" />
+                        <span className="text-xs font-semibold text-[#111111]">
+                          {uploadingStatus}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-2 text-[#111111]">
+                          <ImagePlus className="h-5 w-5" />
+                          <Video className="h-5 w-5" />
+                        </div>
+                        <span className="text-xs font-semibold text-[#111111]">
+                          Tap to Upload Photos or Videos
+                        </span>
+                        <span className="text-[11px] text-[var(--muted)]">
+                          Images up to 15 MB · Videos up to 100 MB
+                        </span>
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*,video/*"
+                      multiple
+                      disabled={isUploading}
+                      onChange={handleMediaUpload}
+                      className="sr-only"
+                    />
+                  </label>
+
+                  {uploadedMedia.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold text-[#111111]">
+                        Uploaded ({uploadedMedia.length})
+                      </p>
+                      <div className="grid grid-cols-3 gap-2">
+                        {uploadedMedia.map((item) => (
+                          <div
+                            key={item.url}
+                            className="relative aspect-square overflow-hidden rounded-xl border border-[var(--border)] bg-[#f2f2f0]"
+                          >
+                            {item.resourceType === "video" ? (
+                              <video
+                                src={item.url}
+                                className="h-full w-full object-cover"
+                                muted
+                                playsInline
+                              />
+                            ) : (
+                              <img
+                                src={item.url}
+                                alt="Uploaded property media"
+                                className="h-full w-full object-cover"
+                              />
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removeUploadedMedia(item.url)}
+                              aria-label="Remove media"
+                              className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-white cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-[#111111]">
+                      Or paste photo / video URLs (optional)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={photoUrlsText}
+                      onChange={(e) => setPhotoUrlsText(e.target.value)}
+                      placeholder="https://... (one per line)"
+                      className="w-full rounded-xl border border-[var(--border)] bg-[#fafaf9] px-3 py-2 text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </>
+              )}
+            </div>
           )}
         </div>
+
+        {/* Pinned Footer Actions */}
+        {user && !submitted && (
+          <div className="shrink-0 flex items-center gap-2 border-t border-[var(--border)] bg-white px-5 py-3.5">
+            {step === 1 ? (
+              <button
+                type="button"
+                onClick={handleNextStep}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-sm font-semibold text-white hover:bg-[#262626] cursor-pointer"
+              >
+                <span>Next: Photos &amp; Videos</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={isUploading || submitting}
+                  onClick={() => {
+                    setError(null);
+                    setStep(1);
+                  }}
+                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-4 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] disabled:opacity-50 cursor-pointer"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Back</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isUploading || submitting}
+                  onClick={handleSubmit}
+                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#111111] text-sm font-semibold text-white hover:bg-[#262626] disabled:opacity-50 cursor-pointer"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Submitting...</span>
+                    </>
+                  ) : (
+                    <span>Submit for Verification</span>
+                  )}
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>,
     document.body

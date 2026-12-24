@@ -199,11 +199,16 @@ function TempleDetailContent() {
             />
           </div>
         </div>
+
+        {/* Verified Badge on bottom-left of temple image (cleared above overlapping sheet on mobile) */}
+        <div className="absolute left-4 bottom-9 sm:bottom-4 z-20">
+          <VerificationBadge status={temple.verificationStatus} />
+        </div>
       </div>
 
       {/* Overlapping Rounded Content Sheet */}
       <div className="relative z-10 -mt-6 rounded-t-[28px] sm:rounded-[28px] sm:mt-6 bg-[var(--background)] sm:bg-white sm:border sm:border-[var(--border)] sm:shadow-[var(--shadow-card)] px-4 pt-6 pb-8 sm:p-8">
-        {/* Title, Verified Check & Location */}
+        {/* Title & Location */}
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -216,17 +221,13 @@ function TempleDetailContent() {
               <span>{temple.destination}</span>
             </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2 self-start">
-            <VerificationBadge status={temple.verificationStatus} />
-          </div>
         </div>
 
-        {/* Tab View Switcher */}
+        {/* Segmented Pill Tab Switcher */}
         <div
           role="tablist"
           aria-label="Temple information sections"
-          className="mt-5 flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-[var(--border)] pb-4 sm:grid sm:grid-cols-3 sm:gap-2.5 sm:pb-5"
+          className="mt-4 grid grid-cols-3 gap-1 rounded-2xl border border-[var(--border)] bg-[#f2f2f0] p-1 sm:mt-6 sm:rounded-full sm:p-1.5"
         >
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -239,28 +240,52 @@ function TempleDetailContent() {
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "flex shrink-0 items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
+                  "flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-[11px] sm:text-sm font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap sm:rounded-full sm:gap-2 sm:px-4",
                   active
-                    ? "border-[#111111] bg-[#111111] text-white"
-                    : "border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+                    ? "bg-[#111111] text-white shadow-sm"
+                    : "text-[#525252] hover:bg-white/70 hover:text-[#111111]"
                 )}
               >
                 <Icon
                   className={cn(
-                    "h-4 w-4 shrink-0",
-                    active ? "text-white" : "text-[var(--foreground)]/75"
+                    "h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0",
+                    active ? "text-white" : "text-[#525252]"
                   )}
                 />
-                <span>{tab.label}</span>
+                <span className="sm:hidden">
+                  {tab.id === "reviews" ? "Reviews" : tab.label}
+                </span>
+                <span className="hidden sm:inline">{tab.label}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Tab 1: Overview (All Temple Info) */}
+        {/* Tab 1: Overview — Calm, Scannable Monochrome Layout */}
         {activeTab === "overview" && (
-          <div className="mt-6 space-y-6">
-            {/* Standard TeerthWise 5-Point Check Card above the fold */}
+          <div className="mt-6 space-y-8 sm:space-y-10">
+            {/* 1. Compact Action Row: WhatsApp Share + Copy + Suggest Edit */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <WhatsAppShareButton
+                text={buildTempleWhatsAppText(temple)}
+                label="Share on WhatsApp"
+              />
+              <button
+                type="button"
+                onClick={() => setSuggestOpen(true)}
+                className="inline-flex h-10 items-center justify-center rounded-full border border-[var(--border)] bg-white px-4 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] active:scale-95 transition-all cursor-pointer"
+              >
+                Suggest an Edit
+              </button>
+            </div>
+
+            <SuggestTempleModal
+              open={suggestOpen}
+              onClose={() => setSuggestOpen(false)}
+              existingTemple={temple}
+            />
+
+            {/* 2. Standard TeerthWise 5-Point Check Card */}
             <FivePointCheckCard
               timings={`${temple.morningTiming} · ${temple.eveningTiming}`}
               lastVerifiedAt={temple.verification?.lastVerifiedAt ?? temple.lastUpdated}
@@ -285,111 +310,8 @@ function TempleDetailContent() {
               }
             />
 
-            {/* 1-Tap WhatsApp Family Share & Suggest Edit */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[#fafaf9] px-4 py-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <WhatsAppShareButton
-                  text={buildTempleWhatsAppText(temple)}
-                  label="Share on WhatsApp"
-                />
-                <button
-                  type="button"
-                  onClick={() => setSuggestOpen(true)}
-                  className="inline-flex h-10 items-center justify-center rounded-full border border-[var(--border)] bg-white px-4 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] active:scale-95 transition-all cursor-pointer"
-                >
-                  Suggest an Edit
-                </button>
-              </div>
-              <p className="text-[11px] text-[var(--muted)]">
-                Spot wrong timings or rules? Help update it.
-              </p>
-            </div>
-
-            <SuggestTempleModal
-              open={suggestOpen}
-              onClose={() => setSuggestOpen(false)}
-              existingTemple={temple}
-            />
-
-            {/* About the Temple */}
-            <section id="sec-overview" className="scroll-mt-20">
-              <h2 className="font-serif text-xl sm:text-2xl font-bold text-[var(--foreground)]">
-                About the Temple
-              </h2>
-              <div className="mt-2.5 space-y-2.5">
-                <p className="text-sm sm:text-[15px] leading-relaxed text-[var(--foreground)]/90">
-                  {temple.description}
-                </p>
-                {temple.history && temple.history !== temple.description && (
-                  <p className="text-sm leading-relaxed text-[var(--muted)]">
-                    {temple.history}
-                  </p>
-                )}
-              </div>
-            </section>
-
-            {/* Last-Mile Access & Fair Fare Card */}
-            <LastMileFareCard
-              placeName={temple.name}
-              lastMile={temple.lastMileAccess}
-              nearestStation={temple.howToReach?.nearestRailwayStation}
-              parkingNote={temple.howToReach?.parkingInformation}
-              mapQuery={temple.mapQuery}
-            />
-
-            {/* 4-Card Key Metadata Strip */}
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
-              <div className="flex items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-white p-3 sm:p-3.5 shadow-xs">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
-                  <Ticket className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[11px] text-[var(--muted)]">Entry Fee</p>
-                  <p className="line-clamp-2 text-xs font-semibold text-[var(--foreground)]">
-                    {temple.entryFee}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-white p-3 sm:p-3.5 shadow-xs">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
-                  <Compass className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[11px] text-[var(--muted)]">Type</p>
-                  <p className="line-clamp-2 text-xs font-semibold text-[var(--foreground)]">
-                    {temple.category}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-white p-3 sm:p-3.5 shadow-xs">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
-                  <Clock className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[11px] text-[var(--muted)]">Best Time</p>
-                  <p className="line-clamp-2 text-xs font-semibold text-[var(--foreground)]">
-                    {temple.bestVisitingTime}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-white p-3 sm:p-3.5 shadow-xs">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
-                  <MapPin className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[11px] text-[var(--muted)]">Town</p>
-                  <p className="line-clamp-2 text-xs font-semibold text-[var(--foreground)]">
-                    {temple.destination}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Darshan Timings with Summer / Winter Tabs */}
-            <section id="sec-timings" className="scroll-mt-20">
+            {/* 3. Darshan Timings (Summer / Winter Switcher) */}
+            <section id="sec-timings" className="scroll-mt-20 space-y-3">
               {(() => {
                 const seasons = temple.timingsBreakdown || [];
                 const hasSeasonalTabs = seasons.length > 1;
@@ -400,15 +322,13 @@ function TempleDetailContent() {
                 const displayEvening = activeSeason?.evening || temple.eveningTiming;
 
                 return (
-                  <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-white shadow-xs">
-                    <div className="flex flex-wrap items-center justify-between gap-2.5 bg-[#f7f7f6] border-b border-[var(--border)] px-3.5 py-2.5 sm:px-4 sm:py-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[#111111]">
-                          <Clock className="h-4 w-4" />
-                        </span>
-                        <span className="text-xs sm:text-sm font-bold text-[var(--foreground)]">
+                  <div className="overflow-hidden rounded-3xl border border-[var(--border)] bg-white">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--border)] bg-[#fafaf9] px-4 py-3 sm:px-5">
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-[#111111]" />
+                        <h2 className="text-sm sm:text-base font-semibold text-[#111111]">
                           Darshan Timings
-                        </span>
+                        </h2>
                       </div>
 
                       {hasSeasonalTabs ? (
@@ -429,8 +349,8 @@ function TempleDetailContent() {
                                 className={cn(
                                   "rounded-full px-3 py-1 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
                                   isActive
-                                    ? "bg-[var(--primary)] text-white shadow-xs"
-                                    : "text-[var(--muted)] hover:text-[var(--foreground)]"
+                                    ? "bg-[#111111] text-white"
+                                    : "text-[#525252] hover:text-[#111111]"
                                 )}
                               >
                                 {slot.season}
@@ -439,27 +359,35 @@ function TempleDetailContent() {
                           })}
                         </div>
                       ) : activeSeason?.season ? (
-                        <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent)]">
+                        <span className="rounded-full bg-white border border-[var(--border)] px-2.5 py-0.5 text-[11px] font-medium text-[#111111]">
                           {activeSeason.season}
                         </span>
                       ) : null}
                     </div>
 
-                    <div className="grid grid-cols-2 divide-x divide-[var(--border)]">
-                      <div className="flex items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4 sm:py-3.5">
-                        <Sun className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+                    <div className="grid grid-cols-1 divide-y divide-[var(--border)] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+                      <div className="flex items-center gap-3 px-4 py-4 sm:px-5">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f7f7f6] text-[#111111]">
+                          <Sun className="h-4 w-4" />
+                        </span>
                         <div className="min-w-0">
-                          <p className="text-[11px] text-[var(--muted)]">Morning</p>
-                          <p className="text-xs sm:text-sm font-semibold text-[var(--foreground)] break-words">
+                          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
+                            Morning
+                          </p>
+                          <p className="mt-0.5 text-sm font-semibold text-[#111111] break-words">
                             {displayMorning}
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4 sm:py-3.5">
-                        <Moon className="h-4 w-4 shrink-0 text-[#111111]" />
+                      <div className="flex items-center gap-3 px-4 py-4 sm:px-5">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f7f7f6] text-[#111111]">
+                          <Moon className="h-4 w-4" />
+                        </span>
                         <div className="min-w-0">
-                          <p className="text-[11px] text-[var(--muted)]">Evening</p>
-                          <p className="text-xs sm:text-sm font-semibold text-[var(--foreground)] break-words">
+                          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
+                            Evening
+                          </p>
+                          <p className="mt-0.5 text-sm font-semibold text-[#111111] break-words">
                             {displayEvening}
                           </p>
                         </div>
@@ -468,85 +396,105 @@ function TempleDetailContent() {
 
                     {activeSeason?.note &&
                       !/confirm\s+(live\s+)?(darshan\s+)?locally/i.test(activeSeason.note) && (
-                        <p className="border-t border-[var(--border)] bg-[var(--surface)]/50 px-3.5 py-2 text-[11px] text-[var(--muted)] sm:px-4">
+                        <p className="border-t border-[var(--border)] bg-[#fafaf9] px-4 py-2.5 text-xs leading-relaxed text-[var(--muted)] sm:px-5">
                           {activeSeason.note}
                         </p>
                       )}
                   </div>
                 );
               })()}
+
+              {/* Compact 3-Item Quick Fact Line */}
+              <div className="flex flex-wrap gap-2 pt-1 text-xs">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[#fafaf9] px-3 py-1.5 font-medium text-[#111111]">
+                  <Ticket className="h-3.5 w-3.5 text-[var(--muted)]" />
+                  <span>{temple.entryFee}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[#fafaf9] px-3 py-1.5 font-medium text-[#111111]">
+                  <Compass className="h-3.5 w-3.5 text-[var(--muted)]" />
+                  <span>{temple.category}</span>
+                </span>
+                {temple.bestVisitingTime && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[#fafaf9] px-3 py-1.5 font-medium text-[#111111]">
+                    <Clock className="h-3.5 w-3.5 text-[var(--muted)]" />
+                    <span>Best: {temple.bestVisitingTime}</span>
+                  </span>
+                )}
+              </div>
             </section>
 
-            {/* Aarti Schedule */}
+            {/* 4. About & History — Airy, Borderless Editorial Section */}
+            <section id="sec-overview" className="scroll-mt-20 border-t border-[var(--border)] pt-7">
+              <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#111111]">
+                About the Temple
+              </h2>
+              <div className="mt-3 max-w-3xl space-y-3">
+                <p className="text-sm sm:text-[15px] leading-relaxed text-[#111111]/90">
+                  {temple.description}
+                </p>
+                {temple.history && temple.history !== temple.description && (
+                  <p className="text-sm leading-relaxed text-[var(--muted)]">
+                    {temple.history}
+                  </p>
+                )}
+              </div>
+            </section>
+
+            {/* 5. Aarti Schedule — Clean Divided List */}
             {temple.aartiInfo?.length > 0 && (
-              <section id="sec-aarti" className="scroll-mt-20">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-serif text-xl sm:text-2xl font-bold text-[var(--foreground)]">
+              <section id="sec-aarti" className="scroll-mt-20 border-t border-[var(--border)] pt-7">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#111111]">
                     Aarti Schedule
                   </h2>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      document.getElementById("sec-timings")?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "start",
-                      });
-                    }}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:underline cursor-pointer"
-                  >
-                    <span>View Full Schedule</span>
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
                 </div>
 
-                <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <ul className="divide-y divide-[var(--border)] rounded-3xl border border-[var(--border)] bg-white px-4 sm:px-5">
                   {temple.aartiInfo.map((aarti) => (
-                    <div
+                    <li
                       key={aarti.name}
-                      className="flex items-start justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white p-3.5 shadow-xs"
+                      className="flex items-start justify-between gap-3 py-3.5"
                     >
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
-                          <Flame className="h-3.5 w-3.5" />
-                        </span>
+                      <div className="flex items-start gap-3 min-w-0">
+                        <Flame className="mt-0.5 h-4 w-4 shrink-0 text-[#111111]" />
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[var(--foreground)]">
+                          <p className="text-sm font-semibold text-[#111111]">
                             {aarti.name}
                           </p>
                           {aarti.description && (
-                            <p className="mt-0.5 text-xs leading-snug text-[var(--muted)] line-clamp-2">
+                            <p className="mt-0.5 text-xs leading-relaxed text-[var(--muted)]">
                               {aarti.description}
                             </p>
                           )}
                         </div>
                       </div>
-                      <span className="shrink-0 rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
+                      <span className="shrink-0 rounded-full bg-[#f2f2f0] px-3 py-1 text-[11px] font-semibold text-[#111111]">
                         {aarti.timing}
                       </span>
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </section>
             )}
 
-            {/* Rules & Visitor Tips Side-by-Side */}
+            {/* 6. Rules & Visitor Tips — Clean Two-Column Reading Lists */}
             {(temple.templeRules?.length > 0 || temple.visitorTips?.length > 0) && (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-8 border-t border-[var(--border)] pt-7 md:grid-cols-2">
                 {temple.templeRules?.length > 0 && (
-                  <section className="rounded-2xl border border-[var(--border)] bg-white p-4 sm:p-5 shadow-xs">
+                  <section className="space-y-3">
                     <div className="flex items-center gap-2">
-                      <ShieldAlert className="h-4.5 w-4.5 text-[var(--accent)]" />
-                      <h2 className="font-serif text-lg font-semibold text-[var(--foreground)]">
+                      <ShieldAlert className="h-4.5 w-4.5 text-[#111111]" />
+                      <h2 className="font-serif text-lg sm:text-xl font-bold text-[#111111]">
                         Rules &amp; Etiquette
                       </h2>
                     </div>
-                    <ul className="mt-3 space-y-2">
+                    <ul className="space-y-2.5">
                       {temple.templeRules.map((rule) => (
                         <li
                           key={rule}
-                          className="flex items-start gap-2 text-xs sm:text-sm leading-relaxed text-[var(--foreground)]/90"
+                          className="flex items-start gap-2.5 text-sm leading-relaxed text-[#111111]/85"
                         >
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                          <CheckCircle2 className="mt-1 h-3.5 w-3.5 shrink-0 text-[#111111]" />
                           <span>{rule}</span>
                         </li>
                       ))}
@@ -555,20 +503,20 @@ function TempleDetailContent() {
                 )}
 
                 {temple.visitorTips?.length > 0 && (
-                  <section className="rounded-2xl border border-[var(--accent)]/20 bg-[var(--accent-soft)]/35 p-4 sm:p-5 shadow-xs">
+                  <section className="space-y-3">
                     <div className="flex items-center gap-2">
-                      <Lightbulb className="h-4.5 w-4.5 text-[var(--accent)]" />
-                      <h2 className="font-serif text-lg font-semibold text-[var(--foreground)]">
+                      <Lightbulb className="h-4.5 w-4.5 text-[#111111]" />
+                      <h2 className="font-serif text-lg sm:text-xl font-bold text-[#111111]">
                         Visitor Tips
                       </h2>
                     </div>
-                    <ul className="mt-3 space-y-2">
+                    <ul className="space-y-2.5">
                       {temple.visitorTips.map((tip) => (
                         <li
                           key={tip}
-                          className="flex items-start gap-2 text-xs sm:text-sm leading-relaxed text-[var(--foreground)]/90"
+                          className="flex items-start gap-2.5 text-sm leading-relaxed text-[#111111]/85"
                         >
-                          <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#111111]" />
                           <span>{tip}</span>
                         </li>
                       ))}
@@ -578,16 +526,27 @@ function TempleDetailContent() {
               </div>
             )}
 
-            {/* Facilities & Visitor Policies (when available) */}
+            {/* 7. Last-Mile Access & Fair Fare Card */}
+            <div className="border-t border-[var(--border)] pt-7">
+              <LastMileFareCard
+                placeName={temple.name}
+                lastMile={temple.lastMileAccess}
+                nearestStation={temple.howToReach?.nearestRailwayStation}
+                parkingNote={temple.howToReach?.parkingInformation}
+                mapQuery={temple.mapQuery}
+              />
+            </div>
+
+            {/* 8. Facilities & Policies — Spacious Divided Lists */}
             {(temple.facilities || temple.visitorPolicies) && (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-8 border-t border-[var(--border)] pt-7 md:grid-cols-2">
                 {temple.facilities &&
                   Object.values(temple.facilities).some(Boolean) && (
-                    <section className="rounded-2xl border border-[var(--border)] bg-white p-4 sm:p-5 shadow-xs space-y-2.5">
-                      <h2 className="font-serif text-lg font-semibold text-[var(--foreground)]">
+                    <section className="space-y-3">
+                      <h2 className="font-serif text-lg sm:text-xl font-bold text-[#111111]">
                         Temple Facilities
                       </h2>
-                      <dl className="space-y-2 text-xs">
+                      <dl className="divide-y divide-[var(--border)] text-sm">
                         {[
                           ["Drinking Water", temple.facilities.drinkingWater],
                           ["Toilets", temple.facilities.toilets],
@@ -598,9 +557,11 @@ function TempleDetailContent() {
                         ]
                           .filter(([, v]) => Boolean(v))
                           .map(([label, val]) => (
-                            <div key={String(label)} className="border-b border-[var(--border)]/60 pb-1.5 last:border-0 last:pb-0">
-                              <dt className="font-semibold text-[var(--foreground)]">{label}</dt>
-                              <dd className="text-[var(--muted)]">{val}</dd>
+                            <div key={String(label)} className="py-2.5 first:pt-0">
+                              <dt className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                                {label}
+                              </dt>
+                              <dd className="mt-0.5 text-sm text-[#111111]">{val}</dd>
                             </div>
                           ))}
                       </dl>
@@ -609,11 +570,11 @@ function TempleDetailContent() {
 
                 {temple.visitorPolicies &&
                   Object.values(temple.visitorPolicies).some(Boolean) && (
-                    <section className="rounded-2xl border border-[var(--border)] bg-white p-4 sm:p-5 shadow-xs space-y-2.5">
-                      <h2 className="font-serif text-lg font-semibold text-[var(--foreground)]">
+                    <section className="space-y-3">
+                      <h2 className="font-serif text-lg sm:text-xl font-bold text-[#111111]">
                         Visitor Policies
                       </h2>
-                      <dl className="space-y-2 text-xs">
+                      <dl className="divide-y divide-[var(--border)] text-sm">
                         {[
                           ["Photography", temple.visitorPolicies.photography],
                           ["Mobile Phones", temple.visitorPolicies.mobilePhones],
