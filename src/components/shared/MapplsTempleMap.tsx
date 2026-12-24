@@ -188,6 +188,8 @@ export function MapplsTempleMap({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const userMarkerRef = useRef<any>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const polylineRef = useRef<any>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const directionInstanceRef = useRef<any>(null);
   const primaryCoordsRef = useRef<[number, number] | null>(null);
   // Ephemeral in-memory ref only — never stored or logged
@@ -220,6 +222,13 @@ export function MapplsTempleMap({
       // Ignore plugin cleanup errors
     }
     directionInstanceRef.current = null;
+
+    try {
+      polylineRef.current?.remove?.();
+    } catch {
+      // Ignore polyline cleanup errors
+    }
+    polylineRef.current = null;
 
     try {
       userMarkerRef.current?.remove?.();
@@ -316,27 +325,69 @@ export function MapplsTempleMap({
       fitBothPoints(userPos, destPos);
       setHasActiveRoute(true);
 
+      // Helper to draw a real road route polyline directly on the Mappls map
+      const drawPolylineFallback = async () => {
+        if (!mountedRef.current) return;
+        const profile = mode === "walking" ? "foot" : "driving";
+        let pts: { lat: number; lng: number }[] = [
+          { lat: userPos[0], lng: userPos[1] },
+          { lat: destPos[0], lng: destPos[1] },
+        ];
+        try {
+          const r = await fetch(
+            `https://router.project-osrm.org/route/v1/${profile}/${userPos[1]},${userPos[0]};${destPos[1]},${destPos[0]}?overview=full&geometries=geojson`
+          );
+          if (r.ok) {
+            const d = (await r.json()) as {
+              routes?: {
+                distance: number;
+                duration: number;
+                geometry?: { coordinates?: [number, number][] };
+              }[];
+            };
+            const best = d.routes?.[0];
+            if (best?.geometry?.coordinates?.length) {
+              pts = best.geometry.coordinates.map(([lng, lat]) => ({ lat, lng }));
+              if (best.distance > 0) setRouteDistance(formatDistance(best.distance));
+              if (best.duration > 0) setRouteDuration(formatDuration(best.duration));
+            }
+          }
+        } catch {
+          // Straight-line fallback
+        }
+        if (!mountedRef.current) return;
+        try {
+          polylineRef.current = new mappls.Polyline({
+            map,
+            paths: pts,
+            strokeColor: "#111111",
+            strokeOpacity: 0.9,
+            strokeWeight: 4,
+            fitbounds: true,
+          });
+        } catch {
+          // Ignore polyline errors
+        }
+        fitBothPoints(userPos, destPos);
+      };
+
       const pluginLoaded = await loadMapplsPlugins(apiKey);
       if (!mountedRef.current) return;
 
       if (!pluginLoaded || typeof mappls.direction !== "function") {
+        await drawPolylineFallback();
         setRouting(false);
-        setRouteError(
-          "In-map directions aren't available right now. Use Open in Google Maps below."
-        );
         return;
       }
 
       const settled = { done: false };
-      const timeoutId = window.setTimeout(() => {
+      const timeoutId = window.setTimeout(async () => {
         if (!settled.done && mountedRef.current) {
           settled.done = true;
+          await drawPolylineFallback();
           setRouting(false);
-          setRouteError(
-            "Directions timed out or aren't available right now. Use Open in Google Maps."
-          );
         }
-      }, 9000);
+      }, 6500);
 
       try {
         const result = mappls.direction(
@@ -359,17 +410,15 @@ export function MapplsTempleMap({
             fitboundOptions: { padding: 70, duration: 700 },
           },
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (data: any) => {
+          async (data: any) => {
             if (settled.done || !mountedRef.current) return;
             settled.done = true;
             window.clearTimeout(timeoutId);
-            setRouting(false);
 
             const status = Number(data?.responseCode ?? data?.status ?? 0);
             if (status === 401 || status === 403 || data?.error) {
-              setRouteError(
-                "Route access denied. Use Open in Google Maps below."
-              );
+              await drawPolylineFallback();
+              setRouting(false);
               return;
             }
 
@@ -391,11 +440,9 @@ export function MapplsTempleMap({
             if (durSeconds > 0) setRouteDuration(formatDuration(durSeconds));
 
             if (!distMeters && !durSeconds) {
-              // Plugin may have drawn the route without returning numeric summary
-              setRouteError(
-                "Route preview updated. For turn-by-turn navigation, tap Open in Google Maps."
-              );
+              await drawPolylineFallback();
             }
+            setRouting(false);
           }
         );
 
@@ -404,10 +451,8 @@ export function MapplsTempleMap({
         if (!settled.done && mountedRef.current) {
           settled.done = true;
           window.clearTimeout(timeoutId);
+          await drawPolylineFallback();
           setRouting(false);
-          setRouteError(
-            "Unable to load directions right now. Use Open in Google Maps below."
-          );
         }
       }
     },
@@ -419,13 +464,20 @@ export function MapplsTempleMap({
       if (busyRef.current) return;
       const modeToUse = modeOverride ?? travelMode;
 
-      const dest = primaryCoordsRef.current;
+      const dest: [number, number] | null =
+        primaryCoordsRef.current ??
+        (isSingleTemple &&
+        typeof primaryTemple?.latitude === "number" &&
+        typeof primaryTemple?.longitude === "number"
+          ? [primaryTemple.latitude, primaryTemple.longitude]
+          : null);
       if (!dest) {
         setRouteError(
-          "Temple coordinates are missing. Directions cannot be calculated on this map yet."
+          "Temple coordinates are missing. Add Latitude & Longitude in Admin."
         );
         return;
       }
+      primaryCoordsRef.current = dest;
 
       if (typeof window === "undefined" || !window.isSecureContext) {
         setRouteError(
@@ -573,6 +625,18 @@ export function MapplsTempleMap({
 
             const rawPinInput = temple.mapplsPin || temple.mapplsUrl || null;
             const eloc = extractMapplsPin(rawPinInput);
+
+            // Always seed destination coordinates from DB lat/lng even when a Mappls pin exists
+            if (
+              isSingleTemple &&
+              temple.id === primaryTemple?.id &&
+              typeof temple.latitude === "number" &&
+              typeof temple.longitude === "number"
+            ) {
+              const stored: [number, number] = [temple.latitude, temple.longitude];
+              primaryCoordsRef.current = stored;
+              setTempleCoords(stored);
+            }
             if (isSingleTemple && rawPinInput && loggedPinRef.current !== `${temple.id}:${eloc}`) {
               loggedPinRef.current = `${temple.id}:${eloc}`;
               console.info("[MapplsTempleMap] Traced pin:", {

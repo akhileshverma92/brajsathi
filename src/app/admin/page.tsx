@@ -179,6 +179,8 @@ export default function AdminDashboardPage() {
   const [tImage, setTImage] = useState("/images/temples/banke-bihari.svg");
   const [tMapQuery, setTMapQuery] = useState("");
   const [tMapplsUrl, setTMapplsUrl] = useState("");
+  const [tLat, setTLat] = useState("");
+  const [tLng, setTLng] = useState("");
   const [tDesc, setTDesc] = useState("");
   const [tHistory, setTHistory] = useState("");
   const [tMorning, setTMorning] = useState("7:30 AM – 12:00 PM");
@@ -247,6 +249,8 @@ export default function AdminDashboardPage() {
   const [lHours, setLHours] = useState("7:00 AM – 9:30 PM");
   const [lContact, setLContact] = useState("+91 00000 00000");
   const [lMapplsUrl, setLMapplsUrl] = useState("");
+  const [lLat, setLLat] = useState("");
+  const [lLng, setLLng] = useState("");
   const [lImage, setLImage] = useState("/images/local-places/prasad.svg");
   const [lTranslations, setLTranslations] = useState<TranslationsMap>({});
 
@@ -443,6 +447,8 @@ export default function AdminDashboardPage() {
     setTImage(t.image);
     setTMapQuery(t.mapQuery);
     setTMapplsUrl(t.mapplsUrl || t.mapplsPin || "");
+    setTLat(typeof t.latitude === "number" ? String(t.latitude) : "");
+    setTLng(typeof t.longitude === "number" ? String(t.longitude) : "");
     setTDesc(t.description);
     setTHistory(t.history);
     setTMorning(t.morningTiming);
@@ -523,6 +529,8 @@ export default function AdminDashboardPage() {
     setTImage("/images/temples/banke-bihari.svg");
     setTMapQuery("");
     setTMapplsUrl("");
+    setTLat("");
+    setTLng("");
     setTDesc("");
     setTHistory("");
     setTMorning("7:30 AM – 12:00 PM");
@@ -686,6 +694,10 @@ export default function AdminDashboardPage() {
           const m = v.match(/mappls\.com\/([A-Za-z0-9]{5,10})(?:\/|$|\?)/i);
           return m ? m[1] : /^[A-Za-z0-9]{5,10}$/.test(v) ? v : null;
         })(),
+        latitude:
+          safeStr(tLat) && Number.isFinite(Number(tLat)) ? Number(tLat) : null,
+        longitude:
+          safeStr(tLng) && Number.isFinite(Number(tLng)) ? Number(tLng) : null,
         isPopular: tIsPopular,
         visitGuide: {
           recommendedDuration: safeStr(tRecommendedDuration) || null,
@@ -787,6 +799,10 @@ export default function AdminDashboardPage() {
           const m = v.match(/mappls\.com\/([A-Za-z0-9]{5,10})(?:\/|$|\?)/i);
           return m ? m[1] : /^[A-Za-z0-9]{5,10}$/.test(v) ? v : null;
         })(),
+        latitude:
+          safeStr(lLat) && Number.isFinite(Number(lLat)) ? Number(lLat) : null,
+        longitude:
+          safeStr(lLng) && Number.isFinite(Number(lLng)) ? Number(lLng) : null,
         rating: 4.5,
         verificationStatus: "verified",
         highlights: [lCat, lDest],
@@ -1622,6 +1638,28 @@ export default function AdminDashboardPage() {
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
                 />
               </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[var(--muted)]">Latitude</label>
+                <input
+                  type="number"
+                  step="any"
+                  value={tLat}
+                  onChange={(e) => setTLat(e.target.value)}
+                  placeholder="e.g. 27.5806"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[var(--muted)]">Longitude</label>
+                <input
+                  type="number"
+                  step="any"
+                  value={tLng}
+                  onChange={(e) => setTLng(e.target.value)}
+                  placeholder="e.g. 77.7006"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+                />
+              </div>
             </div>
 
             <div className="space-y-1">
@@ -2222,6 +2260,24 @@ export default function AdminDashboardPage() {
               placeholder="Map location link / pin (e.g. https://www.mappls.com/3te62s)"
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm"
             />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="number"
+                step="any"
+                value={lLat}
+                onChange={(e) => setLLat(e.target.value)}
+                placeholder="Latitude (e.g. 27.5806)"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm"
+              />
+              <input
+                type="number"
+                step="any"
+                value={lLng}
+                onChange={(e) => setLLng(e.target.value)}
+                placeholder="Longitude (e.g. 77.7006)"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm"
+              />
+            </div>
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/60 p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[var(--foreground)]">Cover Image</span>
@@ -2324,6 +2380,8 @@ export default function AdminDashboardPage() {
                       setLHours(p.openingHours);
                       setLContact(p.contactPlaceholder);
                       setLMapplsUrl(p.mapplsUrl || p.mapplsPin || "");
+                      setLLat(typeof p.latitude === "number" ? String(p.latitude) : "");
+                      setLLng(typeof p.longitude === "number" ? String(p.longitude) : "");
                       setLImage(p.image);
                       setLTranslations(p.translations || {});
                     }}
