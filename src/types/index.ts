@@ -402,7 +402,7 @@ export type SubmissionStatus = "pending" | "approved" | "rejected";
 
 export interface TempleSuggestion {
   id: string;
-  kind: "new" | "edit";
+  kind: "new" | "edit" | "destination";
   templeId?: string | null;
   place_id: string;
   templeName: string;

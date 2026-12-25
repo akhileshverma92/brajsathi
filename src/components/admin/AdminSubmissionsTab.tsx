@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   Check,
+  Edit3,
   MessageCircle,
   Trash2,
   UserPlus,
@@ -47,6 +48,8 @@ export function AdminSubmissionsTab({
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [editingSugId, setEditingSugId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState<Partial<TempleSuggestion>>({});
 
   // Add Fellow form
   const [fUid, setFUid] = useState("");
@@ -84,14 +87,41 @@ export function AdminSubmissionsTab({
   const pendingSugCount = scopedSuggestions.filter((s) => s.status === "pending").length;
   const pendingClaimCount = scopedClaims.filter((c) => c.status === "pending").length;
 
+  const startEditSuggestion = (s: TempleSuggestion) => {
+    setEditingSugId(s.id);
+    setEditDraft({
+      templeName: s.templeName,
+      destination: s.destination,
+      morningTiming: s.morningTiming || "",
+      eveningTiming: s.eveningTiming || "",
+      phoneLockerNote: s.phoneLockerNote || "",
+      rulesNote: s.rulesNote || "",
+    });
+  };
+
   const handleApproveSuggestion = async (s: TempleSuggestion) => {
+    const merged: TempleSuggestion =
+      editingSugId === s.id
+        ? {
+            ...s,
+            templeName: (editDraft.templeName || s.templeName).trim(),
+            destination: (editDraft.destination || s.destination).trim(),
+            morningTiming: editDraft.morningTiming ?? s.morningTiming,
+            eveningTiming: editDraft.eveningTiming ?? s.eveningTiming,
+            phoneLockerNote: editDraft.phoneLockerNote ?? s.phoneLockerNote,
+            rulesNote: editDraft.rulesNote ?? s.rulesNote,
+          }
+        : s;
+
     setBusyId(s.id);
     setNotice(null);
     try {
-      await approveTempleSuggestion(s);
+      await approveTempleSuggestion(merged);
+      setEditingSugId(null);
+      setEditDraft({});
       await loadAll();
       await onRefreshParent();
-      setNotice(`Approved "${s.templeName}".`);
+      setNotice(`Published "${merged.templeName}".`);
     } finally {
       setBusyId(null);
     }
@@ -262,7 +292,11 @@ export function AdminSubmissionsTab({
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-full bg-[#f2f2f0] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#111111]">
-                          {s.kind === "edit" ? "Edit" : "New Temple"}
+                          {s.kind === "edit"
+                            ? "Edit"
+                            : s.kind === "destination"
+                              ? "Destination"
+                              : "New Temple"}
                         </span>
                         <span className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[10px] font-semibold text-[var(--muted)]">
                           {s.place_id}
@@ -281,7 +315,19 @@ export function AdminSubmissionsTab({
                     </div>
 
                     {s.status === "pending" && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            editingSugId === s.id
+                              ? setEditingSugId(null)
+                              : startEditSuggestion(s)
+                          }
+                          className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--border)] bg-white px-3 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] cursor-pointer"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                          <span>{editingSugId === s.id ? "Cancel" : "Review & Edit"}</span>
+                        </button>
                         <button
                           type="button"
                           disabled={busyId === s.id}
@@ -289,7 +335,7 @@ export function AdminSubmissionsTab({
                           className="inline-flex h-8 items-center gap-1 rounded-full bg-[#111111] px-3.5 text-xs font-semibold text-white hover:bg-[#262626] disabled:opacity-50 cursor-pointer"
                         >
                           <Check className="h-3.5 w-3.5" />
-                          <span>Approve</span>
+                          <span>{editingSugId === s.id ? "Save & Publish" : "Approve"}</span>
                         </button>
                         <button
                           type="button"
@@ -303,6 +349,67 @@ export function AdminSubmissionsTab({
                       </div>
                     )}
                   </div>
+
+                  {editingSugId === s.id && (
+                    <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-[var(--border)] bg-[#fafaf9] p-3 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        value={editDraft.templeName || ""}
+                        onChange={(e) =>
+                          setEditDraft((prev) => ({ ...prev, templeName: e.target.value }))
+                        }
+                        placeholder="Name"
+                        className="rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs text-[#111111]"
+                      />
+                      <input
+                        type="text"
+                        value={editDraft.destination || ""}
+                        onChange={(e) =>
+                          setEditDraft((prev) => ({ ...prev, destination: e.target.value }))
+                        }
+                        placeholder="Area / City"
+                        className="rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs text-[#111111]"
+                      />
+                      <input
+                        type="text"
+                        value={editDraft.morningTiming || ""}
+                        onChange={(e) =>
+                          setEditDraft((prev) => ({ ...prev, morningTiming: e.target.value }))
+                        }
+                        placeholder={s.kind === "destination" ? "Best Time to Visit" : "Morning Timing"}
+                        className="rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs text-[#111111]"
+                      />
+                      {s.kind !== "destination" && (
+                        <input
+                          type="text"
+                          value={editDraft.eveningTiming || ""}
+                          onChange={(e) =>
+                            setEditDraft((prev) => ({ ...prev, eveningTiming: e.target.value }))
+                          }
+                          placeholder="Evening Timing"
+                          className="rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs text-[#111111]"
+                        />
+                      )}
+                      <input
+                        type="text"
+                        value={editDraft.phoneLockerNote || ""}
+                        onChange={(e) =>
+                          setEditDraft((prev) => ({ ...prev, phoneLockerNote: e.target.value }))
+                        }
+                        placeholder={s.kind === "destination" ? "Nearest Station" : "Phone / Locker Note"}
+                        className="rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs text-[#111111] sm:col-span-2"
+                      />
+                      <textarea
+                        rows={2}
+                        value={editDraft.rulesNote || ""}
+                        onChange={(e) =>
+                          setEditDraft((prev) => ({ ...prev, rulesNote: e.target.value }))
+                        }
+                        placeholder={s.kind === "destination" ? "Description" : "Rules (one per line)"}
+                        className="rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs text-[#111111] sm:col-span-2"
+                      />
+                    </div>
+                  )}
 
                   {diffRows.length > 0 && (
                     <div className="rounded-xl border border-[var(--border)] bg-[#fafaf9] divide-y divide-[var(--border)] text-xs">

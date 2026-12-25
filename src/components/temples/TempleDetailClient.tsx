@@ -34,9 +34,7 @@ import { TempleGallery } from "@/components/temples/TempleGallery";
 import { TempleReviewsSection } from "@/components/temples/TempleReviewsSection";
 import { FivePointCheckCard } from "@/components/shared/FivePointCheckCard";
 import { LastMileFareCard } from "@/components/shared/LastMileFareCard";
-import { WhatsAppShareButton } from "@/components/shared/WhatsAppShareButton";
 import { SuggestTempleModal } from "@/components/shared/SuggestTempleModal";
-import { buildTempleWhatsAppText } from "@/lib/whatsapp-share";
 import { cn } from "@/lib/utils";
 
 type SectionTab = "overview" | "gallery" | "reviews" | "map";
@@ -264,28 +262,7 @@ function TempleDetailContent() {
         {/* Tab 1: Overview — Calm, Scannable Monochrome Layout */}
         {activeTab === "overview" && (
           <div className="mt-6 space-y-8 sm:space-y-10">
-            {/* 1. Compact Action Row: WhatsApp Share + Copy + Suggest Edit */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <WhatsAppShareButton
-                text={buildTempleWhatsAppText(temple)}
-                label="Share on WhatsApp"
-              />
-              <button
-                type="button"
-                onClick={() => setSuggestOpen(true)}
-                className="inline-flex h-10 items-center justify-center rounded-full border border-[var(--border)] bg-white px-4 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] active:scale-95 transition-all cursor-pointer"
-              >
-                Suggest an Edit
-              </button>
-            </div>
-
-            <SuggestTempleModal
-              open={suggestOpen}
-              onClose={() => setSuggestOpen(false)}
-              existingTemple={temple}
-            />
-
-            {/* 2. Standard TeerthWise 5-Point Check Card */}
+            {/* 1. Standard TeerthWise 5-Point Check Card */}
             <FivePointCheckCard
               timings={`${temple.morningTiming} · ${temple.eveningTiming}`}
               lastVerifiedAt={temple.verification?.lastVerifiedAt ?? temple.lastUpdated}
@@ -599,6 +576,36 @@ function TempleDetailContent() {
                 Last updated {temple.lastUpdated}
               </p>
             )}
+
+            {/* Highlighted Suggest an Edit Banner at Bottom of Overview */}
+            <section className="rounded-3xl bg-[#111111] p-5 sm:p-6 text-white shadow-sm">
+              <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                <div className="space-y-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-white/65">
+                    Help Keep This Accurate
+                  </p>
+                  <h2 className="font-serif text-lg sm:text-xl font-bold text-white">
+                    Spot changed timings or rules?
+                  </h2>
+                  <p className="text-xs leading-relaxed text-white/75">
+                    Suggest an edit for {temple.name} — our team reviews and updates it quickly for fellow devotees.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSuggestOpen(true)}
+                  className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-full bg-white px-5 text-xs font-bold text-[#111111] hover:bg-[#f2f2f0] active:scale-95 transition-all cursor-pointer sm:w-auto"
+                >
+                  Suggest an Edit
+                </button>
+              </div>
+            </section>
+
+            <SuggestTempleModal
+              open={suggestOpen}
+              onClose={() => setSuggestOpen(false)}
+              existingTemple={temple}
+            />
           </div>
         )}
 

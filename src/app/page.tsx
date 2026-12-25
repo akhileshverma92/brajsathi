@@ -14,16 +14,18 @@ import {
 } from "lucide-react";
 import {
   fetchDestinations,
+  fetchLocalPlaces,
   fetchTemples,
   fetchTravelGuides,
 } from "@/lib/firestore-data";
 import { usePlace } from "@/components/shared/PlaceProvider";
 import { matchesPlaceId } from "@/lib/places";
-import { Destination, Temple, TravelGuide } from "@/types";
+import { Destination, LocalPlace, Temple, TravelGuide } from "@/types";
 import { HeroSection } from "@/components/home/HeroSection";
 import { SafeImage } from "@/components/shared/SafeImage";
 import { DestinationCard } from "@/components/destinations/DestinationCard";
 import { TempleCard } from "@/components/temples/TempleCard";
+import { LocalPlaceCard } from "@/components/local-guide/LocalPlaceCard";
 import { GuideCard } from "@/components/shared/GuideCard";
 import { CardGridSkeleton } from "@/components/shared/LoadingSkeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -66,17 +68,24 @@ export default function HomePage() {
   const { activePlaceId, activePlace, hasSelectedPlace } = usePlace();
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [temples, setTemples] = useState<Temple[]>([]);
+  const [localPlaces, setLocalPlaces] = useState<LocalPlace[]>([]);
   const [guides, setGuides] = useState<TravelGuide[]>([]);
   const [loading, setLoading] = useState(true);
   const [essentialsOpen, setEssentialsOpen] = useState(false);
 
   useEffect(() => {
     let mounted = true;
-    Promise.all([fetchDestinations(), fetchTemples(), fetchTravelGuides()])
-      .then(([d, t, g]) => {
+    Promise.all([
+      fetchDestinations(),
+      fetchTemples(),
+      fetchLocalPlaces(),
+      fetchTravelGuides(),
+    ])
+      .then(([d, t, l, g]) => {
         if (!mounted) return;
         setDestinations(d);
         setTemples(t);
+        setLocalPlaces(l);
         setGuides(g);
       })
       .finally(() => {
@@ -99,9 +108,14 @@ export default function HomePage() {
     () => guides.filter((g) => matchesPlaceId(g.place_id, activePlaceId)),
     [guides, activePlaceId]
   );
+  const cityVerifiedPlaces = useMemo(
+    () => localPlaces.filter((l) => matchesPlaceId(l.place_id, activePlaceId)),
+    [localPlaces, activePlaceId]
+  );
 
   const popularTemples = cityTemples.filter((t) => t.isPopular).slice(0, 8);
   const displayTemples = popularTemples.length > 0 ? popularTemples : cityTemples.slice(0, 8);
+  const displayVerifiedPlaces = cityVerifiedPlaces.slice(0, 6);
   const featuredGuides = cityGuides.slice(0, 4);
 
   return (
@@ -279,6 +293,46 @@ export default function HomePage() {
               </>
             );
           })()}
+
+          {/* Respective City Verified Places (after Temples section) */}
+          {(loading || displayVerifiedPlaces.length > 0) && (
+            <section className="mx-auto max-w-7xl px-5 py-8 sm:py-12 sm:px-6 lg:px-8">
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--foreground)]">
+                    {activePlace.name} Verified Places
+                  </h2>
+                  <p className="mt-1 text-sm text-[var(--muted)]">
+                    Trusted hotels, dharamshalas, pure veg dining &amp; parking.
+                  </p>
+                </div>
+                <Link
+                  href="/braj-verified"
+                  className="inline-flex shrink-0 items-center gap-1 text-xs sm:text-sm font-medium text-[#111111] hover:opacity-75"
+                >
+                  <span>See all ({cityVerifiedPlaces.length})</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+
+              <div className="mt-6 sm:mt-8">
+                {loading ? (
+                  <CardGridSkeleton count={3} />
+                ) : (
+                  <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 -mx-4 px-4 no-scrollbar sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+                    {displayVerifiedPlaces.map((place) => (
+                      <div
+                        key={place.id}
+                        className="w-[82vw] max-w-[330px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                      >
+                        <LocalPlaceCard place={place} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
         </>
       )}
 

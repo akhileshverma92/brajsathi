@@ -443,30 +443,38 @@ export function SearchBar({ variant = "hero", className }: SearchBarProps) {
     );
   };
 
-  // Hero variant: tap opens smooth full-screen slide-up search overlay
-  if (variant === "hero") {
+  // Both hero and navbar variants open the smooth full-screen search overlay with city-specific suggestions
+  if (variant === "hero" || variant === "navbar") {
+    const isNavbar = variant === "navbar";
     return (
       <>
         <button
           type="button"
           onClick={openHeroOverlay}
-          aria-label={t.searchPlaceholder}
+          aria-label={`Search ${activePlace.name}`}
           className={cn(
-            "flex w-full items-center gap-2.5 rounded-full border border-[var(--border)] bg-white pl-5 pr-2 py-2 text-left shadow-[0_8px_24px_rgba(0,0,0,0.06)] hover:border-[#111111]/25 active:scale-[0.99] transition-all cursor-pointer",
+            "flex w-full items-center gap-2 rounded-full border border-[var(--border)] bg-white text-left hover:border-[#111111]/25 active:scale-[0.99] transition-all cursor-pointer",
+            isNavbar
+              ? "px-3.5 py-2 text-xs text-[var(--muted)]"
+              : "pl-5 pr-2 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.06)]",
             className
           )}
         >
           <Search className="h-4 w-4 shrink-0 text-[var(--muted)]" />
-          <span className="flex-1 truncate text-sm text-[var(--muted)]">
-            {query || t.searchPlaceholder}
+          <span className={cn("flex-1 truncate text-[var(--muted)]", isNavbar ? "text-xs" : "text-sm")}>
+            {query || `Search ${activePlace.name} temples, stays, food...`}
           </span>
-          <span className="hidden sm:inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#111111] px-4 py-2 text-xs font-semibold text-white">
-            <Search className="h-3.5 w-3.5" />
-            <span>Search</span>
-          </span>
-          <span className="inline-flex sm:hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111111] text-white">
-            <Search className="h-3.5 w-3.5" />
-          </span>
+          {!isNavbar && (
+            <>
+              <span className="hidden sm:inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#111111] px-4 py-2 text-xs font-semibold text-white">
+                <Search className="h-3.5 w-3.5" />
+                <span>Search</span>
+              </span>
+              <span className="inline-flex sm:hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111111] text-white">
+                <Search className="h-3.5 w-3.5" />
+              </span>
+            </>
+          )}
         </button>
 
         {overlayMounted &&

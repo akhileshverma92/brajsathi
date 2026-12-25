@@ -1606,6 +1606,32 @@ export async function approveTempleSuggestion(
   suggestion: TempleSuggestion
 ): Promise<void> {
   const now = new Date().toISOString().split("T")[0];
+  if (suggestion.kind === "destination") {
+    const id = `${safeSlug(suggestion.templeName)}-${suggestion.place_id}`;
+    const newDest: Destination = {
+      id,
+      place_id: suggestion.place_id,
+      slug: id,
+      name: suggestion.templeName,
+      tagline: suggestion.destination || suggestion.place_id,
+      description:
+        suggestion.rulesNote ||
+        suggestion.sourceNote ||
+        `${suggestion.templeName} in ${suggestion.destination || suggestion.place_id}.`,
+      history: suggestion.rulesNote || "",
+      image: "/images/hero-braj.svg",
+      attractionCount: 0,
+      bestTimeToVisit: suggestion.morningTiming || "October to March",
+      nearestRailStation: suggestion.phoneLockerNote || "",
+      distanceFromMathura: "",
+      highlights: [],
+      mapQuery: `${suggestion.templeName} ${suggestion.destination || suggestion.place_id}`,
+      featuredCategories: [],
+    };
+    await setDoc(doc(db, COLLECTIONS.destinations, id), newDest);
+    await updateTempleSuggestionStatus(suggestion.id, "approved");
+    return;
+  }
   if (suggestion.kind === "edit" && suggestion.templeId) {
     const patch: Record<string, unknown> = {
       lastUpdated: now,

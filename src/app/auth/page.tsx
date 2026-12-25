@@ -26,6 +26,7 @@ import { usePlace } from "@/components/shared/PlaceProvider";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { ClaimPlaceModal } from "@/components/shared/ClaimPlaceModal";
 import { SuggestTempleModal } from "@/components/shared/SuggestTempleModal";
+import { SuggestDestinationModal } from "@/components/shared/SuggestDestinationModal";
 import { fetchMyCityModerator } from "@/lib/firestore-data";
 import type { CityModerator } from "@/types";
 import { cn } from "@/lib/utils";
@@ -53,6 +54,7 @@ export default function AuthPage() {
   const [error, setError] = useState<string | null>(null);
   const [claimOpen, setClaimOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
+  const [suggestDestOpen, setSuggestDestOpen] = useState(false);
   const [fellow, setFellow] = useState<CityModerator | null>(null);
   const [uidCopied, setUidCopied] = useState(false);
   const { activePlace } = usePlace();
@@ -291,6 +293,34 @@ export default function AuthPage() {
             </div>
           </div>
 
+          {/* Normal User Contribution Card (Suggest a Temple or Destination) */}
+          <div className="rounded-3xl border border-[var(--border)] bg-white p-5 sm:p-6 shadow-xs space-y-3">
+            <div>
+              <h2 className="text-sm sm:text-base font-bold text-[#111111]">
+                Suggest a Temple or Destination
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--muted)]">
+                Know a missing temple or sacred place in {activePlace.name}? Submit basic details — our admin reviews, edits, and publishes it.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setSuggestOpen(true)}
+                className="inline-flex h-10 items-center justify-center rounded-full bg-[#111111] px-5 text-xs font-semibold text-white hover:bg-[#262626] active:scale-95 transition-all cursor-pointer"
+              >
+                + Suggest a Temple
+              </button>
+              <button
+                type="button"
+                onClick={() => setSuggestDestOpen(true)}
+                className="inline-flex h-10 items-center justify-center rounded-full border border-[var(--border)] bg-white px-5 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] active:scale-95 transition-all cursor-pointer"
+              >
+                + Suggest a Destination
+              </button>
+            </div>
+          </div>
+
           {/* TeerthWise Fellow Contributor Card (shown when assigned city_moderator role) */}
           {fellow && (
             <div className="rounded-3xl border border-[#111111]/20 bg-[#fafaf9] p-5 sm:p-6 shadow-xs space-y-3">
@@ -344,6 +374,7 @@ export default function AuthPage() {
 
             <ClaimPlaceModal open={claimOpen} onClose={() => setClaimOpen(false)} />
             <SuggestTempleModal open={suggestOpen} onClose={() => setSuggestOpen(false)} />
+            <SuggestDestinationModal open={suggestDestOpen} onClose={() => setSuggestDestOpen(false)} />
 
             <div className="flex items-center justify-between rounded-2xl bg-[var(--background)] px-3.5 py-2.5 text-xs">
               <span className="text-[var(--muted)]">Member Since</span>
