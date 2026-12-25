@@ -179,52 +179,44 @@ function DestinationDetailContent() {
         </div>
 
         {/* 2-Tab Switcher: Destination Info | Temples */}
-        <div
-          role="tablist"
-          aria-label="Destination sections"
-          className="grid grid-cols-2 gap-2 border-b border-[var(--border)] bg-[var(--surface)]/50 px-4 py-3.5 sm:gap-2.5 sm:px-8 sm:py-4"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "info"}
-            onClick={() => setActiveTab("info")}
-            className={cn(
-              "flex items-center justify-center gap-2 rounded-2xl border px-3 py-2.5 text-xs sm:text-sm font-medium transition-all cursor-pointer shadow-xs",
-              activeTab === "info"
-                ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--foreground)] font-semibold"
-                : "border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
-            )}
+        <div className="border-b border-[#ecece9] bg-white px-4 py-3 sm:px-8">
+          <div
+            role="tablist"
+            aria-label="Destination sections"
+            className="grid grid-cols-2 gap-1 rounded-full bg-[#f2f2f0] p-1"
           >
-            <Compass
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "info"}
+              onClick={() => setActiveTab("info")}
               className={cn(
-                "h-4 w-4 shrink-0",
-                activeTab === "info" ? "text-[var(--accent)]" : "text-[var(--muted)]"
+                "flex min-h-[40px] items-center justify-center gap-2 rounded-full px-3 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer",
+                activeTab === "info"
+                  ? "bg-[#111111] text-white shadow-xs"
+                  : "text-[#555555] hover:text-[#111111]"
               )}
-            />
-            <span>Destination Info</span>
-          </button>
+            >
+              <Compass className="h-4 w-4 shrink-0" />
+              <span>Destination Info</span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "temples"}
-            onClick={() => setActiveTab("temples")}
-            className={cn(
-              "flex items-center justify-center gap-2 rounded-2xl border px-3 py-2.5 text-xs sm:text-sm font-medium transition-all cursor-pointer shadow-xs",
-              activeTab === "temples"
-                ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--foreground)] font-semibold"
-                : "border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
-            )}
-          >
-            <MandirIcon
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "temples"}
+              onClick={() => setActiveTab("temples")}
               className={cn(
-                "h-4 w-4 shrink-0",
-                activeTab === "temples" ? "text-[var(--accent)]" : "text-[var(--muted)]"
+                "flex min-h-[40px] items-center justify-center gap-2 rounded-full px-3 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer",
+                activeTab === "temples"
+                  ? "bg-[#111111] text-white shadow-xs"
+                  : "text-[#555555] hover:text-[#111111]"
               )}
-            />
-            <span>Temples ({destTemples.length})</span>
-          </button>
+            >
+              <MandirIcon className="h-4 w-4 shrink-0" />
+              <span>Temples ({destTemples.length})</span>
+            </button>
+          </div>
         </div>
 
         {/* Tab 1: Destination Info */}

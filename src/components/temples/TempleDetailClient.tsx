@@ -6,7 +6,8 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
-  ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Compass,
   Flame,
@@ -52,6 +53,11 @@ function TempleDetailContent() {
   const [copied, setCopied] = useState(false);
   const [mapModalOpen, setMapModalOpen] = useState(false);
   const [activeSeasonIndex, setActiveSeasonIndex] = useState(0);
+  const [aboutExpanded, setAboutExpanded] = useState(false);
+  const [infoListTab, setInfoListTab] = useState<"rules" | "tips">("rules");
+  const [showAllRules, setShowAllRules] = useState(false);
+  const [showAllTips, setShowAllTips] = useState(false);
+  const [detailsTab, setDetailsTab] = useState<"facilities" | "policies">("facilities");
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [galleryVideos, setGalleryVideos] = useState<TempleGalleryVideo[]>([]);
   const [videosLoading, setVideosLoading] = useState(false);
@@ -261,7 +267,7 @@ function TempleDetailContent() {
 
         {/* Tab 1: Overview — Calm, Scannable Monochrome Layout */}
         {activeTab === "overview" && (
-          <div className="mt-6 space-y-8 sm:space-y-10">
+          <div className="mt-4 space-y-5 sm:mt-5 sm:space-y-6">
             {/* 1. Standard TeerthWise 5-Point Check Card */}
             <FivePointCheckCard
               timings={`${temple.morningTiming} · ${temple.eveningTiming}`}
@@ -400,52 +406,74 @@ function TempleDetailContent() {
               </div>
             </section>
 
-            {/* 4. About & History — Airy, Borderless Editorial Section */}
-            <section id="sec-overview" className="scroll-mt-20 border-t border-[var(--border)] pt-7">
-              <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#111111]">
-                About the Temple
+            {/* 4. About & History — Scannable with Read More */}
+            <section id="sec-overview" className="scroll-mt-20 border-t border-[#ecece9] pt-6">
+              <h2 className="font-serif text-lg sm:text-xl font-bold text-[#111111]">
+                About
               </h2>
-              <div className="mt-3 max-w-3xl space-y-3">
-                <p className="text-sm sm:text-[15px] leading-relaxed text-[#111111]/90">
+              <div className="mt-2 max-w-3xl space-y-2.5">
+                <p
+                  className={cn(
+                    "text-sm leading-relaxed text-[#333333]",
+                    !aboutExpanded && "line-clamp-3"
+                  )}
+                >
                   {temple.description}
                 </p>
-                {temple.history && temple.history !== temple.description && (
-                  <p className="text-sm leading-relaxed text-[var(--muted)]">
-                    {temple.history}
-                  </p>
+                {aboutExpanded &&
+                  temple.history &&
+                  temple.history !== temple.description && (
+                    <p className="text-sm leading-relaxed text-[#666666]">
+                      {temple.history}
+                    </p>
+                  )}
+                {(temple.description.length > 150 ||
+                  (temple.history && temple.history !== temple.description)) && (
+                  <button
+                    type="button"
+                    onClick={() => setAboutExpanded((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#f2f2f0] px-3 py-1 text-xs font-semibold text-[#111111] hover:bg-[#e7e7e4] transition-colors cursor-pointer"
+                  >
+                    <span>{aboutExpanded ? "Show less" : "Read more"}</span>
+                    {aboutExpanded ? (
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    )}
+                  </button>
                 )}
               </div>
             </section>
 
-            {/* 5. Aarti Schedule — Clean Divided List */}
+            {/* 5. Aarti Schedule — Compact Tight Rows */}
             {temple.aartiInfo?.length > 0 && (
-              <section id="sec-aarti" className="scroll-mt-20 border-t border-[var(--border)] pt-7">
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#111111]">
-                    Aarti Schedule
-                  </h2>
-                </div>
+              <section id="sec-aarti" className="scroll-mt-20 border-t border-[#ecece9] pt-6">
+                <h2 className="font-serif text-lg sm:text-xl font-bold text-[#111111] mb-3">
+                  Aarti Schedule
+                </h2>
 
-                <ul className="divide-y divide-[var(--border)] rounded-3xl border border-[var(--border)] bg-white px-4 sm:px-5">
+                <ul className="divide-y divide-[#ecece9] rounded-[24px] border border-[#e7e7e4] bg-white px-4">
                   {temple.aartiInfo.map((aarti) => (
                     <li
                       key={aarti.name}
-                      className="flex items-start justify-between gap-3 py-3.5"
+                      className="flex items-center justify-between gap-3 py-2.5"
                     >
-                      <div className="flex items-start gap-3 min-w-0">
-                        <Flame className="mt-0.5 h-4 w-4 shrink-0 text-[#111111]" />
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#f7f7f6] text-[#111111]">
+                          <Flame className="h-3.5 w-3.5" />
+                        </span>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#111111]">
+                          <p className="truncate text-sm font-semibold text-[#111111]">
                             {aarti.name}
                           </p>
                           {aarti.description && (
-                            <p className="mt-0.5 text-xs leading-relaxed text-[var(--muted)]">
+                            <p className="truncate text-[11px] text-[#666666]">
                               {aarti.description}
                             </p>
                           )}
                         </div>
                       </div>
-                      <span className="shrink-0 rounded-full bg-[#f2f2f0] px-3 py-1 text-[11px] font-semibold text-[#111111]">
+                      <span className="shrink-0 rounded-full bg-[#111111] px-2.5 py-1 text-[11px] font-semibold text-white">
                         {aarti.timing}
                       </span>
                     </li>
@@ -454,57 +482,117 @@ function TempleDetailContent() {
               </section>
             )}
 
-            {/* 6. Rules & Visitor Tips — Clean Two-Column Reading Lists */}
-            {(temple.templeRules?.length > 0 || temple.visitorTips?.length > 0) && (
-              <div className="grid grid-cols-1 gap-8 border-t border-[var(--border)] pt-7 md:grid-cols-2">
-                {temple.templeRules?.length > 0 && (
-                  <section className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <ShieldAlert className="h-4.5 w-4.5 text-[#111111]" />
-                      <h2 className="font-serif text-lg sm:text-xl font-bold text-[#111111]">
-                        Rules &amp; Etiquette
-                      </h2>
-                    </div>
-                    <ul className="space-y-2.5">
-                      {temple.templeRules.map((rule) => (
-                        <li
-                          key={rule}
-                          className="flex items-start gap-2.5 text-sm leading-relaxed text-[#111111]/85"
-                        >
-                          <CheckCircle2 className="mt-1 h-3.5 w-3.5 shrink-0 text-[#111111]" />
-                          <span>{rule}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
+            {/* 6. Rules & Visitor Tips — Segmented & Progressive Disclosure */}
+            {(temple.templeRules?.length > 0 || temple.visitorTips?.length > 0) &&
+              (() => {
+                const rules = temple.templeRules || [];
+                const tips = temple.visitorTips || [];
+                const hasBoth = rules.length > 0 && tips.length > 0;
+                const activeList =
+                  hasBoth ? infoListTab : rules.length > 0 ? "rules" : "tips";
+                const items = activeList === "rules" ? rules : tips;
+                const expanded =
+                  activeList === "rules" ? showAllRules : showAllTips;
+                const visibleItems = expanded ? items : items.slice(0, 4);
+                const hiddenCount = Math.max(0, items.length - 4);
 
-                {temple.visitorTips?.length > 0 && (
-                  <section className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <Lightbulb className="h-4.5 w-4.5 text-[#111111]" />
+                return (
+                  <section className="border-t border-[#ecece9] pt-6 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
                       <h2 className="font-serif text-lg sm:text-xl font-bold text-[#111111]">
-                        Visitor Tips
+                        {hasBoth
+                          ? "Rules & Tips"
+                          : activeList === "rules"
+                            ? "Rules & Etiquette"
+                            : "Visitor Tips"}
                       </h2>
-                    </div>
-                    <ul className="space-y-2.5">
-                      {temple.visitorTips.map((tip) => (
-                        <li
-                          key={tip}
-                          className="flex items-start gap-2.5 text-sm leading-relaxed text-[#111111]/85"
+
+                      {hasBoth && (
+                        <div
+                          role="tablist"
+                          aria-label="Rules and tips"
+                          className="inline-flex rounded-full bg-[#f2f2f0] p-1"
                         >
-                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#111111]" />
-                          <span>{tip}</span>
-                        </li>
-                      ))}
-                    </ul>
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={infoListTab === "rules"}
+                            onClick={() => setInfoListTab("rules")}
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
+                              infoListTab === "rules"
+                                ? "bg-[#111111] text-white shadow-xs"
+                                : "text-[#555555] hover:text-[#111111]"
+                            )}
+                          >
+                            <ShieldAlert className="h-3.5 w-3.5" />
+                            <span>Rules ({rules.length})</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={infoListTab === "tips"}
+                            onClick={() => setInfoListTab("tips")}
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
+                              infoListTab === "tips"
+                                ? "bg-[#111111] text-white shadow-xs"
+                                : "text-[#555555] hover:text-[#111111]"
+                            )}
+                          >
+                            <Lightbulb className="h-3.5 w-3.5" />
+                            <span>Tips ({tips.length})</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="rounded-[24px] border border-[#e7e7e4] bg-white p-3.5 sm:p-4">
+                      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {visibleItems.map((item) => (
+                          <li
+                            key={item}
+                            className="flex items-start gap-2 rounded-2xl bg-[#f7f7f6] px-3 py-2 text-xs sm:text-[13px] leading-snug text-[#111111]"
+                          >
+                            {activeList === "rules" ? (
+                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#111111]" />
+                            ) : (
+                              <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#111111]" />
+                            )}
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      {hiddenCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            activeList === "rules"
+                              ? setShowAllRules((v) => !v)
+                              : setShowAllTips((v) => !v)
+                          }
+                          className="mt-3 inline-flex w-full items-center justify-center gap-1 rounded-full bg-[#f2f2f0] py-2 text-xs font-semibold text-[#111111] hover:bg-[#e7e7e4] transition-colors cursor-pointer sm:w-auto sm:px-4"
+                        >
+                          <span>
+                            {expanded
+                              ? "Show fewer"
+                              : `Show ${hiddenCount} more ${activeList === "rules" ? "rules" : "tips"}`}
+                          </span>
+                          {expanded ? (
+                            <ChevronUp className="h-3.5 w-3.5" />
+                          ) : (
+                            <ChevronDown className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      )}
+                    </div>
                   </section>
-                )}
-              </div>
-            )}
+                );
+              })()}
 
             {/* 7. Last-Mile Access & Fair Fare Card */}
-            <div className="border-t border-[var(--border)] pt-7">
+            <div className="border-t border-[#ecece9] pt-6">
               <LastMileFareCard
                 placeName={temple.name}
                 lastMile={temple.lastMileAccess}
@@ -514,62 +602,105 @@ function TempleDetailContent() {
               />
             </div>
 
-            {/* 8. Facilities & Policies — Spacious Divided Lists */}
-            {(temple.facilities || temple.visitorPolicies) && (
-              <div className="grid grid-cols-1 gap-8 border-t border-[var(--border)] pt-7 md:grid-cols-2">
-                {temple.facilities &&
-                  Object.values(temple.facilities).some(Boolean) && (
-                    <section className="space-y-3">
-                      <h2 className="font-serif text-lg sm:text-xl font-bold text-[#111111]">
-                        Temple Facilities
-                      </h2>
-                      <dl className="divide-y divide-[var(--border)] text-sm">
-                        {[
-                          ["Drinking Water", temple.facilities.drinkingWater],
-                          ["Toilets", temple.facilities.toilets],
-                          ["Footwear Storage", temple.facilities.footwearStorage],
-                          ["Wheelchair Access", temple.facilities.wheelchairAccess],
-                          ["Seating", temple.facilities.seating],
-                          ["Cloakroom", temple.facilities.cloakroom],
-                        ]
-                          .filter(([, v]) => Boolean(v))
-                          .map(([label, val]) => (
-                            <div key={String(label)} className="py-2.5 first:pt-0">
-                              <dt className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
-                                {label}
-                              </dt>
-                              <dd className="mt-0.5 text-sm text-[#111111]">{val}</dd>
-                            </div>
-                          ))}
-                      </dl>
-                    </section>
-                  )}
+            {/* 8. Facilities & Policies — Compact Bento Grid with Tab Toggle */}
+            {(temple.facilities || temple.visitorPolicies) &&
+              (() => {
+                const facilityEntries = temple.facilities
+                  ? ([
+                      ["Drinking Water", temple.facilities.drinkingWater],
+                      ["Toilets", temple.facilities.toilets],
+                      ["Footwear", temple.facilities.footwearStorage],
+                      ["Wheelchair", temple.facilities.wheelchairAccess],
+                      ["Seating", temple.facilities.seating],
+                      ["Cloakroom", temple.facilities.cloakroom],
+                    ].filter(([, v]) => Boolean(v)) as [string, string][])
+                  : [];
+                const policyEntries = temple.visitorPolicies
+                  ? ([
+                      ["Photography", temple.visitorPolicies.photography],
+                      ["Mobile Phones", temple.visitorPolicies.mobilePhones],
+                      ["Dress Code", temple.visitorPolicies.dressCode],
+                      ["Luggage", temple.visitorPolicies.luggageRestrictions],
+                    ].filter(([, v]) => Boolean(v)) as [string, string][])
+                  : [];
+                if (facilityEntries.length === 0 && policyEntries.length === 0)
+                  return null;
+                const hasBoth =
+                  facilityEntries.length > 0 && policyEntries.length > 0;
+                const currentTab = hasBoth
+                  ? detailsTab
+                  : facilityEntries.length > 0
+                    ? "facilities"
+                    : "policies";
+                const entries =
+                  currentTab === "facilities" ? facilityEntries : policyEntries;
 
-                {temple.visitorPolicies &&
-                  Object.values(temple.visitorPolicies).some(Boolean) && (
-                    <section className="space-y-3">
+                return (
+                  <section className="border-t border-[#ecece9] pt-6 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
                       <h2 className="font-serif text-lg sm:text-xl font-bold text-[#111111]">
-                        Visitor Policies
+                        {hasBoth
+                          ? "Facilities & Policies"
+                          : currentTab === "facilities"
+                            ? "Temple Facilities"
+                            : "Visitor Policies"}
                       </h2>
-                      <dl className="divide-y divide-[var(--border)] text-sm">
-                        {[
-                          ["Photography", temple.visitorPolicies.photography],
-                          ["Mobile Phones", temple.visitorPolicies.mobilePhones],
-                          ["Dress Code", temple.visitorPolicies.dressCode],
-                          ["Luggage", temple.visitorPolicies.luggageRestrictions],
-                        ]
-                          .filter(([, v]) => Boolean(v))
-                          .map(([label, val]) => (
-                            <div key={String(label)} className="border-b border-[var(--border)]/60 pb-1.5 last:border-0 last:pb-0">
-                              <dt className="font-semibold text-[var(--foreground)]">{label}</dt>
-                              <dd className="text-[var(--muted)]">{val}</dd>
-                            </div>
-                          ))}
-                      </dl>
-                    </section>
-                  )}
-              </div>
-            )}
+                      {hasBoth && (
+                        <div
+                          role="tablist"
+                          aria-label="Facilities and policies"
+                          className="inline-flex rounded-full bg-[#f2f2f0] p-1"
+                        >
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={detailsTab === "facilities"}
+                            onClick={() => setDetailsTab("facilities")}
+                            className={cn(
+                              "rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
+                              detailsTab === "facilities"
+                                ? "bg-[#111111] text-white shadow-xs"
+                                : "text-[#555555] hover:text-[#111111]"
+                            )}
+                          >
+                            Facilities
+                          </button>
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={detailsTab === "policies"}
+                            onClick={() => setDetailsTab("policies")}
+                            className={cn(
+                              "rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer",
+                              detailsTab === "policies"
+                                ? "bg-[#111111] text-white shadow-xs"
+                                : "text-[#555555] hover:text-[#111111]"
+                            )}
+                          >
+                            Policies
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {entries.map(([label, val]) => (
+                        <div
+                          key={label}
+                          className="rounded-2xl border border-[#ecece9] bg-white px-3.5 py-2.5"
+                        >
+                          <dt className="text-[10px] font-bold uppercase tracking-wider text-[#666666]">
+                            {label}
+                          </dt>
+                          <dd className="mt-0.5 text-xs sm:text-[13px] font-medium leading-snug text-[#111111]">
+                            {val}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </section>
+                );
+              })()}
 
             {temple.lastUpdated && (
               <p className="text-xs text-[var(--muted)]">
@@ -683,7 +814,7 @@ function TempleDetailContent() {
                             <p className="text-[var(--muted)]">{d.estimatedTime}</p>
                           )}
                         </div>
-                        <span className="font-semibold text-[var(--accent)]">{d.distance}</span>
+                        <span className="font-semibold text-[#111111]">{d.distance}</span>
                       </div>
                     ))}
                   </div>
@@ -743,8 +874,8 @@ function TempleDetailContent() {
                   {temple.name}
                 </h2>
                 <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-[var(--muted)]">
-                  <MapPin className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  <span>{temple.destination}, Mathura, Uttar Pradesh</span>
+                  <MapPin className="h-3.5 w-3.5 text-[#111111]" />
+                  <span>{temple.destination}</span>
                 </p>
               </div>
               <button

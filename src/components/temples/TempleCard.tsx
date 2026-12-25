@@ -13,7 +13,7 @@ interface TempleCardProps {
 
 export function TempleCard({ temple, compact = false }: TempleCardProps) {
   return (
-    <div className="group flex flex-col overflow-hidden rounded-[26px] border border-[var(--border)] bg-white p-2.5 shadow-[0_10px_28px_rgba(15,15,15,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(15,15,15,0.09)]">
+    <div className="group flex flex-col overflow-hidden rounded-[26px] border border-[var(--border)] bg-white p-2.5 shadow-[0_8px_24px_rgba(15,15,15,0.05)] transition-all duration-200 active:scale-[0.99] hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(15,15,15,0.08)]">
       {/* Framed Rounded Photo */}
       <div className="relative aspect-[16/10] overflow-hidden rounded-[20px] bg-[var(--surface-muted)]">
         <Link href={`/temples/${temple.slug}`} className="block h-full w-full">
@@ -25,8 +25,8 @@ export function TempleCard({ temple, compact = false }: TempleCardProps) {
         </Link>
 
         {/* Top-Left Floating Pill */}
-        <span className="pointer-events-none absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[var(--foreground)] shadow-sm backdrop-blur-xs">
-          <MapPin className="h-3 w-3 text-[var(--accent)]" />
+        <span className="pointer-events-none absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#111111] shadow-sm backdrop-blur-xs">
+          <MapPin className="h-3 w-3 text-[#111111]" />
           <span>{temple.destination}</span>
         </span>
 
@@ -46,10 +46,10 @@ export function TempleCard({ temple, compact = false }: TempleCardProps) {
       {/* Card Body */}
       <div className="flex flex-1 flex-col px-2 pt-3.5 pb-1.5">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="text-base font-bold text-[var(--foreground)] leading-snug line-clamp-1">
+          <h3 className="text-base font-bold text-[#111111] leading-snug line-clamp-1">
             <Link
               href={`/temples/${temple.slug}`}
-              className="hover:text-[var(--accent)] transition-colors"
+              className="hover:opacity-75 transition-opacity"
             >
               {temple.name}
             </Link>
@@ -71,20 +71,20 @@ export function TempleCard({ temple, compact = false }: TempleCardProps) {
         {/* 3-Column Divided Metadata Strip */}
         <div className="mt-3 grid grid-cols-3 divide-x divide-[var(--border)] border-y border-[var(--border)]/70 py-2 text-[11px]">
           <div className="flex items-center gap-1 pr-2 min-w-0">
-            <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
-            <span className="truncate font-medium text-[var(--foreground)]">
+            <Clock className="h-3.5 w-3.5 shrink-0 text-[#555555]" />
+            <span className="truncate font-medium text-[#111111]">
               {temple.morningTiming}
             </span>
           </div>
           <div className="flex items-center justify-center gap-1 px-2 min-w-0">
-            <Ticket className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
-            <span className="truncate font-medium text-[var(--foreground)]">
+            <Ticket className="h-3.5 w-3.5 shrink-0 text-[#555555]" />
+            <span className="truncate font-medium text-[#111111]">
               {temple.entryFee}
             </span>
           </div>
           <div className="flex items-center justify-end gap-1 pl-2 min-w-0">
-            <Compass className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
-            <span className="truncate font-medium text-[var(--foreground)]">
+            <Compass className="h-3.5 w-3.5 shrink-0 text-[#555555]" />
+            <span className="truncate font-medium text-[#111111]">
               {temple.category}
             </span>
           </div>
