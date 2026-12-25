@@ -18,19 +18,14 @@ export default function SavedPlacesPage() {
   } = useAppContext();
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs items={[{ label: "Saved" }]} />
-
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="font-serif text-3xl font-bold text-[var(--foreground)] sm:text-4xl">
-            Saved Places &amp; Itineraries
-          </h1>
-          <p className="mt-2 text-sm text-[var(--muted)]">
-            Your saved temples, destinations, local spots, and custom Yatra plans—stored
-            locally in your browser.
-          </p>
-        </div>
+    <div className="mx-auto max-w-6xl px-4 pt-4 pb-28 sm:px-6 sm:py-8 md:pb-14 lg:px-8">
+      <div>
+        <h1 className="font-serif text-2xl font-bold tracking-tight text-[#111111] sm:text-3xl">
+          Saved
+        </h1>
+        <p className="mt-1 text-xs sm:text-sm text-[var(--muted)]">
+          Your bookmarked temples, verified stays, and yatra plans.
+        </p>
       </div>
 
       {!isHydrated ? (
@@ -60,7 +55,7 @@ export default function SavedPlacesPage() {
                 {savedItems.map((item) => (
                   <div
                     key={item.id}
-                    className="flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-white shadow-xs"
+                    className="flex flex-col overflow-hidden rounded-[24px] border border-[var(--border)] bg-white shadow-xs active:scale-[0.99] transition-transform"
                   >
                     <div className="relative h-40 bg-[var(--surface)]">
                       <SafeImage src={item.image} alt={item.title} />

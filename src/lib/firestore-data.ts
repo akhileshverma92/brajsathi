@@ -1592,6 +1592,26 @@ export async function fetchTempleSuggestions(): Promise<TempleSuggestion[]> {
   }
 }
 
+export async function fetchMyTempleSuggestions(
+  uid: string
+): Promise<TempleSuggestion[]> {
+  try {
+    const q = query(
+      collection(db, "temple_suggestions"),
+      where("submittedByUid", "==", uid)
+    );
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => ({
+        ...(d.data() as Omit<TempleSuggestion, "id">),
+        id: d.id,
+      }))
+      .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+  } catch {
+    return [];
+  }
+}
+
 export async function updateTempleSuggestionStatus(
   id: string,
   status: "approved" | "rejected"
@@ -1733,6 +1753,26 @@ export async function fetchPlaceClaims(): Promise<PlaceClaimSubmission[]> {
       ...(d.data() as Omit<PlaceClaimSubmission, "id">),
       id: d.id,
     }));
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchMyPlaceClaims(
+  uid: string
+): Promise<PlaceClaimSubmission[]> {
+  try {
+    const q = query(
+      collection(db, "place_claims"),
+      where("submittedByUid", "==", uid)
+    );
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => ({
+        ...(d.data() as Omit<PlaceClaimSubmission, "id">),
+        id: d.id,
+      }))
+      .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
   } catch {
     return [];
   }

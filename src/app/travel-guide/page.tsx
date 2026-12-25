@@ -55,40 +55,42 @@ export default function TravelGuideIndexPage() {
   }, [guides, activePlaceId, search, category]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <Breadcrumbs items={[{ label: "Travel Guide" }]} />
+    <div className="mx-auto max-w-7xl px-4 pt-4 pb-28 sm:px-6 sm:py-8 md:pb-14 lg:px-8">
+      <div className="flex items-end justify-between gap-2">
+        <div>
+          <h1 className="font-serif text-2xl font-bold tracking-tight text-[#111111] sm:text-3xl">
+            Travel Guides
+          </h1>
+          <p className="mt-1 hidden max-w-2xl text-sm text-[var(--muted)] sm:block">
+            Routes, darshan etiquette, transport tips, and safety essentials for {activePlace.name}.
+          </p>
+        </div>
+      </div>
 
-      <h1 className="font-serif text-3xl font-bold text-[var(--foreground)] sm:text-4xl">
-        Beginner Travel Guides
-      </h1>
-      <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">
-        Easy-to-follow articles covering trains, local e-rickshaws, darshan tips,
-        travelling with elders, and staying safe in {activePlace.name}.
-      </p>
-
-      <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+      {/* Compact Inline Search & Pill Filters */}
+      <div className="mt-4 space-y-2.5 sm:mt-5">
         <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search travel guides..."
-            className="w-full rounded-full border border-[var(--border)] bg-white py-2.5 pl-10 pr-4 text-base sm:text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25"
+            placeholder={`Search ${activePlace.name} guides...`}
+            className="h-10 w-full rounded-full border border-[var(--border)] bg-white pl-10 pr-4 text-sm text-[#111111] placeholder:text-[var(--muted)] focus:border-[#111111] focus:outline-none"
           />
         </div>
 
-        <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:pb-0">
+        <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 no-scrollbar sm:flex-wrap sm:gap-2">
           {guideCategories.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
               className={cn(
-                "min-h-[38px] shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                "h-8 shrink-0 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer sm:h-9 sm:px-3.5",
                 category === cat
-                  ? "border-[var(--primary)] bg-[var(--primary)] text-white"
-                  : "border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+                  ? "border-[#111111] bg-[#111111] text-white"
+                  : "border-[var(--border)] bg-white text-[#111111] hover:bg-[#f2f2f0]"
               )}
             >
               {cat}
@@ -97,7 +99,7 @@ export default function TravelGuideIndexPage() {
         </div>
       </div>
 
-      <div className="mt-8">
+      <div className="mt-5">
         {loading ? (
           <CardGridSkeleton count={3} />
         ) : filtered.length === 0 ? (

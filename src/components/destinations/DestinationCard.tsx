@@ -22,15 +22,15 @@ export function DestinationCard({ destination }: { destination: Destination }) {
 
       {/* Top Floating Pill + Save */}
       <div className="absolute left-3.5 right-3.5 top-3.5 z-10 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1 rounded-full bg-black/50 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
-          <MapPin className="h-3 w-3 text-[#ffd2a6]" />
+        <span className="inline-flex items-center gap-1 rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+          <MapPin className="h-3 w-3 text-white/90" />
           <span>{destination.distanceFromMathura}</span>
         </span>
         <SaveButton
           id={`dest-${destination.id}`}
           type="destination"
           title={destination.name}
-          subtitle={`${destination.distanceFromMathura} from Mathura`}
+          subtitle={destination.tagline || destination.distanceFromMathura}
           image={destination.image}
           href={`/destinations/${destination.slug}`}
         />
@@ -48,8 +48,8 @@ export function DestinationCard({ destination }: { destination: Destination }) {
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t border-white/15 pt-3">
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-white/80 truncate">
-            <Train className="h-3.5 w-3.5 shrink-0 text-[#ffd2a6]" />
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-white/85 truncate">
+            <Train className="h-3.5 w-3.5 shrink-0 text-white/90" />
             <span className="truncate">{destination.nearestRailStation}</span>
           </span>
           <Link
