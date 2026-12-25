@@ -16,8 +16,8 @@ import { cn } from "@/lib/utils";
 
 const FAQS = [
   {
-    q: "What is Braj Saarthi?",
-    a: "Braj Saarthi is a calm, verified pilgrimage guide for first-time visitors and families travelling to Vrindavan, Mathura, Barsana, Govardhan, and Nandgaon.",
+    q: "What is TeerthWise?",
+    a: "TeerthWise is a calm, verified pilgrimage guide for visitors and families travelling to sacred cities across India.",
   },
   {
     q: "Is 2 days enough for Vrindavan and Mathura?",
@@ -29,7 +29,7 @@ const FAQS = [
   },
   {
     q: "Are mobile phones and cameras allowed inside Vrindavan temples?",
-    a: "Rules vary by shrine. Major temples such as Banke Bihari and Shri Krishna Janmabhoomi restrict phones and cameras inside the sanctum, while Prem Mandir allows outdoor photography. Braj Saarthi lists verified temple rules and cloakroom notes on each temple page.",
+    a: "Rules vary by shrine. Major temples restrict phones and cameras inside the sanctum, while others allow outdoor photography. TeerthWise lists verified temple rules and cloakroom notes on each temple page.",
   },
   {
     q: "When is Vrindavan less crowded, and what should I wear?",
@@ -37,7 +37,7 @@ const FAQS = [
   },
   {
     q: "Where can families stay and eat in Vrindavan?",
-    a: "Braj Saarthi includes curated dharamshalas, ashrams, family hotels, pure vegetarian sattvic restaurants, prasad shops, and parking points near Parikrama Marg and major ghats.",
+    a: "TeerthWise includes curated dharamshalas, ashrams, family hotels, pure vegetarian sattvic restaurants, prasad shops, and parking points near major temples and ghats.",
   },
 ];
 
@@ -277,10 +277,10 @@ export default function EarlyAccessPage() {
       <section className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
         <div className="text-center max-w-2xl mx-auto space-y-2.5">
           <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--foreground)]">
-            About Braj Saarthi
+            About TeerthWise
           </h2>
           <p className="text-sm sm:text-base leading-relaxed text-[var(--muted)]">
-            Planning your first trip to Braj? Braj Saarthi makes it easier to
+            Planning your pilgrimage? TeerthWise makes it easier to
             explore Vrindavan, Mathura, Barsana, Govardhan and Nandgaon — with
             temple timings, nearby places, travel information and helpful tips in
             one place.
@@ -333,7 +333,7 @@ export default function EarlyAccessPage() {
             Frequently asked questions
           </h2>
           <p className="mt-1.5 text-xs sm:text-sm text-[var(--muted)]">
-            Everything you need to know before Braj Saarthi launches.
+            Everything you need to know about TeerthWise.
           </p>
         </div>
 
@@ -380,7 +380,7 @@ export default function EarlyAccessPage() {
 
       {/* Footer */}
       <footer className="mx-auto mt-6 max-w-5xl border-t border-[var(--border)] px-4 py-6 text-center text-xs text-[var(--muted)] sm:px-6">
-        <p>© 2026 Braj Saarthi · Your Guide to Braj Bhoomi</p>
+        <p>© 2026 TeerthWise · Know Before You Go</p>
       </footer>
     </div>
   );

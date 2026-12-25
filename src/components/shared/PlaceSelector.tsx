@@ -158,9 +158,9 @@ export function PlaceSelector({
         onClick={openModal}
         aria-label="Choose pilgrimage city"
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white text-[#111111] transition-all hover:bg-[#f2f2f0] active:scale-95 cursor-pointer",
+          "inline-flex items-center gap-1.5 rounded-full glass-pill text-[#111111] ios-press hover:bg-white cursor-pointer",
           variant === "hero"
-            ? "px-4 py-2 text-xs sm:text-sm font-semibold shadow-xs"
+            ? "px-4 py-2 text-xs sm:text-sm font-semibold"
             : "h-9 sm:h-10 px-3 text-xs font-semibold max-w-[165px] sm:max-w-[200px]",
           className
         )}
@@ -193,7 +193,7 @@ export function PlaceSelector({
 
             <div
               className={cn(
-                "relative z-10 flex max-h-[82dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px] border border-[var(--border)] bg-white shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                "relative z-10 flex max-h-[82dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px] border glass-sheet transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
                 visible
                   ? "translate-y-0 opacity-100 scale-100"
                   : "translate-y-full sm:translate-y-4 opacity-0 sm:scale-95"

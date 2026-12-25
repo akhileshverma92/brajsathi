@@ -31,7 +31,7 @@ function buildTempleKeywords(temple: Temple): string[] {
     `${temple.destination} Mathura Uttar Pradesh`,
     temple.category,
     temple.attractionCategory,
-    "Braj Saarthi",
+    "TeerthWise",
     "Braj Bhoomi temples",
     "Vrindavan Mathura",
     ...(hiName ? [hiName, `${hiName} ${temple.destination}`] : []),
@@ -74,7 +74,7 @@ export async function generateMetadata({
     const fallbackName = formatSlugTitle(slug);
     return {
       title: `${fallbackName} — Darshan Timings, Location & Guide`,
-      description: `Explore ${fallbackName} in Braj Bhoomi (Vrindavan, Mathura, Barsana, Govardhan, Nandgaon) with darshan timings, aarti schedule, rules, and directions on Braj Saarthi.`,
+      description: `Explore ${fallbackName} with darshan timings, aarti schedule, rules, and directions on TeerthWise.`,
       alternates: { canonical: canonicalUrl },
     };
   }
@@ -101,7 +101,7 @@ export async function generateMetadata({
       url: canonicalUrl,
       title,
       description,
-      siteName: "Braj Saarthi",
+      siteName: "TeerthWise",
       images: [
         {
           url: ogImage,

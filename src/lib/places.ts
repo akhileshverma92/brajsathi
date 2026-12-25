@@ -4,20 +4,16 @@ export const DEFAULT_PLACE_ID = "mathura";
 
 export const DEFAULT_PLACE: Place = {
   id: "mathura",
-  name: "Mathura (Braj)",
-  name_hi: "मथुरा (ब्रज)",
+  name: "Mathura",
+  name_hi: "मथुरा",
   slug: "mathura",
   state: "Uttar Pradesh",
-  cover_image: "/images/assest/cc443be43807db01023d4b65a3b19661.jpg",
+  cover_image: "/images/hero-teerthwise.svg",
   lat: 27.4924,
   lng: 77.6737,
   zoom: 11,
   is_active: true,
   is_popular: true,
-  hero_images: [
-    "/images/assest/cc443be43807db01023d4b65a3b19661.jpg",
-    "/images/assest/8280a9576e47fd9a8113bbcd9183b1d9.jpg",
-  ],
 };
 
 /**

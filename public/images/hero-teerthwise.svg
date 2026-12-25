@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141414"/>
+      <stop offset="55%" stop-color="#1f1f1f"/>
+      <stop offset="100%" stop-color="#2c2c2c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="38%" r="45%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="500" fill="url(#bg)"/>
+  <rect width="1200" height="500" fill="url(#glow)"/>
+  <circle cx="600" cy="185" r="145" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1.5"/>
+  <circle cx="600" cy="185" r="95" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
+  <!-- Minimalist abstract temple shikhara silhouette -->
+  <g fill="#ffffff" fill-opacity="0.08">
+    <path d="M510 430 L510 310 L545 275 L560 220 L585 150 L600 105 L615 150 L640 220 L655 275 L690 310 L690 430 Z"/>
+    <path d="M405 430 L405 340 L440 300 L458 245 L476 300 L505 340 L505 430 Z" fill-opacity="0.055"/>
+    <path d="M695 430 L695 340 L724 300 L742 245 L760 300 L795 340 L795 430 Z" fill-opacity="0.055"/>
+    <circle cx="600" cy="96" r="6" fill-opacity="0.18"/>
+  </g>
+  <path d="M0 420 Q300 390 600 420 T1200 420 L1200 500 L0 500 Z" fill="#ffffff" fill-opacity="0.04"/>
+  <text x="600" y="340" text-anchor="middle" font-family="Georgia, serif" font-size="44" font-weight="700" fill="#ffffff" fill-opacity="0.94" letter-spacing="1">TeerthWise</text>
+  <text x="600" y="378" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="500" fill="#ffffff" fill-opacity="0.62" letter-spacing="3">CHOOSE A CITY · KNOW BEFORE YOU GO</text>
+</svg>

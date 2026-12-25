@@ -4,9 +4,9 @@ const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
   "https://vrindavanchale-7969a.web.app";
 
-const title = "Early Access | Braj Saarthi — Your Guide to Braj";
+const title = "Early Access | TeerthWise — Sacred City & Temple Guide";
 const description =
-  "Join early access for Braj Saarthi — verified temple timings, maps, real visitor reviews, and travel tips for Vrindavan, Mathura, Barsana & Govardhan.";
+  "Join early access for TeerthWise — verified temple timings, maps, real visitor reviews, and travel tips across sacred cities.";
 const url = `${SITE_URL}/early-access`;
 
 export const metadata: Metadata = {

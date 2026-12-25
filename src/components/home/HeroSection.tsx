@@ -15,19 +15,6 @@ import { MandirIcon } from "@/components/shared/MandirIcon";
 import { usePlace } from "@/components/shared/PlaceProvider";
 import { cn } from "@/lib/utils";
 
-const HERO_SLIDES = [
-  {
-    src: "/images/assest/cc443be43807db01023d4b65a3b19661.jpg",
-    alt: "Radha Naam — Premanand Ji Maharaj",
-    position: "object-[50%_32%]",
-  },
-  {
-    src: "/images/assest/8280a9576e47fd9a8113bbcd9183b1d9.jpg",
-    alt: "Premanand Ji Maharaj in Vrindavan rose garden",
-    position: "object-[50%_22%]",
-  },
-];
-
 const quickLinks = [
   { href: "/temples", label: "Temples", icon: MandirIcon },
   { href: "/explore", label: "Destinations", icon: MapPin },
@@ -45,7 +32,7 @@ export function HeroSection() {
   const slides = !hasSelectedPlace
     ? [
         {
-          src: "/images/hero-braj.svg",
+          src: "/images/hero-teerthwise.svg",
           alt: "TeerthWise — Sacred City & Temple Guide",
           position: "object-center",
         },
@@ -58,7 +45,7 @@ export function HeroSection() {
         }))
       : [
           {
-            src: activePlace.cover_image || "/images/hero-braj.svg",
+            src: activePlace.cover_image || "/images/hero-teerthwise.svg",
             alt: activePlace.name,
             position: "object-center",
           },
@@ -103,7 +90,7 @@ export function HeroSection() {
   };
 
   return (
-    <section className="mx-auto max-w-7xl px-0 pt-0 sm:px-6 sm:pt-5 lg:px-8">
+    <section className="mx-auto max-w-7xl -mt-14 md:mt-0 px-0 pt-0 sm:px-6 sm:pt-5 lg:px-8">
       {/* Unified Seamless Hero Card: Carousel fades smoothly into white content */}
       <div className="overflow-hidden bg-white sm:rounded-[30px] sm:border sm:border-[var(--border)] sm:shadow-[var(--shadow-card)]">
         {/* Carousel Top Area */}
@@ -116,7 +103,7 @@ export function HeroSection() {
           aria-roledescription="carousel"
           aria-label={`Featured ${activePlace.name} highlights`}
         >
-          <div className="relative h-[220px] sm:h-[320px] md:h-[370px] lg:h-[410px] w-full overflow-hidden">
+          <div className="relative h-[260px] sm:h-[320px] md:h-[370px] lg:h-[410px] w-full overflow-hidden">
             {slides.map((slide, idx) => {
               const active = idx === activeIndex;
               return (
@@ -133,6 +120,16 @@ export function HeroSection() {
                 />
               );
             })}
+
+            {/* Soft Multi-Stop Top Fade Blending Mobile Header Seamlessly Into Hero Image */}
+            <div
+              aria-hidden="true"
+              style={{
+                background:
+                  "linear-gradient(to bottom, rgba(245,245,244,0.88) 0%, rgba(245,245,244,0.58) 28%, rgba(245,245,244,0.28) 56%, rgba(245,245,244,0.08) 80%, rgba(245,245,244,0) 100%)",
+              }}
+              className="pointer-events-none absolute inset-x-0 top-0 z-20 h-36 md:hidden"
+            />
 
             {/* Soft Bottom Fade Blending Image Seamlessly Into White Section */}
             <div

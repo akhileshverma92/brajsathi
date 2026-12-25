@@ -27,7 +27,7 @@ import { DestinationCard } from "@/components/destinations/DestinationCard";
 import { TempleCard } from "@/components/temples/TempleCard";
 import { LocalPlaceCard } from "@/components/local-guide/LocalPlaceCard";
 import { GuideCard } from "@/components/shared/GuideCard";
-import { CardGridSkeleton } from "@/components/shared/LoadingSkeleton";
+import { CardGridSkeleton, LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { CityEssentialsDrawer } from "@/components/shared/CityEssentialsDrawer";
 
@@ -65,7 +65,8 @@ const whyFeatures = [
 ];
 
 export default function HomePage() {
-  const { activePlaceId, activePlace, hasSelectedPlace } = usePlace();
+  const { activePlaceId, activePlace, hasSelectedPlace, selectionChecked, placesLoading } =
+    usePlace();
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [temples, setTemples] = useState<Temple[]>([]);
   const [localPlaces, setLocalPlaces] = useState<LocalPlace[]>([]);
@@ -117,6 +118,53 @@ export default function HomePage() {
   const displayTemples = popularTemples.length > 0 ? popularTemples : cityTemples.slice(0, 8);
   const displayVerifiedPlaces = cityVerifiedPlaces.slice(0, 6);
   const featuredGuides = cityGuides.slice(0, 4);
+
+  const isHydrating = !selectionChecked || placesLoading || loading;
+
+  if (isHydrating) {
+    return (
+      <div
+        aria-busy="true"
+        aria-label="Loading homepage"
+        className="mx-auto max-w-7xl px-4 pt-3 pb-24 sm:px-6 sm:pt-5 lg:px-8 space-y-6"
+      >
+        {/* Hero Card Skeleton */}
+        <div className="overflow-hidden rounded-[28px] border border-[#e7e7e4] bg-white shadow-xs">
+          <LoadingSkeleton className="h-[220px] sm:h-[320px] md:h-[370px] w-full rounded-none" />
+          <div className="px-4 py-6 sm:px-10 sm:py-8 flex flex-col items-center space-y-3">
+            <LoadingSkeleton className="h-7 sm:h-10 w-3/4 max-w-lg rounded-full" />
+            <LoadingSkeleton className="h-4 w-2/3 max-w-md rounded-full" />
+            <LoadingSkeleton className="h-11 w-full max-w-xl rounded-full mt-2" />
+            <div className="flex flex-wrap justify-center gap-2 pt-1">
+              <LoadingSkeleton className="h-9 w-24 rounded-full" />
+              <LoadingSkeleton className="h-9 w-28 rounded-full" />
+              <LoadingSkeleton className="h-9 w-28 rounded-full" />
+              <LoadingSkeleton className="h-9 w-20 rounded-full" />
+            </div>
+          </div>
+        </div>
+
+        {/* Helpline Bar Skeleton */}
+        <LoadingSkeleton className="h-16 w-full rounded-2xl" />
+
+        {/* Story / Area Strip Skeleton */}
+        <div className="flex gap-3 overflow-hidden sm:justify-center">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="flex flex-col items-center gap-1.5 shrink-0">
+              <LoadingSkeleton className="h-20 w-20 rounded-2xl" />
+              <LoadingSkeleton className="h-3 w-14 rounded-full" />
+            </div>
+          ))}
+        </div>
+
+        {/* Cards Grid Skeleton */}
+        <div className="space-y-3">
+          <LoadingSkeleton className="h-6 w-44 rounded-full" />
+          <CardGridSkeleton count={3} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>

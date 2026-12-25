@@ -5,7 +5,7 @@ import { Info, Mail, ShieldCheck, FileText, AlertTriangle } from "lucide-react";
 export const metadata: Metadata = {
   title: "About, Contact & Travel Disclaimer",
   description:
-    "About Braj Saarthi, contact details, privacy policy, terms of use, and important illustrative-data disclaimer.",
+    "About TeerthWise, contact details, privacy policy, terms of use, and important data disclaimer.",
 };
 
 export default function InfoPage() {
@@ -14,7 +14,7 @@ export default function InfoPage() {
       <Breadcrumbs items={[{ label: "Information & Policies" }]} />
 
       <h1 className="font-serif text-3xl font-bold text-[var(--foreground)] sm:text-4xl">
-        About Braj Saarthi &amp; Important Information
+        About TeerthWise &amp; Important Information
       </h1>
       <p className="mt-3 text-base text-[var(--muted)]">
         Your Personal Guide to Braj — designed to help first-time visitors navigate
@@ -26,11 +26,11 @@ export default function InfoPage() {
           <div className="flex items-center gap-2.5 text-[var(--primary)]">
             <Info className="h-5 w-5" />
             <h2 className="font-serif text-xl font-semibold text-[var(--foreground)]">
-              About Braj Saarthi
+              About TeerthWise
             </h2>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
-            Braj Saarthi is a mobile-first pilgrimage travel companion built for
+            TeerthWise is a mobile-first pilgrimage travel companion built for
             families, solo travellers, and senior citizens visiting Braj Bhoomi for
             the first time. It brings together destination overviews, sample temple
             timings, local essentials, and a deterministic Yatra Planner in one calm,
@@ -46,7 +46,7 @@ export default function InfoPage() {
             </h2>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-amber-900">
-            This version of Braj Saarthi is an MVP powered by static sample datasets.
+            This version of TeerthWise is an MVP powered by static sample datasets.
             All temple darshan timings, aarti windows, price ranges, ratings, and
             contact details are illustrative placeholders. Temple schedules in Braj
             shift seasonally and during festivals such as Holi, Janmashtami, and
@@ -62,8 +62,8 @@ export default function InfoPage() {
             </h2>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
-            For feedback, corrections, or suggestions on Braj Saarthi, reach out via
-            our sample contact placeholder: <strong>hello@brajsaarthi.example</strong>.
+            For feedback, corrections, or suggestions on TeerthWise, reach out via
+            our sample contact placeholder: <strong>hello@teerthwise.example</strong>.
             No bookings or payments are processed through this platform.
           </p>
         </section>
@@ -76,7 +76,7 @@ export default function InfoPage() {
             </h2>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
-            Braj Saarthi does not require user accounts, logins, or personal data
+            TeerthWise does not require user accounts, logins, or personal data
             submission. Your saved places, language preference, and custom
             itineraries are stored locally in your browser&apos;s{" "}
             <code>localStorage</code> and never leave your device.
@@ -91,7 +91,7 @@ export default function InfoPage() {
             </h2>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
-            Information provided on Braj Saarthi is for general trip-planning
+            Information provided on TeerthWise is for general trip-planning
             guidance only. Travellers are advised to exercise normal street safety,
             verify local transport fares before boarding, and follow official temple
             trust guidelines on-site.

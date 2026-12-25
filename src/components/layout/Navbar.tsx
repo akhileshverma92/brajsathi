@@ -23,8 +23,15 @@ export function Navbar() {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const isMobileHome = pathname === "/";
+
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--background)]/90 backdrop-blur-md no-print">
+    <header
+      className={cn(
+        "sticky top-0 z-40 no-print transition-colors duration-300",
+        isMobileHome ? "glass-bar-fade md:glass-bar" : "glass-bar"
+      )}
+    >
       <div className="mx-auto flex h-14 sm:h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Brand */}
         <Link href="/" className="flex items-center shrink-0" aria-label={t.brand}>
@@ -71,10 +78,10 @@ export function Navbar() {
             href="/auth"
             aria-label={user ? "Open profile" : "Sign in"}
             className={cn(
-              "inline-flex md:hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border active:scale-95 transition-all",
+              "inline-flex md:hidden h-9 w-9 shrink-0 items-center justify-center rounded-full ios-press",
               pathname === "/auth"
-                ? "border-[#111111] bg-[#111111] text-white"
-                : "border-[var(--border)] bg-white text-[#111111] hover:bg-[var(--surface-muted)]"
+                ? "border border-[#111111] bg-[#111111] text-white shadow-xs"
+                : "glass-pill text-[#111111]"
             )}
           >
             <User className="h-4 w-4" />

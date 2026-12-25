@@ -449,7 +449,7 @@ export async function POST(request: Request) {
     );
   }
 
-  // Fetch real Braj Saarthi data from Firebase Firestore
+  // Fetch real TeerthWise data from Firebase Firestore
   let dbTemples: Temple[] = [];
   let dbLocalPlaces: LocalPlace[] = [];
   let dbDestinations: Destination[] = [];
@@ -475,7 +475,7 @@ export async function POST(request: Request) {
   const dbContext = buildDbContext(dbTemples, dbLocalPlaces, dbDestinations);
 
   const systemPrompt = [
-    "You are Braj Saarthi AI, an accurate pilgrimage planner for Braj Bhoomi (Vrindavan, Mathura, Barsana, Govardhan, Nandgaon) in Uttar Pradesh, India.",
+    "You are TeerthWise AI, an accurate pilgrimage planner for sacred cities across India (including Mathura, Vrindavan, Barsana, Govardhan, Nandgaon, and Ayodhya).",
     "STRICT GROUNDING RULES:",
     "- Prioritize the REAL temples, morning/evening darshan timings, aarti timings, entry fees, visitor tips, rules, and local food/stays provided in the Firebase database context below.",
     "- Schedule every temple stop STRICTLY inside its real morning or evening darshan hours from the database.",

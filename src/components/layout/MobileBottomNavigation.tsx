@@ -133,7 +133,7 @@ export function MobileBottomNavigation() {
           {/* Floating Card Above Dock */}
           <div
             style={{ bottom: "calc(5.6rem + env(safe-area-inset-bottom))" }}
-            className="absolute left-4 right-4 mx-auto max-w-sm rounded-3xl border border-white/15 bg-[#111111] p-4 text-white shadow-[0_18px_42px_rgba(0,0,0,0.42)]"
+            className="absolute left-4 right-4 mx-auto max-w-sm rounded-[28px] glass-pill-dark p-4 text-white"
           >
             <div className="flex items-center justify-between pb-3">
               <h2 className="text-sm font-semibold text-white">More Routes</h2>
@@ -239,7 +239,7 @@ export function MobileBottomNavigation() {
         aria-label="Mobile bottom navigation"
         style={{ bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
         className={cn(
-          "fixed left-3 z-40 overflow-hidden rounded-[28px] border border-white/15 bg-[#111111] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.34)] transition-[width,max-width,border-radius] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden no-print",
+          "fixed left-3 z-40 overflow-hidden rounded-[28px] glass-pill-dark p-1.5 transition-[width,max-width,border-radius] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden no-print",
           collapsed
             ? "w-14 max-w-14 rounded-full"
             : "w-[calc(100%-1.5rem)] max-w-md"

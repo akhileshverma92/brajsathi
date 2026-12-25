@@ -15,6 +15,7 @@
   --radius-card: 24px;
   --radius-large: 30px;
   --shadow-card: 0 6px 24px rgba(0, 0, 0, 0.045);
+  --ios-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
@@ -45,6 +46,162 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Optical sizing & tighter tracking for display headings (Apple typography) */
+h1,
+h2 {
+  letter-spacing: -0.02em;
+  font-optical-sizing: auto;
+}
+
+/* ── iOS Liquid Glass Utility System ─────────────────────────────────── */
+
+.glass-bar {
+  background: rgba(245, 245, 244, 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+  backdrop-filter: blur(18px) saturate(185%);
+  border-bottom: 1px solid rgba(17, 17, 17, 0.06);
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 255, 255, 0.65),
+    0 8px 24px -18px rgba(0, 0, 0, 0.14);
+  isolation: isolate;
+}
+
+/* Progressive feathered glass fade for mobile home header (no visible blur edge) */
+.glass-bar-fade {
+  position: relative;
+  isolation: isolate;
+}
+
+.glass-bar-fade::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -28px 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(245, 245, 244, 0.92) 0%,
+    rgba(245, 245, 244, 0.76) 34%,
+    rgba(245, 245, 244, 0.44) 64%,
+    rgba(245, 245, 244, 0.14) 84%,
+    rgba(245, 245, 244, 0) 100%
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+  backdrop-filter: blur(18px) saturate(175%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 42%,
+    rgba(0, 0, 0, 0.55) 70%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 42%,
+    rgba(0, 0, 0, 0.55) 70%,
+    transparent 100%
+  );
+}
+
+.glass-pill {
+  background: rgba(255, 255, 255, 0.74);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.045),
+    0 6px 20px -8px rgba(0, 0, 0, 0.14);
+  isolation: isolate;
+}
+
+.glass-pill-dark {
+  background: rgba(17, 17, 17, 0.78);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  backdrop-filter: blur(20px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 16px 38px -10px rgba(0, 0, 0, 0.42);
+  isolation: isolate;
+}
+
+.glass-bubble-btn {
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(14px) saturate(185%);
+  backdrop-filter: blur(14px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    0 6px 18px -4px rgba(0, 0, 0, 0.22);
+  isolation: isolate;
+}
+
+.glass-sheet {
+  background: rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: blur(22px) saturate(185%);
+  border-color: rgba(255, 255, 255, 0.75);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 24px 60px -16px rgba(0, 0, 0, 0.28);
+  isolation: isolate;
+}
+
+/* Instant pointer-down tactile feedback (no release lag) */
+.ios-press {
+  transition: transform 110ms var(--ios-spring), background-color 160ms ease, opacity 160ms ease;
+}
+
+.ios-press:active {
+  transform: scale(0.96);
+}
+
+/* ── Apple Accessibility Fallbacks ──────────────────────────────────── */
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-bar,
+  .glass-pill,
+  .glass-bubble-btn,
+  .glass-sheet {
+    background: #ffffff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: #e6e6e3;
+  }
+
+  .glass-pill-dark {
+    background: #111111;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: #262626;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass-bar,
+  .glass-pill,
+  .glass-bubble-btn,
+  .glass-sheet {
+    background: #ffffff;
+    border-color: #111111;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .ios-press,
+  .ios-press:active {
+    transition: opacity 150ms ease;
+    transform: none !important;
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {

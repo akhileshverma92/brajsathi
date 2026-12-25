@@ -10,13 +10,17 @@ import {
   MapPin,
   Plus,
   RefreshCw,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Store,
   Trash2,
   Edit3,
   ImagePlus,
+  Video,
+  X,
 } from "lucide-react";
+import { AdminModal } from "@/components/admin/AdminModal";
 import { MandirIcon } from "@/components/shared/MandirIcon";
 import { SafeImage } from "@/components/shared/SafeImage";
 import { MarkdownContent } from "@/components/shared/MarkdownContent";
@@ -139,6 +143,16 @@ export default function AdminDashboardPage() {
   const { user, isAdmin, authLoading } = useAppContext();
 
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [listSearch, setListSearch] = useState("");
+  const [destModalOpen, setDestModalOpen] = useState(false);
+  const [templeModalOpen, setTempleModalOpen] = useState(false);
+  const [localModalOpen, setLocalModalOpen] = useState(false);
+  const [guideModalOpen, setGuideModalOpen] = useState(false);
+  const [videoModalOpen, setVideoModalOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<{
+    title: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
   const [counts, setCounts] = useState<SeedResult | null>(null);
   const [placesList, setPlacesList] = useState<Place[]>([]);
   const [selectedCityFilter, setSelectedCityFilter] = useState<string>("all");
@@ -376,6 +390,7 @@ export default function AdminDashboardPage() {
       setDHistory("");
       setDHighlights("");
       setDTranslations({});
+      setDestModalOpen(false);
       await loadAll();
       setMessage(`Saved destination "${payload.name}" to Firestore.`);
     } catch (err) {
@@ -744,6 +759,7 @@ export default function AdminDashboardPage() {
       };
       await upsertTemple(payload);
       resetTempleForm();
+      setTempleModalOpen(false);
       await loadAll();
       setMessage(`Saved detailed temple "${payload.name}" to Firestore.`);
     } catch (err) {
@@ -799,6 +815,7 @@ export default function AdminDashboardPage() {
       setLLocation("");
       setLDesc("");
       setLTranslations({});
+      setLocalModalOpen(false);
       await loadAll();
       setMessage(`Saved "${payload.name}" to Firestore.`);
     } catch (err) {
@@ -854,6 +871,7 @@ export default function AdminDashboardPage() {
       setGBody("");
       setGPreview(false);
       setGTranslations({});
+      setGuideModalOpen(false);
       await loadAll();
       setMessage(`Published guide "${payload.title}" to Firestore.`);
     } catch (err) {
@@ -868,17 +886,17 @@ export default function AdminDashboardPage() {
       <Breadcrumbs items={[{ label: "Admin Dashboard" }]} />
 
       {/* Admin Header */}
-      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs sm:flex-row sm:items-center">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
-            <ShieldCheck className="h-6 w-6" />
+      <div className="flex flex-col justify-between gap-4 rounded-[28px] border border-[#e5e5e2] bg-white p-5 shadow-[0_6px_20px_rgba(15,15,15,0.04)] sm:flex-row sm:items-center sm:p-6">
+        <div className="flex items-center gap-3.5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#111111] text-white">
+            <ShieldCheck className="h-5 w-5" />
           </span>
           <div>
-            <h1 className="font-serif text-2xl font-bold text-[var(--foreground)]">
-              Braj Saarthi Admin
+            <h1 className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-[#111111]">
+              TeerthWise Admin
             </h1>
-            <p className="text-xs text-[var(--muted)]">
-              Signed in as <strong>{user.email}</strong>
+            <p className="text-xs text-[#666666]">
+              Signed in as <strong className="text-[#111111]">{user.email}</strong>
             </p>
           </div>
         </div>
@@ -887,24 +905,51 @@ export default function AdminDashboardPage() {
           type="button"
           disabled={busy}
           onClick={loadAll}
-          className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)] cursor-pointer"
+          className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full border border-[#e5e5e2] bg-[#f7f7f6] px-4 py-2 text-xs font-semibold text-[#111111] transition-colors hover:bg-[#ecece9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] disabled:opacity-60 cursor-pointer"
         >
           <RefreshCw className={cn("h-3.5 w-3.5", busy && "animate-spin")} />
-          <span>Refresh Firestore</span>
+          <span>Refresh Data</span>
         </button>
       </div>
 
       {/* Feedback Alerts */}
       {message && (
-        <div className="mt-4 flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-800">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{message}</span>
+        <div
+          role="status"
+          aria-live="polite"
+          className="mt-4 flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-900"
+        >
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{message}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setMessage(null)}
+            aria-label="Dismiss notification"
+            className="rounded-full p-1 hover:bg-emerald-100 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
       {error && (
-        <div className="mt-4 flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
+        <div
+          role="alert"
+          className="mt-4 flex items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-900"
+        >
+          <span className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            aria-label="Dismiss error"
+            className="rounded-full p-1 hover:bg-red-100 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
@@ -949,7 +994,11 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="mt-4 flex flex-nowrap gap-2 overflow-x-auto pb-1 no-scrollbar">
+      <div
+        role="tablist"
+        aria-label="Admin sections"
+        className="mt-4 flex flex-nowrap gap-1.5 overflow-x-auto rounded-2xl border border-[#e5e5e2] bg-[#f2f2f0] p-1.5 no-scrollbar"
+      >
         {[
           { id: "overview" as const, label: "Overview", icon: Database },
           { id: "places" as const, label: `Cities (${placesList.length})`, icon: MapPin },
@@ -965,15 +1014,20 @@ export default function AdminDashboardPage() {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setActiveTab(tab.id);
+                setListSearch("");
+              }}
               className={cn(
-                "inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer",
+                "inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] cursor-pointer",
                 active
-                  ? "border-[var(--primary)] bg-[var(--primary)] text-white"
-                  : "border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface)]"
+                  ? "bg-[#111111] text-white shadow-xs"
+                  : "text-[#555555] hover:bg-white/80 hover:text-[#111111]"
               )}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-3.5 w-3.5" />
               <span>{tab.label}</span>
             </button>
           );
@@ -1054,15 +1108,57 @@ export default function AdminDashboardPage() {
       )}
 
       {/* Tab: Manage Destinations */}
-      {activeTab === "destinations" && (
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {activeTab === "destinations" && (() => {
+        const q = listSearch.trim().toLowerCase();
+        const filteredDests = destinationsList.filter((d) => {
+          if (selectedCityFilter !== "all" && !matchesPlaceId(d.place_id, selectedCityFilter)) return false;
+          return !q || d.name.toLowerCase().includes(q) || d.tagline.toLowerCase().includes(q);
+        });
+        return (
+        <div className="mt-6 space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1 max-w-md">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#666666]" />
+              <input
+                type="search"
+                value={listSearch}
+                onChange={(e) => setListSearch(e.target.value)}
+                placeholder="Search destinations..."
+                aria-label="Search destinations"
+                className="h-10 w-full rounded-full border border-[#e5e5e2] bg-white pl-10 pr-4 text-sm text-[#111111] placeholder:text-[#888888] focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingDestId(null);
+                setDPlaceId(selectedCityFilter === "all" ? DEFAULT_PLACE_ID : selectedCityFilter);
+                setDName("Vrindavan");
+                setDTagline("");
+                setDDesc("");
+                setDHistory("");
+                setDHighlights("");
+                setDTranslations({});
+                setDestModalOpen(true);
+              }}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#111111] px-5 text-xs font-semibold text-white hover:bg-[#2a2a2a] active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add Destination</span>
+            </button>
+          </div>
+
+          <AdminModal
+            open={destModalOpen}
+            onClose={() => setDestModalOpen(false)}
+            title={editingDestId ? "Edit Destination" : "Add Destination"}
+            subtitle="Add or update a pilgrimage area linked to a city."
+            size="lg"
+          >
           <form
             onSubmit={handleSaveDestination}
-            className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs space-y-4 h-fit"
+            className="space-y-4"
           >
-            <h2 className="font-serif text-xl font-bold text-[var(--foreground)]">
-              {editingDestId ? "Edit Destination" : "Add Destination"}
-            </h2>
             <JsonAutofillBox
               label="Paste Destination JSON to Autofill"
               disabled={busy}
@@ -1241,36 +1337,55 @@ export default function AdminDashboardPage() {
               value={dTranslations}
               onChange={setDTranslations}
             />
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white cursor-pointer"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{editingDestId ? "Update Destination" : "Save Destination"}</span>
-            </button>
+            <div className="flex gap-2 pt-2 border-t border-[#ecece9]">
+              <button
+                type="submit"
+                disabled={busy}
+                className="flex-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#111111] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2a2a2a] disabled:opacity-60 cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{busy ? "Saving..." : editingDestId ? "Update Destination" : "Save Destination"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDestModalOpen(false)}
+                className="rounded-full border border-[#e5e5e2] bg-white px-5 py-2 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
           </form>
+          </AdminModal>
 
-          <div className="lg:col-span-7 space-y-3">
-            {destinationsList
-              .filter((d) => selectedCityFilter === "all" || matchesPlaceId(d.place_id, selectedCityFilter))
-              .map((d) => (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {filteredDests.length === 0 ? (
+              <div className="md:col-span-2 rounded-2xl border border-dashed border-[#d9d9d6] bg-white p-8 text-center text-sm text-[#666666]">
+                No destinations match your filter. Click <strong>+ Add Destination</strong> to create one.
+              </div>
+            ) : (
+              filteredDests.map((d) => (
               <div
                 key={d.id}
-                className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 sm:flex-row sm:items-center"
+                className="flex items-center justify-between gap-3 rounded-[22px] border border-[#e5e5e2] bg-white p-3.5 shadow-[0_2px_10px_rgba(15,15,15,0.03)]"
               >
-                <div>
-                  <p className="font-semibold text-[var(--foreground)] flex flex-wrap items-center gap-1.5">
-                    <span>{d.name}</span>
-                    <span className="rounded-full bg-[#f2f2f0] px-2 py-0.5 text-[10px] font-medium text-[#111111]">
-                      {placesList.find((c) => c.id === (d.place_id || DEFAULT_PLACE_ID))?.name || d.place_id || DEFAULT_PLACE_ID}
-                    </span>
-                  </p>
-                  <p className="text-xs text-[var(--muted)]">{d.tagline}</p>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-[#f2f2f0]">
+                    <SafeImage src={d.image} alt={d.name} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#111111] flex flex-wrap items-center gap-1.5 truncate">
+                      <span className="truncate">{d.name}</span>
+                      <span className="rounded-full bg-[#f2f2f0] px-2 py-0.5 text-[10px] font-semibold text-[#111111]">
+                        {placesList.find((c) => c.id === (d.place_id || DEFAULT_PLACE_ID))?.name || d.place_id || DEFAULT_PLACE_ID}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#666666] truncate">{d.tagline}</p>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
+                    aria-label={`Edit ${d.name}`}
                     onClick={() => {
                       setEditingDestId(d.id);
                       setDPlaceId(d.place_id || DEFAULT_PLACE_ID);
@@ -1284,53 +1399,96 @@ export default function AdminDashboardPage() {
                       setDDist(d.distanceFromMathura);
                       setDHighlights((d.highlights || []).join("\n"));
                       setDTranslations(d.translations || {});
+                      setDestModalOpen(true);
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--surface)] cursor-pointer"
+                    className="inline-flex h-9 items-center gap-1 rounded-full border border-[#e5e5e2] bg-white px-3 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] cursor-pointer"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
-                    Edit
+                    <span className="hidden sm:inline">Edit</span>
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
-                      setBusy(true);
-                      try {
-                        await deleteDestination(d.id);
-                        await loadAll();
-                        setMessage(`Deleted "${d.name}".`);
-                      } catch (err) {
-                        setError(err instanceof Error ? err.message : "Delete failed.");
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                    className="inline-flex items-center gap-1 rounded-full border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                    aria-label={`Delete ${d.name}`}
+                    onClick={() =>
+                      setConfirmDelete({
+                        title: `Delete destination "${d.name}"?`,
+                        onConfirm: async () => {
+                          await deleteDestination(d.id);
+                          await loadAll();
+                          setMessage(`Deleted "${d.name}".`);
+                        },
+                      })
+                    }
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Delete
                   </button>
                 </div>
               </div>
-            ))}
+              ))
+            )}
           </div>
-          {templesList.length > 0 && (
-            <div className="lg:col-span-12">
-              <AdminVideoForm temples={templesList} />
-            </div>
-          )}
         </div>
-      )}
+        );
+      })()}
 
       {/* Tab 2: Manage Temples */}
-      {activeTab === "temples" && (
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {activeTab === "temples" && (() => {
+        const q = listSearch.trim().toLowerCase();
+        const filteredTemples = templesList.filter((t) => {
+          if (selectedCityFilter !== "all" && !matchesPlaceId(t.place_id, selectedCityFilter)) return false;
+          return !q || t.name.toLowerCase().includes(q) || t.destination.toLowerCase().includes(q) || t.category.toLowerCase().includes(q);
+        });
+        return (
+        <div className="mt-6 space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1 max-w-md">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#666666]" />
+              <input
+                type="search"
+                value={listSearch}
+                onChange={(e) => setListSearch(e.target.value)}
+                placeholder="Search temples, areas or type..."
+                aria-label="Search temples"
+                className="h-10 w-full rounded-full border border-[#e5e5e2] bg-white pl-10 pr-4 text-sm text-[#111111] placeholder:text-[#888888] focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {templesList.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setVideoModalOpen(true)}
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#e5e5e2] bg-white px-4 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] transition-colors cursor-pointer"
+                >
+                  <Video className="h-3.5 w-3.5" />
+                  <span>Upload Video</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  resetTempleForm();
+                  setTempleModalOpen(true);
+                }}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#111111] px-5 text-xs font-semibold text-white hover:bg-[#2a2a2a] active:scale-[0.98] transition-all cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add Temple</span>
+              </button>
+            </div>
+          </div>
+
+          <AdminModal
+            open={templeModalOpen}
+            onClose={() => setTempleModalOpen(false)}
+            title={editingTempleId ? "Edit Detailed Temple" : "Add Detailed Temple"}
+            subtitle="Paste JSON to autofill or enter temple timings, rules, coordinates and media."
+            size="xl"
+          >
           <form
             onSubmit={handleSaveTemple}
-            className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs space-y-4 h-fit"
+            className="space-y-4"
           >
-            <h2 className="font-serif text-xl font-bold text-[var(--foreground)]">
-              {editingTempleId ? "Edit Detailed Temple" : "Add Detailed Temple"}
-            </h2>
 
             <JsonAutofillBox
               label="Paste Temple JSON (Autofill or Bulk Import)"
@@ -1991,97 +2149,154 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
-            <div className="flex gap-2 pt-2">
+            <div className="flex gap-2 pt-3 border-t border-[#ecece9]">
               <button
                 type="submit"
                 disabled={busy}
-                className="flex-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white cursor-pointer disabled:opacity-60"
+                className="flex-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#111111] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2a2a2a] cursor-pointer disabled:opacity-60"
               >
                 <Plus className="h-4 w-4" />
                 <span>{busy ? "Saving..." : editingTempleId ? "Update Temple" : "Save Temple"}</span>
               </button>
-              {editingTempleId && (
-                <button
-                  type="button"
-                  onClick={resetTempleForm}
-                  className="rounded-full border border-[var(--border)] px-4 py-2 text-xs font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  resetTempleForm();
+                  setTempleModalOpen(false);
+                }}
+                className="rounded-full border border-[#e5e5e2] bg-white px-5 py-2 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] cursor-pointer"
+              >
+                Cancel
+              </button>
             </div>
           </form>
+          </AdminModal>
 
-          <div className="lg:col-span-7 space-y-3">
-            {templesList
-              .filter((t) => selectedCityFilter === "all" || matchesPlaceId(t.place_id, selectedCityFilter))
-              .map((t) => (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {filteredTemples.length === 0 ? (
+              <div className="md:col-span-2 rounded-2xl border border-dashed border-[#d9d9d6] bg-white p-8 text-center text-sm text-[#666666]">
+                No temples match your filter. Click <strong>+ Add Temple</strong> to create one.
+              </div>
+            ) : (
+              filteredTemples.map((t) => (
               <div
                 key={t.id}
-                className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 sm:flex-row sm:items-center"
+                className="flex items-center justify-between gap-3 rounded-[22px] border border-[#e5e5e2] bg-white p-3.5 shadow-[0_2px_10px_rgba(15,15,15,0.03)]"
               >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="font-semibold text-[var(--foreground)]">{t.name}</p>
-                    <span className="rounded-full bg-[var(--surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--muted)]">
-                      {t.verificationStatus}
-                    </span>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-[#f2f2f0]">
+                    <SafeImage src={t.image} alt={t.name} />
                   </div>
-                  <p className="text-xs text-[var(--muted)]">
-                    {t.destination} • {t.category} • {t.aartiInfo?.length || 0} aartis •{" "}
-                    {t.templeRules?.length || 0} rules • {t.visitorTips?.length || 0} tips
-                  </p>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="font-semibold text-[#111111] truncate">{t.name}</p>
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize",
+                          t.verificationStatus === "verified"
+                            ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                            : "bg-[#f2f2f0] text-[#555555]"
+                        )}
+                      >
+                        {t.verificationStatus}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-[#666666] truncate">
+                      {t.destination} · {t.aartiInfo?.length || 0} aartis · {t.templeRules?.length || 0} rules
+                    </p>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    onClick={() => loadTempleIntoForm(t)}
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--surface)] cursor-pointer"
+                    aria-label={`Edit ${t.name}`}
+                    onClick={() => {
+                      loadTempleIntoForm(t);
+                      setTempleModalOpen(true);
+                    }}
+                    className="inline-flex h-9 items-center gap-1 rounded-full border border-[#e5e5e2] bg-white px-3 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] cursor-pointer"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
-                    Edit
+                    <span className="hidden sm:inline">Edit</span>
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
-                      setBusy(true);
-                      try {
-                        await deleteTemple(t.id);
-                        await loadAll();
-                        setMessage(`Deleted "${t.name}".`);
-                      } catch (err) {
-                        setError(err instanceof Error ? err.message : "Delete failed.");
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                    className="inline-flex items-center gap-1 rounded-full border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                    aria-label={`Delete ${t.name}`}
+                    onClick={() =>
+                      setConfirmDelete({
+                        title: `Delete temple "${t.name}"?`,
+                        onConfirm: async () => {
+                          await deleteTemple(t.id);
+                          await loadAll();
+                          setMessage(`Deleted "${t.name}".`);
+                        },
+                      })
+                    }
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Delete
                   </button>
                 </div>
               </div>
-            ))}
+              ))
+            )}
           </div>
-          {templesList.length > 0 && (
-            <div className="lg:col-span-12">
-              <AdminVideoForm temples={templesList} />
-            </div>
-          )}
         </div>
-      )}
+        );
+      })()}
 
       {/* Tab 3: Manage Local Guide / Shops */}
-      {activeTab === "local-guide" && (
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+      {activeTab === "local-guide" && (() => {
+        const q = listSearch.trim().toLowerCase();
+        const filteredLocal = localList.filter((p) => {
+          if (selectedCityFilter !== "all" && !matchesPlaceId(p.place_id, selectedCityFilter)) return false;
+          return !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || p.destination.toLowerCase().includes(q);
+        });
+        return (
+        <div className="mt-6 space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1 max-w-md">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#666666]" />
+              <input
+                type="search"
+                value={listSearch}
+                onChange={(e) => setListSearch(e.target.value)}
+                placeholder="Search hotels, food, shops..."
+                aria-label="Search hotels and local places"
+                className="h-10 w-full rounded-full border border-[#e5e5e2] bg-white pl-10 pr-4 text-sm text-[#111111] placeholder:text-[#888888] focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingLocalId(null);
+                setLPlaceId(selectedCityFilter === "all" ? DEFAULT_PLACE_ID : selectedCityFilter);
+                setLName("");
+                setLLocation("");
+                setLDesc("");
+                setLLat("");
+                setLLng("");
+                setLTranslations({});
+                setLocalModalOpen(true);
+              }}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#111111] px-5 text-xs font-semibold text-white hover:bg-[#2a2a2a] active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add Hotel / Place</span>
+            </button>
+          </div>
+
+          <AdminModal
+            open={localModalOpen}
+            onClose={() => setLocalModalOpen(false)}
+            title={editingLocalId ? "Edit Hotel / Local Place" : "Add Hotel / Local Place"}
+            subtitle="Manage verified stays, sattvic dining, prasad shops and essentials."
+            size="lg"
+          >
           <form
             onSubmit={handleSaveLocal}
-            className="rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs space-y-4 h-fit"
+            className="space-y-4"
           >
-            <h2 className="font-serif text-xl font-bold text-[var(--foreground)]">
-              {editingLocalId ? "Edit Shop / Place" : "Add Shop / Local Place"}
-            </h2>
             <JsonAutofillBox
               label="Paste Shop / Local Place JSON"
               disabled={busy}
@@ -2288,49 +2503,55 @@ export default function AdminDashboardPage() {
               value={lTranslations}
               onChange={setLTranslations}
             />
-            <div className="flex gap-2">
+            <div className="flex gap-2 pt-3 border-t border-[#ecece9]">
               <button
                 type="submit"
                 disabled={busy}
-                className="flex-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white cursor-pointer"
+                className="flex-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#111111] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2a2a2a] disabled:opacity-60 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
-                <span>{editingLocalId ? "Update Place" : "Add Place"}</span>
+                <span>{busy ? "Saving..." : editingLocalId ? "Update Place" : "Save Place"}</span>
               </button>
-              {editingLocalId && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingLocalId(null);
-                    setLName("");
-                    setLLocation("");
-                    setLDesc("");
-                  }}
-                  className="rounded-full border border-[var(--border)] px-4 py-2 text-xs font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingLocalId(null);
+                  setLocalModalOpen(false);
+                }}
+                className="rounded-full border border-[#e5e5e2] bg-white px-5 py-2 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] cursor-pointer"
+              >
+                Cancel
+              </button>
             </div>
           </form>
+          </AdminModal>
 
-          <div className="lg:col-span-2 space-y-3">
-            {localList
-              .filter((p) => selectedCityFilter === "all" || matchesPlaceId(p.place_id, selectedCityFilter))
-              .map((p) => (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {filteredLocal.length === 0 ? (
+              <div className="md:col-span-2 rounded-2xl border border-dashed border-[#d9d9d6] bg-white p-8 text-center text-sm text-[#666666]">
+                No hotels or local places match your filter. Click <strong>+ Add Hotel / Place</strong> to create one.
+              </div>
+            ) : (
+              filteredLocal.map((p) => (
               <div
                 key={p.id}
-                className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 sm:flex-row sm:items-center"
+                className="flex items-center justify-between gap-3 rounded-[22px] border border-[#e5e5e2] bg-white p-3.5 shadow-[0_2px_10px_rgba(15,15,15,0.03)]"
               >
-                <div>
-                  <p className="font-semibold text-[var(--foreground)]">{p.name}</p>
-                  <p className="text-xs text-[var(--muted)]">
-                    {p.category} • {p.destination} • {p.priceRange}
-                  </p>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-[#f2f2f0]">
+                    <SafeImage src={p.image} alt={p.name} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#111111] truncate">{p.name}</p>
+                    <p className="mt-0.5 text-xs text-[#666666] truncate">
+                      {p.category} · {p.destination} · {p.priceRange}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
+                    aria-label={`Edit ${p.name}`}
                     onClick={() => {
                       setEditingLocalId(p.id);
                       setLPlaceId(p.place_id || DEFAULT_PLACE_ID);
@@ -2346,53 +2567,90 @@ export default function AdminDashboardPage() {
                       setLLng(typeof p.longitude === "number" ? String(p.longitude) : "");
                       setLImage(p.image);
                       setLTranslations(p.translations || {});
+                      setLocalModalOpen(true);
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--surface)] cursor-pointer"
+                    className="inline-flex h-9 items-center gap-1 rounded-full border border-[#e5e5e2] bg-white px-3 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] cursor-pointer"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
-                    Edit
+                    <span className="hidden sm:inline">Edit</span>
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
-                      setBusy(true);
-                      try {
-                        await deleteLocalPlace(p.id);
-                        await loadAll();
-                        setMessage(`Deleted "${p.name}".`);
-                      } catch (err) {
-                        setError(err instanceof Error ? err.message : "Delete failed.");
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                    className="inline-flex items-center gap-1 rounded-full border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                    aria-label={`Delete ${p.name}`}
+                    onClick={() =>
+                      setConfirmDelete({
+                        title: `Delete "${p.name}"?`,
+                        onConfirm: async () => {
+                          await deleteLocalPlace(p.id);
+                          await loadAll();
+                          setMessage(`Deleted "${p.name}".`);
+                        },
+                      })
+                    }
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Delete
                   </button>
                 </div>
               </div>
-            ))}
+              ))
+            )}
           </div>
-          {templesList.length > 0 && (
-            <div className="lg:col-span-12">
-              <AdminVideoForm temples={templesList} />
-            </div>
-          )}
         </div>
-      )}
+        );
+      })()}
 
       {/* Tab 4: Manage Travel Guides */}
-      {activeTab === "travel-guides" && (
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+      {activeTab === "travel-guides" && (() => {
+        const q = listSearch.trim().toLowerCase();
+        const filteredGuides = guidesList.filter((g) => {
+          if (selectedCityFilter !== "all" && !matchesPlaceId(g.place_id, selectedCityFilter)) return false;
+          return !q || g.title.toLowerCase().includes(q) || g.category.toLowerCase().includes(q);
+        });
+        return (
+        <div className="mt-6 space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1 max-w-md">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#666666]" />
+              <input
+                type="search"
+                value={listSearch}
+                onChange={(e) => setListSearch(e.target.value)}
+                placeholder="Search travel guides..."
+                aria-label="Search travel guides"
+                className="h-10 w-full rounded-full border border-[#e5e5e2] bg-white pl-10 pr-4 text-sm text-[#111111] placeholder:text-[#888888] focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingGuideId(null);
+                setGTitle("");
+                setGSubtitle("");
+                setGSummary("");
+                setGBody("");
+                setGPreview(false);
+                setGTranslations({});
+                setGuideModalOpen(true);
+              }}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#111111] px-5 text-xs font-semibold text-white hover:bg-[#2a2a2a] active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add Guide</span>
+            </button>
+          </div>
+
+          <AdminModal
+            open={guideModalOpen}
+            onClose={() => setGuideModalOpen(false)}
+            title={editingGuideId ? "Edit Travel Guide" : "Add Travel Guide"}
+            subtitle="Write in Markdown with live preview or paste JSON to autofill."
+            size="lg"
+          >
           <form
             onSubmit={handleSaveGuide}
-            className="rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs space-y-4 h-fit"
+            className="space-y-4"
           >
-            <h2 className="font-serif text-xl font-bold text-[var(--foreground)]">
-              {editingGuideId ? "Edit Travel Guide" : "Add Travel Guide"}
-            </h2>
             <JsonAutofillBox
               label="Paste Travel Guide JSON"
               disabled={busy}
@@ -2524,51 +2782,50 @@ export default function AdminDashboardPage() {
               value={gTranslations}
               onChange={setGTranslations}
             />
-            <div className="flex gap-2">
+            <div className="flex gap-2 pt-3 border-t border-[#ecece9]">
               <button
                 type="submit"
                 disabled={busy}
-                className="flex-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-white cursor-pointer"
+                className="flex-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#111111] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2a2a2a] disabled:opacity-60 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
-                <span>{editingGuideId ? "Update Guide" : "Publish Guide"}</span>
+                <span>{busy ? "Saving..." : editingGuideId ? "Update Guide" : "Publish Guide"}</span>
               </button>
-              {editingGuideId && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingGuideId(null);
-                    setGTitle("");
-                    setGSubtitle("");
-                    setGSummary("");
-                    setGBody("");
-                    setGPreview(false);
-                  }}
-                  className="rounded-full border border-[var(--border)] px-4 py-2 text-xs font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingGuideId(null);
+                  setGuideModalOpen(false);
+                }}
+                className="rounded-full border border-[#e5e5e2] bg-white px-5 py-2 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] cursor-pointer"
+              >
+                Cancel
+              </button>
             </div>
           </form>
+          </AdminModal>
 
-          <div className="lg:col-span-2 space-y-3">
-            {guidesList
-              .filter((g) => selectedCityFilter === "all" || matchesPlaceId(g.place_id, selectedCityFilter))
-              .map((g) => (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {filteredGuides.length === 0 ? (
+              <div className="md:col-span-2 rounded-2xl border border-dashed border-[#d9d9d6] bg-white p-8 text-center text-sm text-[#666666]">
+                No travel guides match your filter. Click <strong>+ Add Guide</strong> to publish one.
+              </div>
+            ) : (
+              filteredGuides.map((g) => (
               <div
                 key={g.id}
-                className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 sm:flex-row sm:items-center"
+                className="flex items-center justify-between gap-3 rounded-[22px] border border-[#e5e5e2] bg-white p-4 shadow-[0_2px_10px_rgba(15,15,15,0.03)]"
               >
-                <div>
-                  <p className="font-semibold text-[var(--foreground)]">{g.title}</p>
-                  <p className="text-xs text-[var(--muted)]">
-                    {g.category} • {g.readTime}
+                <div className="min-w-0">
+                  <p className="font-semibold text-[#111111] truncate">{g.title}</p>
+                  <p className="mt-0.5 text-xs text-[#666666] truncate">
+                    {g.category} · {g.readTime}
                   </p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
+                    aria-label={`Edit ${g.title}`}
                     onClick={() => {
                       setEditingGuideId(g.id);
                       setGTitle(g.title);
@@ -2578,42 +2835,38 @@ export default function AdminDashboardPage() {
                       setGBody(guideSectionsToMarkdown(g));
                       setGPreview(false);
                       setGTranslations(g.translations || {});
+                      setGuideModalOpen(true);
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--surface)] cursor-pointer"
+                    className="inline-flex h-9 items-center gap-1 rounded-full border border-[#e5e5e2] bg-white px-3 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] cursor-pointer"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
-                    Edit
+                    <span className="hidden sm:inline">Edit</span>
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
-                      setBusy(true);
-                      try {
-                        await deleteTravelGuide(g.id);
-                        await loadAll();
-                        setMessage(`Deleted "${g.title}".`);
-                      } catch (err) {
-                        setError(err instanceof Error ? err.message : "Delete failed.");
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                  className="inline-flex items-center gap-1 self-start sm:self-auto rounded-full border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Delete
-                </button>
+                    aria-label={`Delete ${g.title}`}
+                    onClick={() =>
+                      setConfirmDelete({
+                        title: `Delete guide "${g.title}"?`,
+                        onConfirm: async () => {
+                          await deleteTravelGuide(g.id);
+                          await loadAll();
+                          setMessage(`Deleted "${g.title}".`);
+                        },
+                      })
+                    }
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               </div>
-            ))}
+              ))
+            )}
           </div>
-          {templesList.length > 0 && (
-            <div className="lg:col-span-12">
-              <AdminVideoForm temples={templesList} />
-            </div>
-          )}
         </div>
-      )}
+        );
+      })()}
 
       {activeTab === "community" && (
         <div className="mt-6">
@@ -2624,6 +2877,63 @@ export default function AdminDashboardPage() {
           />
         </div>
       )}
+
+      {/* Upload Gallery Video Modal */}
+      <AdminModal
+        open={videoModalOpen}
+        onClose={() => setVideoModalOpen(false)}
+        title="Upload Temple Video"
+        subtitle="Upload a short temple darshan or aarti video to Cloudinary CDN."
+        size="lg"
+      >
+        {templesList.length > 0 && <AdminVideoForm temples={templesList} />}
+      </AdminModal>
+
+      {/* Accessible Confirm Delete Modal */}
+      <AdminModal
+        open={Boolean(confirmDelete)}
+        onClose={() => setConfirmDelete(null)}
+        title="Confirm Delete"
+        subtitle="This action removes the record from Firestore immediately."
+        size="md"
+      >
+        {confirmDelete && (
+          <div className="space-y-4">
+            <p className="text-sm text-[#111111] font-medium">
+              {confirmDelete.title}
+            </p>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(null)}
+                className="rounded-full border border-[#e5e5e2] bg-white px-5 py-2 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  const target = confirmDelete;
+                  setConfirmDelete(null);
+                  setBusy(true);
+                  setError(null);
+                  try {
+                    await target.onConfirm();
+                  } catch (err) {
+                    setError(formatFirestoreError(err, "Delete failed."));
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+                className="rounded-full bg-red-600 px-5 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+              >
+                {busy ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          </div>
+        )}
+      </AdminModal>
     </div>
   );
 }

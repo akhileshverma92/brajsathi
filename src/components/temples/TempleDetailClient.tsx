@@ -174,7 +174,7 @@ function TempleDetailContent() {
             type="button"
             onClick={() => router.back()}
             aria-label="Go back"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[var(--foreground)] shadow-md backdrop-blur-sm hover:bg-white active:scale-95 transition-all cursor-pointer"
+            className="flex h-10 w-10 items-center justify-center rounded-full glass-bubble-btn text-[#111111] ios-press hover:bg-white cursor-pointer"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
@@ -184,7 +184,7 @@ function TempleDetailContent() {
               type="button"
               onClick={handleShare}
               aria-label="Share temple"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[var(--foreground)] shadow-md backdrop-blur-sm hover:bg-white active:scale-95 transition-all cursor-pointer"
+              className="flex h-10 w-10 items-center justify-center rounded-full glass-bubble-btn text-[#111111] ios-press hover:bg-white cursor-pointer"
             >
               {copied ? (
                 <Check className="h-4.5 w-4.5 text-emerald-700" />

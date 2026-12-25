@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   description:
     "Explore sacred temples, darshan timings, verified hotels, pure veg food, parking, and itineraries across Mathura (Braj) and pilgrimage cities in India.",
   keywords: [
-    "Braj Saarthi",
+    "TeerthWise",
     "Vrindavan Mathura",
     "Vrindavan Uttar Pradesh",
     "Vrindavan Prem Mandir",
