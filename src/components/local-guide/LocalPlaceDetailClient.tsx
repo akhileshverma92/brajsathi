@@ -19,6 +19,7 @@ import {
 import { fetchLocalPlaceById } from "@/lib/firestore-data";
 import { LocalPlace } from "@/types";
 import { SafeImage } from "@/components/shared/SafeImage";
+import { HeroMediaGallery } from "@/components/shared/HeroMediaGallery";
 import { SaveButton } from "@/components/shared/SaveButton";
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -110,45 +111,54 @@ export function LocalPlaceDetailClient() {
 
   return (
     <div className="mx-auto max-w-4xl pb-28 md:pb-14 sm:px-6 sm:pt-6">
-      {/* Hero Cover Image */}
-      <div className="relative h-60 sm:h-80 w-full overflow-hidden bg-[var(--surface-muted)] sm:rounded-[28px] sm:border sm:border-[var(--border)] shadow-[var(--shadow-card)]">
-        <SafeImage src={place.image} alt={place.name} />
-
-        <div className="absolute left-4 right-4 top-4 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            aria-label="Go back"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#111111] shadow-md hover:bg-[var(--surface-muted)] active:scale-95 transition-all cursor-pointer"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-
-          <div className="flex items-center gap-2">
+      {/* Hero Cover Image with Interactive Thumbnail Strip */}
+      <HeroMediaGallery
+        coverImage={place.image}
+        gallery={place.gallery?.map((g) => ({
+          url: g.url,
+          type: g.type,
+          caption: g.caption,
+        }))}
+        alt={place.name}
+        heightClass="h-60 sm:h-80"
+        className="sm:rounded-[28px] sm:border sm:border-[var(--border)]"
+        topOverlay={
+          <>
             <button
               type="button"
-              onClick={handleShare}
-              aria-label="Share place"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#111111] shadow-md hover:bg-[var(--surface-muted)] active:scale-95 transition-all cursor-pointer"
+              onClick={() => router.back()}
+              aria-label="Go back"
+              className="flex h-10 w-10 items-center justify-center rounded-full glass-bubble-btn text-[#111111] ios-press hover:bg-white cursor-pointer"
             >
-              {copied ? (
-                <Check className="h-4.5 w-4.5" />
-              ) : (
-                <Share2 className="h-4.5 w-4.5" />
-              )}
+              <ArrowLeft className="h-5 w-5" />
             </button>
-            <SaveButton
-              id={`local-${place.id}`}
-              type="local-place"
-              title={place.name}
-              subtitle={`${place.category} • ${place.destination}`}
-              image={place.image}
-              href={`/braj-verified/${place.id}`}
-              className="h-10 w-10 shadow-md"
-            />
-          </div>
-        </div>
-      </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleShare}
+                aria-label="Share place"
+                className="flex h-10 w-10 items-center justify-center rounded-full glass-bubble-btn text-[#111111] ios-press hover:bg-white cursor-pointer"
+              >
+                {copied ? (
+                  <Check className="h-4.5 w-4.5" />
+                ) : (
+                  <Share2 className="h-4.5 w-4.5" />
+                )}
+              </button>
+              <SaveButton
+                id={`local-${place.id}`}
+                type="local-place"
+                title={place.name}
+                subtitle={`${place.category} • ${place.destination}`}
+                image={place.image}
+                href={`/braj-verified/${place.id}`}
+                className="h-10 w-10 shadow-md"
+              />
+            </div>
+          </>
+        }
+      />
 
       {/* Clean White Content Sheet */}
       <div className="relative z-10 -mt-6 sm:mt-5 rounded-t-[28px] sm:rounded-[28px] sm:border sm:border-[var(--border)] bg-white px-4 pt-5 pb-8 sm:p-8 shadow-[var(--shadow-card)]">

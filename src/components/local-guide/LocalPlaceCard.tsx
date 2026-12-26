@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import {
   BadgeCheck,
@@ -11,56 +11,15 @@ import {
   Phone,
   Star,
 } from "lucide-react";
-import { fetchLocalPlaceReviews } from "@/lib/firestore-data";
-import { LocalPlace, LocalPlaceReview } from "@/types";
+import { useGetLocalPlaceReviewsQuery } from "@/store/api/teerthwiseApi";
+import { LocalPlace } from "@/types";
 import { SafeImage } from "@/components/shared/SafeImage";
 import { SaveButton } from "@/components/shared/SaveButton";
 import { getGoogleMapsUrl } from "@/lib/utils";
 
-interface ReviewSummary {
-  count: number;
-  avgRating: string | null;
-  latestText: string | null;
-  latestAuthor: string | null;
-}
-
-const reviewSummaryCache = new Map<string, Promise<ReviewSummary>>();
-
-function loadReviewSummary(placeId: string): Promise<ReviewSummary> {
-  const existing = reviewSummaryCache.get(placeId);
-  if (existing) return existing;
-
-  const promise = fetchLocalPlaceReviews(placeId)
-    .then((list: LocalPlaceReview[]) => {
-      const rated = list.filter((r) => typeof r.rating === "number");
-      const avgRating =
-        rated.length > 0
-          ? (
-              rated.reduce((sum, r) => sum + (r.rating ?? 0), 0) / rated.length
-            ).toFixed(1)
-          : null;
-      return {
-        count: list.length,
-        avgRating,
-        latestText: list[0]?.text ?? null,
-        latestAuthor: list[0]?.authorName ?? null,
-      };
-    })
-    .catch(() => ({
-      count: 0,
-      avgRating: null,
-      latestText: null,
-      latestAuthor: null,
-    }));
-
-  reviewSummaryCache.set(placeId, promise);
-  return promise;
-}
-
 function formatPriceLabel(raw?: string): string {
   const trimmed = raw?.trim();
   if (!trimmed) return "Varies";
-  // Prefix numeric ranges like "100-200" or "700 - 1000" with ₹
   if (/^\d[\d,]*\s*[-–]\s*\d[\d,]*$/.test(trimmed)) {
     return `₹${trimmed.replace(/\s*[-–]\s*/, "–")}`;
   }
@@ -76,20 +35,33 @@ function extractPhoneHref(raw?: string): string | null {
 export function LocalPlaceCard({ place }: { place: LocalPlace }) {
   const detailHref = `/braj-verified/${encodeURIComponent(place.id)}`;
   const reviewsHref = `${detailHref}?tab=reviews`;
-  const [summary, setSummary] = useState<ReviewSummary | null>(null);
 
-  useEffect(() => {
-    let mounted = true;
-    loadReviewSummary(place.id).then((data) => {
-      if (mounted) setSummary(data);
-    });
-    return () => {
-      mounted = false;
+  // Official RTK Query hook: cached & auto-invalidated on review add/delete
+  const { data: reviews = [] } = useGetLocalPlaceReviewsQuery(place.id);
+
+  const summary = useMemo(() => {
+    const rated = reviews.filter((r) => typeof r.rating === "number");
+    const avgRating =
+      rated.length > 0
+        ? (
+            rated.reduce((sum, r) => sum + (r.rating ?? 0), 0) / rated.length
+          ).toFixed(1)
+        : null;
+    return {
+      count: reviews.length,
+      avgRating,
+      latestText: reviews[0]?.text ?? null,
     };
-  }, [place.id]);
+  }, [reviews]);
 
   const phoneHref = extractPhoneHref(place.contactPlaceholder);
   const priceLabel = formatPriceLabel(place.priceRange);
+  const effectiveRating = summary.avgRating
+    ? Number(summary.avgRating)
+    : typeof place.rating === "number"
+      ? place.rating
+      : 0;
+  const showTrustedBadge = effectiveRating >= 3;
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-[26px] border border-[var(--border)] bg-white p-2 shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(0,0,0,0.07)]">
@@ -104,12 +76,14 @@ export function LocalPlaceCard({ place }: { place: LocalPlace }) {
           className="transition-transform duration-300 group-hover:scale-[1.03]"
         />
 
-        <div className="absolute left-2.5 top-2.5">
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#111111]/90 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
-            <BadgeCheck className="h-3.5 w-3.5" />
-            <span>Verified</span>
-          </span>
-        </div>
+        {showTrustedBadge && (
+          <div className="absolute left-2.5 top-2.5">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/95 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 shadow-xs backdrop-blur-xs">
+              <BadgeCheck className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Trusted</span>
+            </span>
+          </div>
+        )}
 
         <div
           className="absolute right-2.5 top-2.5"
@@ -146,12 +120,12 @@ export function LocalPlaceCard({ place }: { place: LocalPlace }) {
           >
             <Star
               className={
-                summary?.avgRating
+                summary.avgRating
                   ? "h-3 w-3 fill-[#111111] text-[#111111]"
                   : "h-3 w-3 text-[var(--muted)]"
               }
             />
-            {summary && summary.count > 0 ? (
+            {summary.count > 0 ? (
               <span>
                 {summary.avgRating || "New"}
                 <span className="ml-0.5 font-normal text-[var(--muted)]">
@@ -189,7 +163,7 @@ export function LocalPlaceCard({ place }: { place: LocalPlace }) {
         </div>
 
         {/* Optional Latest Real Review Quote */}
-        {summary && summary.count > 0 && summary.latestText && (
+        {summary.count > 0 && summary.latestText && (
           <Link
             href={reviewsHref}
             className="mt-2.5 flex items-start gap-2 rounded-2xl border border-[var(--border)] bg-white px-3 py-2 text-xs hover:bg-[#f7f7f6] transition-colors"

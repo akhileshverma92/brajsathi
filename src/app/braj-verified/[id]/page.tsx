@@ -19,14 +19,14 @@ export async function generateMetadata({
 
   if (!place) {
     return {
-      title: "Braj Verified Listing — Info, Contact & Reviews",
+      title: "Trusted Listing — Info, Contact & Reviews",
       description:
-        "Verified hotels, restaurants, parking, prasad shops, and dharamshalas across Vrindavan, Mathura, Barsana, Govardhan, and Nandgaon.",
+        "Trusted hotels, restaurants, parking, prasad shops, and dharamshalas across sacred pilgrimage cities.",
       alternates: { canonical: canonicalUrl },
     };
   }
 
-  const title = `${place.name} (${place.destination}) — ${place.category} | Braj Verified`;
+  const title = `${place.name} (${place.destination}) — ${place.category} | Trusted`;
   const description =
     place.description?.slice(0, 155) ||
     `${place.name} — verified ${place.category} in ${place.destination} with contact details, timings, and real visitor reviews.`;

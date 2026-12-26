@@ -7,11 +7,12 @@ import React, {
   useContext,
   useEffect,
   useMemo,
-  useState,
 } from "react";
 import { usePathname } from "next/navigation";
-import { fetchPlaces } from "@/lib/firestore-data";
 import { DEFAULT_PLACE, DEFAULT_PLACE_ID } from "@/lib/places";
+import { useGetPlacesQuery } from "@/store/api/teerthwiseApi";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { setSelectedPlaceSlug } from "@/store/slices/appSlice";
 import type { Place } from "@/types";
 
 const ACTIVE_PLACE_KEY = "teerthwise_active_place_v1";
@@ -71,56 +72,41 @@ function PlaceUrlSync({
 }
 
 export function PlaceProvider({ children }: { children: React.ReactNode }) {
-  const [places, setPlaces] = useState<Place[]>([DEFAULT_PLACE]);
-  const [selectedSlug, setSelectedSlug] = useState<string>("");
-  const [selectionChecked, setSelectionChecked] = useState(false);
-  const [placesLoading, setPlacesLoading] = useState(true);
+  const dispatch = useAppDispatch();
+  const selectedSlug = useAppSelector((s) => s.app.selectedPlaceSlug);
+  const selectionChecked = useAppSelector((s) => s.app.selectionChecked);
 
-  const loadPlaces = useCallback(async () => {
-    try {
-      const list = await fetchPlaces();
-      const activeOnly = list.filter((p) => p.is_active !== false);
-      if (activeOnly.length === 0) {
-        setPlaces([DEFAULT_PLACE]);
-      } else {
-        // Ensure Mathura (Braj) is always available alongside Firestore places
-        const hasDefault = activeOnly.some(
-          (p) =>
-            p.id.toLowerCase() === DEFAULT_PLACE_ID ||
-            p.slug.toLowerCase() === DEFAULT_PLACE_ID
-        );
-        setPlaces(hasDefault ? activeOnly : [DEFAULT_PLACE, ...activeOnly]);
+  // Official RTK Query cached Firestore read — deduplicated across the entire app
+  const { data: fetchedPlaces, isLoading, refetch } = useGetPlacesQuery();
+
+  const places = useMemo<Place[]>(() => {
+    const activeOnly = (fetchedPlaces || []).filter((p) => p.is_active !== false);
+    if (activeOnly.length === 0) return [DEFAULT_PLACE];
+    const hasDefault = activeOnly.some(
+      (p) =>
+        p.id.toLowerCase() === DEFAULT_PLACE_ID ||
+        p.slug.toLowerCase() === DEFAULT_PLACE_ID
+    );
+    return hasDefault ? activeOnly : [DEFAULT_PLACE, ...activeOnly];
+  }, [fetchedPlaces]);
+
+  const setActivePlace = useCallback(
+    (slugOrId: string) => {
+      const clean = slugOrId.trim().toLowerCase();
+      if (!clean) return;
+      dispatch(setSelectedPlaceSlug(clean));
+      try {
+        window.localStorage.setItem(ACTIVE_PLACE_KEY, clean);
+      } catch {
+        // Ignore storage errors
       }
-    } finally {
-      setPlacesLoading(false);
-    }
-  }, []);
+    },
+    [dispatch]
+  );
 
-  // Load saved choice from localStorage on mount (no default city on first visit)
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(ACTIVE_PLACE_KEY);
-      if (saved && saved.trim()) {
-        setSelectedSlug(saved.trim().toLowerCase());
-      }
-    } catch {
-      // Ignore storage errors
-    } finally {
-      setSelectionChecked(true);
-    }
-    loadPlaces();
-  }, [loadPlaces]);
-
-  const setActivePlace = useCallback((slugOrId: string) => {
-    const clean = slugOrId.trim().toLowerCase();
-    if (!clean) return;
-    setSelectedSlug(clean);
-    try {
-      window.localStorage.setItem(ACTIVE_PLACE_KEY, clean);
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
+  const refreshPlaces = useCallback(async () => {
+    await refetch();
+  }, [refetch]);
 
   const matchedPlace = useMemo(() => {
     if (!selectedSlug) return null;
@@ -142,8 +128,7 @@ export function PlaceProvider({ children }: { children: React.ReactNode }) {
         (p) =>
           p.id.toLowerCase() === DEFAULT_PLACE_ID ||
           p.slug.toLowerCase() === DEFAULT_PLACE_ID
-      ) ??
-      DEFAULT_PLACE
+      ) ?? DEFAULT_PLACE
     );
   }, [matchedPlace, places]);
 
@@ -154,18 +139,18 @@ export function PlaceProvider({ children }: { children: React.ReactNode }) {
       activePlaceId: activePlace.id,
       hasSelectedPlace,
       selectionChecked,
-      placesLoading,
+      placesLoading: isLoading,
       setActivePlace,
-      refreshPlaces: loadPlaces,
+      refreshPlaces,
     }),
     [
       places,
       activePlace,
       hasSelectedPlace,
       selectionChecked,
-      placesLoading,
+      isLoading,
       setActivePlace,
-      loadPlaces,
+      refreshPlaces,
     ]
   );
 

@@ -3,7 +3,7 @@
 import { Suspense, useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { BadgeCheck, Search } from "lucide-react";
-import { fetchLocalPlaces } from "@/lib/firestore-data";
+import { useLazyGetLocalPlacesPageQuery } from "@/store/api/teerthwiseApi";
 import { usePlace } from "@/components/shared/PlaceProvider";
 import { matchesPlaceId } from "@/lib/places";
 import { LocalPlace, LocalPlaceCategory } from "@/types";
@@ -11,6 +11,7 @@ import { LocalPlaceCard } from "@/components/local-guide/LocalPlaceCard";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { CardGridSkeleton } from "@/components/shared/LoadingSkeleton";
+import { LoadMorePagination } from "@/components/shared/LoadMorePagination";
 import { ClaimPlaceModal } from "@/components/shared/ClaimPlaceModal";
 import { cn } from "@/lib/utils";
 
@@ -33,17 +34,28 @@ function LocalGuideContent() {
   const { activePlaceId, activePlace } = usePlace();
   const cityLabel = activePlace?.name || "this city";
 
+  const [fetchPage, { isFetching: isLoadingMore }] =
+    useLazyGetLocalPlacesPageQuery();
   const [places, setPlaces] = useState<LocalPlace[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<"All" | LocalPlaceCategory>("All");
   const [selectedDestination, setSelectedDestination] = useState("All");
+  const [visibleCount, setVisibleCount] = useState(9);
 
+  // Initial Firestore read: fetches ONLY 9 documents (+1 sentinel) for fast load
   useEffect(() => {
     let mounted = true;
-    fetchLocalPlaces()
-      .then((l) => {
-        if (mounted) setPlaces(l);
+    setLoading(true);
+    fetchPage({ pageSize: 9, cursorId: null })
+      .unwrap()
+      .then((res) => {
+        if (!mounted) return;
+        setPlaces(res.items);
+        setNextCursor(res.nextCursor);
+        setHasMore(res.hasMore);
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -51,7 +63,27 @@ function LocalGuideContent() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [fetchPage]);
+
+  const handleLoadMore = async () => {
+    if (!hasMore || !nextCursor || isLoadingMore) return;
+    try {
+      const res = await fetchPage({ pageSize: 9, cursorId: nextCursor }).unwrap();
+      setPlaces((prev) => {
+        const seen = new Set(prev.map((p) => p.id));
+        return [...prev, ...res.items.filter((p) => !seen.has(p.id))];
+      });
+      setNextCursor(res.nextCursor);
+      setHasMore(res.hasMore);
+      setVisibleCount((c) => c + 9);
+    } catch {
+      // Keep existing items on transient error
+    }
+  };
+
+  useEffect(() => {
+    setVisibleCount(9);
+  }, [activePlaceId, search, selectedCategory, selectedDestination]);
 
   useEffect(() => {
     if (initialCat && categories.includes(initialCat)) {
@@ -164,7 +196,7 @@ function LocalGuideContent() {
             }
             description={
               placeScopedListings.length === 0
-                ? "Verified hotels, pure veg food, parking, and shops added for this city will appear here."
+                ? "Trusted hotels, pure veg food, parking, and shops added for this city will appear here."
                 : "Try selecting a different category or clearing your search."
             }
             onReset={
@@ -175,11 +207,24 @@ function LocalGuideContent() {
             }
           />
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((place) => (
-              <LocalPlaceCard key={place.id} place={place} />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {filtered.slice(0, visibleCount).map((place) => (
+                <LocalPlaceCard key={place.id} place={place} />
+              ))}
+            </div>
+            <LoadMorePagination
+              visibleCount={visibleCount}
+              totalCount={
+                hasMore
+                  ? Math.max(filtered.length, visibleCount + 9)
+                  : filtered.length
+              }
+              step={9}
+              itemLabel="places"
+              onLoadMore={handleLoadMore}
+            />
+          </>
         )}
       </div>
     </>
@@ -194,18 +239,12 @@ export default function LocalGuidePage() {
   return (
     <div className="mx-auto max-w-7xl px-4 pt-4 pb-28 sm:px-6 sm:pt-8 md:pb-14 lg:px-8">
       <div className="hidden sm:block">
-        <Breadcrumbs items={[{ label: `${cityLabel} Verified` }]} />
+        <Breadcrumbs items={[{ label: `${cityLabel} Trusted` }]} />
       </div>
       <div className="flex items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="font-serif text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">
-            {cityLabel} Verified
-          </h1>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#111111] px-2 py-0.5 text-[10px] font-semibold text-white sm:px-2.5 sm:text-[11px]">
-            <BadgeCheck className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-            <span>Trusted</span>
-          </span>
-        </div>
+        <h1 className="font-serif text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">
+          {cityLabel} Trusted
+        </h1>
 
         <button
           type="button"
@@ -216,7 +255,7 @@ export default function LocalGuidePage() {
         </button>
       </div>
       <p className="mt-1 hidden text-sm text-[var(--muted)] sm:block">
-        Verified hotels, pure veg dining, parking, prasad shops &amp; dharamshalas across {cityLabel}.
+        Trusted hotels, pure veg dining, parking, prasad shops &amp; dharamshalas across {cityLabel}.
       </p>
 
       <ClaimPlaceModal open={claimOpen} onClose={() => setClaimOpen(false)} />

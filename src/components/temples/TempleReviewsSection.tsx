@@ -16,6 +16,7 @@ import {
   voteTempleReview,
 } from "@/lib/firestore-data";
 import { useAppContext } from "@/components/shared/AppProviders";
+import { AdminModal } from "@/components/admin/AdminModal";
 import { TempleReview } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +42,7 @@ export function TempleReviewsSection({
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
   const [tag, setTag] = useState(REVIEW_TAGS[0]);
+  const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,6 +80,7 @@ export function TempleReviewsSection({
       });
       setReviews((prev) => [created, ...prev]);
       setText("");
+      setModalOpen(false);
     } catch (err) {
       setError(
         err instanceof Error
@@ -155,80 +158,105 @@ export function TempleReviewsSection({
 
   return (
     <section id="sec-reviews" className="scroll-mt-20 space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <h2 className="font-serif text-xl sm:text-2xl font-bold text-[var(--foreground)]">
-            Public Reviews &amp; Visitor Info
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#111111] truncate">
+            Reviews
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--muted)]">
-            Real updates from visitors at {templeName}. Vote whether an update is helpful.
+          <p className="mt-0.5 text-xs text-[var(--muted)] truncate">
+            {reviews.length} {reviews.length === 1 ? "update" : "updates"} from visitors
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--accent)]">
-          {reviews.length} {reviews.length === 1 ? "post" : "posts"}
-        </span>
+        <button
+          type="button"
+          onClick={() => setModalOpen(true)}
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#111111] px-4 text-xs font-semibold text-white ios-press hover:bg-[#262626] cursor-pointer"
+        >
+          <MessageSquarePlus className="h-3.5 w-3.5" />
+          <span>Write Review</span>
+        </button>
       </div>
 
-      {/* Post Form */}
-      {user ? (
-        <form
-          onSubmit={handleSubmit}
-          className="rounded-2xl border border-[var(--border)] bg-white p-4 shadow-xs space-y-3"
-        >
-          <div className="flex flex-wrap gap-1.5">
-            {REVIEW_TAGS.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setTag(item)}
-                className={cn(
-                  "rounded-full px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer",
-                  tag === item
-                    ? "bg-[var(--accent)] text-white"
-                    : "bg-[var(--background)] text-[var(--muted)] hover:text-[var(--foreground)]"
-                )}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
+      {/* Write Review Modal */}
+      <AdminModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={`Review ${templeName}`}
+        subtitle="Share live darshan wait times, crowd status or helpful tips."
+        size="md"
+      >
+        {user ? (
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            {error && (
+              <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {error}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-1.5">
+              {REVIEW_TAGS.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setTag(item)}
+                  className={cn(
+                    "rounded-full px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer",
+                    tag === item
+                      ? "bg-[#111111] text-white"
+                      : "bg-[#f2f2f0] text-[#555555] hover:text-[#111111]"
+                  )}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
 
-          <textarea
-            rows={3}
-            maxLength={1000}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={`Share live darshan wait time, crowd status, footwear/parking tips for ${templeName}...`}
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
-          />
+            <textarea
+              rows={4}
+              maxLength={1000}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={`Share live darshan wait time, crowd status, footwear/parking tips for ${templeName}...`}
+              className="w-full rounded-xl border border-[var(--border)] bg-[#f7f7f6] px-3.5 py-2.5 text-sm text-[#111111] placeholder:text-[var(--muted)] focus:border-[#111111] focus:bg-white focus:outline-none"
+            />
 
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-[var(--muted)]">
-              Posting as {user.displayName || user.email?.split("@")[0] || "Devotee"}
-            </span>
-            <button
-              type="submit"
-              disabled={submitting || text.trim().length < 3}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="text-[11px] text-[var(--muted)] truncate">
+                Posting as {user.displayName || user.email?.split("@")[0] || "Devotee"}
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="rounded-full border border-[#e5e5e2] bg-white px-4 py-2 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting || text.trim().length < 3}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#111111] px-4 text-xs font-semibold text-white hover:bg-[#262626] disabled:opacity-50 cursor-pointer"
+                >
+                  <MessageSquarePlus className="h-3.5 w-3.5" />
+                  <span>{submitting ? "Posting..." : "Post Update"}</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        ) : (
+          <div className="space-y-4 py-2 text-center">
+            <p className="text-sm text-[#555555]">
+              Sign in to share your visit experience or vote on updates for{" "}
+              <strong className="text-[#111111]">{templeName}</strong>.
+            </p>
+            <Link
+              href="/auth"
+              className="inline-flex h-10 items-center justify-center rounded-full bg-[#111111] px-6 text-xs font-semibold text-white hover:bg-[#262626]"
             >
-              <MessageSquarePlus className="h-3.5 w-3.5" />
-              <span>{submitting ? "Posting..." : "Post Update"}</span>
-            </button>
+              Sign In
+            </Link>
           </div>
-        </form>
-      ) : (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 shadow-xs">
-          <p className="text-xs sm:text-sm text-[var(--muted)]">
-            Sign in to share your visit experience or vote on community updates.
-          </p>
-          <Link
-            href="/auth"
-            className="inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
-          >
-            Sign In to Post
-          </Link>
-        </div>
-      )}
+        )}
+      </AdminModal>
 
       {error && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">

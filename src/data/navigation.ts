@@ -6,8 +6,8 @@ export interface NavItem {
 }
 
 export const mainNavItems: NavItem[] = [
-  { href: "/explore", labelKey: "explore" },
   { href: "/temples", labelKey: "temples" },
+  { href: "/explore", labelKey: "explore" },
   // { href: "/plan-yatra", labelKey: "planYatra" }, // Hidden for now
   { href: "/braj-verified", labelKey: "localGuide" },
   { href: "/travel-guide", labelKey: "travelGuide" },
@@ -65,7 +65,7 @@ export const translations: Record<
       explore: "Explore",
       temples: "Temples",
       planYatra: "Plan Yatra",
-      localGuide: "Verified Places",
+      localGuide: "Trusted",
       travelGuide: "Travel Guide",
       saved: "Saved",
       planShort: "Plan",
@@ -112,7 +112,7 @@ export const translations: Record<
       explore: "एक्सप्लोर",
       temples: "मंदिर",
       planYatra: "यात्रा प्लान",
-      localGuide: "वेरीफाइड स्थान",
+      localGuide: "भरोसेमंद",
       travelGuide: "यात्रा गाइड",
       saved: "सहेजे गए",
       planShort: "प्लान",

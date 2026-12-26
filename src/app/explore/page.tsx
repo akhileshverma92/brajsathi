@@ -3,15 +3,19 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { Map, LayoutGrid, AlertCircle } from "lucide-react";
-import { fetchDestinations, fetchTemples, getLastFirestoreError } from "@/lib/firestore-data";
+import {
+  useGetDestinationsQuery,
+  useGetTemplesQuery,
+} from "@/store/api/teerthwiseApi";
 import { usePlace } from "@/components/shared/PlaceProvider";
 import { matchesPlaceId } from "@/lib/places";
-import { AttractionCategory, Destination, Temple } from "@/types";
+import { AttractionCategory, Temple } from "@/types";
 import { DestinationCard } from "@/components/destinations/DestinationCard";
 import { TempleCard } from "@/components/temples/TempleCard";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { CardGridSkeleton } from "@/components/shared/LoadingSkeleton";
+import { LoadMorePagination } from "@/components/shared/LoadMorePagination";
 import { OpenSourceTempleMap } from "@/components/shared/OpenSourceTempleMap";
 import { cn } from "@/lib/utils";
 
@@ -26,30 +30,22 @@ const categories: ("All" | AttractionCategory)[] = [
 
 export default function ExplorePage() {
   const { activePlaceId, activePlace } = usePlace();
-  const [destinations, setDestinations] = useState<Destination[]>([]);
-  const [temples, setTemples] = useState<Temple[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [dbError, setDbError] = useState<string | null>(null);
+  const { data: destinations = [], isLoading: destLoading, error: destErr } =
+    useGetDestinationsQuery();
+  const { data: temples = [], isLoading: templesLoading, error: templesErr } =
+    useGetTemplesQuery();
+  const loading = destLoading || templesLoading;
+  const dbError =
+    (destErr && "message" in destErr ? destErr.message : null) ||
+    (templesErr && "message" in templesErr ? templesErr.message : null);
   const [selectedCategory, setSelectedCategory] = useState<"All" | AttractionCategory>("All");
   const [selectedMapArea, setSelectedMapArea] = useState<string>("All");
   const [viewMode, setViewMode] = useState<"grid" | "map">("grid");
+  const [visibleAttractions, setVisibleAttractions] = useState(9);
 
   useEffect(() => {
-    let mounted = true;
-    Promise.all([fetchDestinations(), fetchTemples()])
-      .then(([d, t]) => {
-        if (!mounted) return;
-        setDestinations(d);
-        setTemples(t);
-        setDbError(getLastFirestoreError());
-      })
-      .finally(() => {
-        if (mounted) setLoading(false);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
+    setVisibleAttractions(9);
+  }, [activePlaceId, selectedCategory]);
 
   const filteredDestinations = useMemo(() => {
     return destinations.filter((d) => {
@@ -338,11 +334,20 @@ export default function ExplorePage() {
             />
           </div>
         ) : (
-          <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {featuredAttractions.map((temple) => (
-              <TempleCard key={temple.id} temple={temple} />
-            ))}
-          </div>
+          <>
+            <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {featuredAttractions.slice(0, visibleAttractions).map((temple) => (
+                <TempleCard key={temple.id} temple={temple} />
+              ))}
+            </div>
+            <LoadMorePagination
+              visibleCount={visibleAttractions}
+              totalCount={featuredAttractions.length}
+              step={9}
+              itemLabel="attractions"
+              onLoadMore={() => setVisibleAttractions((c) => c + 9)}
+            />
+          </>
         )}
       </section>
     </div>

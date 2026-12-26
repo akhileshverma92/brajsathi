@@ -42,10 +42,8 @@ export function SaveButton({
         onClick={handleClick}
         aria-pressed={saved}
         className={cn(
-          "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors cursor-pointer",
-          saved
-            ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-            : "border-[var(--border)] bg-white text-[var(--foreground)] hover:bg-[var(--surface)]",
+          "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium glass-pill ios-press hover:bg-white cursor-pointer",
+          saved ? "text-[#111111]" : "text-[#111111]",
           className
         )}
       >
@@ -62,10 +60,8 @@ export function SaveButton({
       aria-label={saved ? `Remove ${title} from saved` : `Save ${title}`}
       aria-pressed={saved}
       className={cn(
-        "inline-flex h-9 w-9 items-center justify-center rounded-full border bg-white/95 backdrop-blur-sm shadow-sm transition-all cursor-pointer",
-        saved
-          ? "border-[var(--accent)] text-[var(--accent)]"
-          : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)]",
+        "inline-flex h-9 w-9 items-center justify-center rounded-full glass-bubble-btn ios-press hover:bg-white cursor-pointer",
+        saved ? "text-[#111111]" : "text-[#111111]/85 hover:text-[#111111]",
         className
       )}
     >

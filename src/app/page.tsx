@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -13,14 +13,13 @@ import {
   Store,
 } from "lucide-react";
 import {
-  fetchDestinations,
-  fetchLocalPlaces,
-  fetchTemples,
-  fetchTravelGuides,
-} from "@/lib/firestore-data";
+  useGetDestinationsQuery,
+  useGetLocalPlacesQuery,
+  useGetTemplesQuery,
+  useGetTravelGuidesQuery,
+} from "@/store/api/teerthwiseApi";
 import { usePlace } from "@/components/shared/PlaceProvider";
 import { matchesPlaceId } from "@/lib/places";
-import { Destination, LocalPlace, Temple, TravelGuide } from "@/types";
 import { HeroSection } from "@/components/home/HeroSection";
 import { SafeImage } from "@/components/shared/SafeImage";
 import { DestinationCard } from "@/components/destinations/DestinationCard";
@@ -40,7 +39,7 @@ const whyFeatures = [
   },
   {
     icon: Store,
-    title: "Verified Stays & Food",
+    title: "Trusted Stays & Food",
     description:
       "Trusted hotels, dharamshalas, pure veg dining, and parking with real visitor reviews.",
   },
@@ -67,35 +66,14 @@ const whyFeatures = [
 export default function HomePage() {
   const { activePlaceId, activePlace, hasSelectedPlace, selectionChecked, placesLoading } =
     usePlace();
-  const [destinations, setDestinations] = useState<Destination[]>([]);
-  const [temples, setTemples] = useState<Temple[]>([]);
-  const [localPlaces, setLocalPlaces] = useState<LocalPlace[]>([]);
-  const [guides, setGuides] = useState<TravelGuide[]>([]);
-  const [loading, setLoading] = useState(true);
   const [essentialsOpen, setEssentialsOpen] = useState(false);
 
-  useEffect(() => {
-    let mounted = true;
-    Promise.all([
-      fetchDestinations(),
-      fetchTemples(),
-      fetchLocalPlaces(),
-      fetchTravelGuides(),
-    ])
-      .then(([d, t, l, g]) => {
-        if (!mounted) return;
-        setDestinations(d);
-        setTemples(t);
-        setLocalPlaces(l);
-        setGuides(g);
-      })
-      .finally(() => {
-        if (mounted) setLoading(false);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  // Official RTK Query hooks: shared cache across Home, Explore, Temples & Trusted
+  const { data: destinations = [], isLoading: destLoading } = useGetDestinationsQuery();
+  const { data: temples = [], isLoading: templesLoading } = useGetTemplesQuery();
+  const { data: localPlaces = [], isLoading: localLoading } = useGetLocalPlacesQuery();
+  const { data: guides = [], isLoading: guidesLoading } = useGetTravelGuidesQuery();
+  const loading = destLoading || templesLoading || localLoading || guidesLoading;
 
   const cityDestinations = useMemo(
     () => destinations.filter((d) => matchesPlaceId(d.place_id, activePlaceId)),
@@ -348,7 +326,7 @@ export default function HomePage() {
               <div className="flex items-end justify-between gap-4">
                 <div>
                   <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--foreground)]">
-                    {activePlace.name} Verified Places
+                    {activePlace.name} Trusted Places
                   </h2>
                   <p className="mt-1 text-sm text-[var(--muted)]">
                     Trusted hotels, dharamshalas, pure veg dining &amp; parking.

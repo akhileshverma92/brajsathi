@@ -21,6 +21,14 @@ import {
   X,
 } from "lucide-react";
 import { AdminModal } from "@/components/admin/AdminModal";
+import {
+  DEFAULT_DETAILS,
+  EXPLORE_CATEGORIES,
+  PLACE_TYPES,
+  resolveDetailsKey,
+} from "@/components/admin/placeConfig";
+import { DynamicPlaceDetailsFields } from "@/components/admin/DynamicPlaceDetailsFields";
+import { MultiImageGalleryField } from "@/components/admin/MultiImageGalleryField";
 import { MandirIcon } from "@/components/shared/MandirIcon";
 import { SafeImage } from "@/components/shared/SafeImage";
 import { MarkdownContent } from "@/components/shared/MarkdownContent";
@@ -66,10 +74,13 @@ import {
   Destination,
   DestinationName,
   EarlyAccessEntry,
+  ExploreCategory,
   LocalPlace,
   LocalPlaceCategory,
   Place,
+  PlaceType,
   Temple,
+  TempleMediaItem,
   TranslationsMap,
   TravelGuide,
 } from "@/types";
@@ -170,6 +181,7 @@ export default function AdminDashboardPage() {
   const [dDesc, setDDesc] = useState("");
   const [dHistory, setDHistory] = useState("");
   const [dImage, setDImage] = useState("/images/destinations/vrindavan.svg");
+  const [dGallery, setDGallery] = useState<TempleMediaItem[]>([]);
   const [dBestTime, setDBestTime] = useState("October to March");
   const [dRail, setDRail] = useState("Mathura Junction");
   const [dDist, setDDist] = useState("14 km");
@@ -181,6 +193,14 @@ export default function AdminDashboardPage() {
 
   // Temple Form State (Full Detailed Info)
   const [editingTempleId, setEditingTempleId] = useState<string | null>(null);
+  const [placeTypeFilter, setPlaceTypeFilter] = useState<"all" | PlaceType>("all");
+  const [tPlaceType, setTPlaceType] = useState<PlaceType>("temple");
+  const [tExploreCategory, setTExploreCategory] = useState<ExploreCategory>("ghats");
+  const [tDetails, setTDetails] = useState<Record<string, unknown>>({ ...DEFAULT_DETAILS.temple });
+  const [tDetailsCache, setTDetailsCache] = useState<Record<string, Record<string, unknown>>>({});
+  const [tFellowNotesLines, setTFellowNotesLines] = useState("");
+  const [tVerifiedBy, setTVerifiedBy] = useState<"team" | "fellow" | "none">("none");
+  const [tBestTimeOfDay, setTBestTimeOfDay] = useState<string>("morning");
   const [tName, setTName] = useState("");
   const [tDest, setTDest] = useState<DestinationName>("Vrindavan");
   const [tPlaceId, setTPlaceId] = useState<string>(DEFAULT_PLACE_ID);
@@ -264,6 +284,7 @@ export default function AdminDashboardPage() {
   const [lLat, setLLat] = useState("");
   const [lLng, setLLng] = useState("");
   const [lImage, setLImage] = useState("/images/local-places/prasad.svg");
+  const [lGallery, setLGallery] = useState<TempleMediaItem[]>([]);
   const [lTranslations, setLTranslations] = useState<TranslationsMap>({});
 
   // Travel Guide Form State
@@ -369,6 +390,7 @@ export default function AdminDashboardPage() {
         description: dDesc.trim() || `Sacred town of ${dName} in Braj Bhoomi.`,
         history: dHistory.trim() || dDesc.trim() || `${dName} in Braj.`,
         image: dImage.trim() || "/images/destinations/vrindavan.svg",
+        ...(dGallery.length > 0 ? { gallery: dGallery } : {}),
         attractionCount: templesList.filter((t) => t.destination === dName).length,
         bestTimeToVisit: dBestTime.trim() || "October to March",
         nearestRailStation: dRail.trim() || "Mathura Junction",
@@ -389,6 +411,7 @@ export default function AdminDashboardPage() {
       setDDesc("");
       setDHistory("");
       setDHighlights("");
+      setDGallery([]);
       setDTranslations({});
       setDestModalOpen(false);
       await loadAll();
@@ -448,8 +471,43 @@ export default function AdminDashboardPage() {
     };
   };
 
+  const handleModalTypeChange = (nextType: PlaceType) => {
+    const prevKey = resolveDetailsKey(tPlaceType, tExploreCategory);
+    const nextKey = resolveDetailsKey(nextType, tExploreCategory);
+    const nextCache = { ...tDetailsCache, [prevKey]: tDetails };
+    setTDetailsCache(nextCache);
+    setTPlaceType(nextType);
+    setTDetails({ ...DEFAULT_DETAILS[nextKey], ...(nextCache[nextKey] || {}) });
+  };
+
+  const handleModalExploreCategoryChange = (nextCat: ExploreCategory) => {
+    const prevKey = resolveDetailsKey(tPlaceType, tExploreCategory);
+    const nextCache = { ...tDetailsCache, [prevKey]: tDetails };
+    setTDetailsCache(nextCache);
+    setTExploreCategory(nextCat);
+    setTDetails({ ...DEFAULT_DETAILS[nextCat], ...(nextCache[nextCat] || {}) });
+  };
+
   const loadTempleIntoForm = (t: Temple, idOverride?: string | null) => {
     setEditingTempleId(idOverride !== undefined ? idOverride : t.id);
+    const loadedType: PlaceType =
+      t.placeType === "explore" || t.placeType === "trusted"
+        ? t.placeType
+        : "temple";
+    const loadedCat: ExploreCategory = EXPLORE_CATEGORIES.some(
+      (c) => c.value === t.exploreCategory
+    )
+      ? (t.exploreCategory as ExploreCategory)
+      : "ghats";
+    const key = resolveDetailsKey(loadedType, loadedCat);
+    const mergedDetails = { ...DEFAULT_DETAILS[key], ...(t.details || {}) };
+    setTPlaceType(loadedType);
+    setTExploreCategory(loadedCat);
+    setTDetails(mergedDetails);
+    setTDetailsCache({ [key]: mergedDetails });
+    setTFellowNotesLines((t.fellowNotes || []).join("\n"));
+    setTVerifiedBy(t.verifiedBy || "none");
+    setTBestTimeOfDay(t.bestTimeOfDay || "morning");
     setTName(t.name);
     setTPlaceId(t.place_id || DEFAULT_PLACE_ID);
     setTDest(t.destination);
@@ -527,8 +585,16 @@ export default function AdminDashboardPage() {
     setMessage(`Autofilled temple form for "${t.name}". Review and click Save Temple.`);
   };
 
-  const resetTempleForm = () => {
+  const resetTempleForm = (initialType: PlaceType = "temple") => {
+    const key = resolveDetailsKey(initialType, "ghats");
     setEditingTempleId(null);
+    setTPlaceType(initialType);
+    setTExploreCategory("ghats");
+    setTDetails({ ...DEFAULT_DETAILS[key] });
+    setTDetailsCache({});
+    setTFellowNotesLines("");
+    setTVerifiedBy("none");
+    setTBestTimeOfDay("morning");
     setTPlaceId(
       selectedCityFilter === "all" ? DEFAULT_PLACE_ID : selectedCityFilter
     );
@@ -658,6 +724,15 @@ export default function AdminDashboardPage() {
         slug: slugify(safeStr(tName, "temple")),
         name: safeStr(tName, "Temple"),
         place_id: tPlaceId || DEFAULT_PLACE_ID,
+        placeType: tPlaceType,
+        ...(tPlaceType === "explore" ? { exploreCategory: tExploreCategory } : {}),
+        details: tDetails,
+        bestTimeOfDay: tBestTimeOfDay,
+        fellowNotes: tFellowNotesLines
+          .split("\n")
+          .map((l) => l.trim())
+          .filter(Boolean),
+        verifiedBy: tVerifiedBy,
         destination: tDest,
         description: safeStr(tDesc) || `${safeStr(tName)} in ${tDest}.`,
         history:
@@ -804,6 +879,7 @@ export default function AdminDashboardPage() {
         rating: 4.5,
         verificationStatus: "verified",
         highlights: [lCat, lDest],
+        ...(lGallery.length > 0 ? { gallery: lGallery } : {}),
         mapQuery: `${lName.trim()} ${lDest}`,
         ...(compactTranslations(lTranslations)
           ? { translations: compactTranslations(lTranslations) }
@@ -814,6 +890,7 @@ export default function AdminDashboardPage() {
       setLName("");
       setLLocation("");
       setLDesc("");
+      setLGallery([]);
       setLTranslations({});
       setLocalModalOpen(false);
       await loadAll();
@@ -1173,6 +1250,7 @@ export default function AdminDashboardPage() {
                 setDDesc(String(raw.description || ""));
                 setDHistory(String(raw.history || ""));
                 setDImage(String(raw.image || `/images/destinations/${validName.toLowerCase()}.svg`));
+                setDGallery(Array.isArray(raw.gallery) ? raw.gallery : []);
                 setDBestTime(String(raw.bestTimeToVisit || "October to March"));
                 setDRail(String(raw.nearestRailStation || "Mathura Junction"));
                 setDDist(String(raw.distanceFromMathura || "14 km"));
@@ -1332,6 +1410,15 @@ export default function AdminDashboardPage() {
                 />
               </label>
             </div>
+            <MultiImageGalleryField
+              label="Destination Photos (Multiple)"
+              folder="destinations"
+              items={dGallery}
+              onChange={setDGallery}
+              coverUrl={dImage}
+              onSetCover={setDImage}
+              disabled={busy}
+            />
             <TranslationsEditor
               entityKind="destination"
               value={dTranslations}
@@ -1398,6 +1485,7 @@ export default function AdminDashboardPage() {
                       setDRail(d.nearestRailStation);
                       setDDist(d.distanceFromMathura);
                       setDHighlights((d.highlights || []).join("\n"));
+                      setDGallery(d.gallery || []);
                       setDTranslations(d.translations || {});
                       setDestModalOpen(true);
                     }}
@@ -1432,13 +1520,17 @@ export default function AdminDashboardPage() {
         );
       })()}
 
-      {/* Tab 2: Manage Temples */}
+      {/* Tab 2: Manage Temples & Explore Spots (Unified Core + Dynamic Block) */}
       {activeTab === "temples" && (() => {
         const q = listSearch.trim().toLowerCase();
         const filteredTemples = templesList.filter((t) => {
           if (selectedCityFilter !== "all" && !matchesPlaceId(t.place_id, selectedCityFilter)) return false;
+          const recordType: PlaceType =
+            t.placeType === "explore" || t.placeType === "trusted" ? t.placeType : "temple";
+          if (placeTypeFilter !== "all" && recordType !== placeTypeFilter) return false;
           return !q || t.name.toLowerCase().includes(q) || t.destination.toLowerCase().includes(q) || t.category.toLowerCase().includes(q);
         });
+        const activeDetailsKey = resolveDetailsKey(tPlaceType, tExploreCategory);
         return (
         <div className="mt-6 space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1448,12 +1540,12 @@ export default function AdminDashboardPage() {
                 type="search"
                 value={listSearch}
                 onChange={(e) => setListSearch(e.target.value)}
-                placeholder="Search temples, areas or type..."
-                aria-label="Search temples"
+                placeholder="Search temples, explore spots or areas..."
+                aria-label="Search temples and explore spots"
                 className="h-10 w-full rounded-full border border-[#e5e5e2] bg-white pl-10 pr-4 text-sm text-[#111111] placeholder:text-[#888888] focus:border-[#111111] focus:outline-none"
               />
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               {templesList.length > 0 && (
                 <button
                   type="button"
@@ -1461,13 +1553,24 @@ export default function AdminDashboardPage() {
                   className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#e5e5e2] bg-white px-4 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] transition-colors cursor-pointer"
                 >
                   <Video className="h-3.5 w-3.5" />
-                  <span>Upload Video</span>
+                  <span>Video</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => {
-                  resetTempleForm();
+                  resetTempleForm("explore");
+                  setTempleModalOpen(true);
+                }}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#111111] bg-white px-4 text-xs font-semibold text-[#111111] hover:bg-[#f2f2f0] active:scale-[0.98] transition-all cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add Explore Spot</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  resetTempleForm("temple");
                   setTempleModalOpen(true);
                 }}
                 className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#111111] px-5 text-xs font-semibold text-white hover:bg-[#2a2a2a] active:scale-[0.98] transition-all cursor-pointer"
@@ -1478,17 +1581,138 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
+          {/* Type Filter Pills: All | Temples | Explore | Trusted */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { value: "all", label: "All" },
+                { value: "temple", label: "Temples" },
+                { value: "explore", label: "Explore" },
+                { value: "trusted", label: "Trusted" },
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.value}
+                type="button"
+                onClick={() => setPlaceTypeFilter(pill.value)}
+                className={cn(
+                  "h-8 rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer",
+                  placeTypeFilter === pill.value
+                    ? "border-[#111111] bg-[#111111] text-white"
+                    : "border-[#e5e5e2] bg-white text-[#555555] hover:bg-[#f2f2f0] hover:text-[#111111]"
+                )}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+
           <AdminModal
             open={templeModalOpen}
             onClose={() => setTempleModalOpen(false)}
-            title={editingTempleId ? "Edit Detailed Temple" : "Add Detailed Temple"}
-            subtitle="Paste JSON to autofill or enter temple timings, rules, coordinates and media."
+            title={
+              editingTempleId
+                ? `Edit ${PLACE_TYPES.find((p) => p.value === tPlaceType)?.label || "Entry"}`
+                : `Add ${PLACE_TYPES.find((p) => p.value === tPlaceType)?.label || "Entry"}`
+            }
+            subtitle="Shared Core fields + dynamic category block saved cleanly in Firestore."
             size="xl"
           >
           <form
             onSubmit={handleSaveTemple}
             className="space-y-4"
           >
+            {/* Layer 0: Type + Category Segmented Switcher */}
+            <div className="rounded-2xl border border-[#e5e5e2] bg-[#f7f7f6] p-3 space-y-2.5">
+              <div className="grid grid-cols-3 gap-1 rounded-full bg-white p-1 border border-[#e5e5e2]">
+                {PLACE_TYPES.map((pt) => (
+                  <button
+                    key={pt.value}
+                    type="button"
+                    onClick={() => handleModalTypeChange(pt.value)}
+                    className={cn(
+                      "rounded-full py-1.5 text-xs font-semibold transition-all cursor-pointer",
+                      tPlaceType === pt.value
+                        ? "bg-[#111111] text-white shadow-xs"
+                        : "text-[#555555] hover:text-[#111111]"
+                    )}
+                  >
+                    {pt.label}
+                  </button>
+                ))}
+              </div>
+              {tPlaceType === "explore" && (
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#555555] mb-1">
+                    Explore Category
+                  </label>
+                  <select
+                    value={tExploreCategory}
+                    onChange={(e) =>
+                      handleModalExploreCategoryChange(e.target.value as ExploreCategory)
+                    }
+                    className="w-full rounded-xl border border-[#e5e5e2] bg-white px-3 py-2 text-xs font-semibold text-[#111111]"
+                  >
+                    {EXPLORE_CATEGORIES.map((cat) => (
+                      <option key={cat.value} value={cat.value}>
+                        {cat.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 pt-0.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#555555] mb-1">
+                    Best Time of Day
+                  </label>
+                  <select
+                    value={tBestTimeOfDay}
+                    onChange={(e) => setTBestTimeOfDay(e.target.value)}
+                    className="w-full rounded-xl border border-[#e5e5e2] bg-white px-3 py-1.5 text-xs text-[#111111]"
+                  >
+                    <option value="morning">Morning</option>
+                    <option value="afternoon">Afternoon</option>
+                    <option value="sunset">Sunset</option>
+                    <option value="night">Night</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#555555] mb-1">
+                    Verified By
+                  </label>
+                  <select
+                    value={tVerifiedBy}
+                    onChange={(e) =>
+                      setTVerifiedBy(e.target.value as "team" | "fellow" | "none")
+                    }
+                    className="w-full rounded-xl border border-[#e5e5e2] bg-white px-3 py-1.5 text-xs text-[#111111]"
+                  >
+                    <option value="none">Not yet verified</option>
+                    <option value="team">TeerthWise Team</option>
+                    <option value="fellow">TeerthWise Fellow</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Layer B: Dynamic Category Specifics Block */}
+            <div className="rounded-2xl border border-[#e5e5e2] bg-white p-3.5 space-y-2.5">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#111111]">
+                Category Specifics —{" "}
+                {tPlaceType === "temple"
+                  ? "Temple"
+                  : tPlaceType === "trusted"
+                    ? "Trusted Listing"
+                    : EXPLORE_CATEGORIES.find((c) => c.value === tExploreCategory)?.label ||
+                      "Explore"}
+              </p>
+              <DynamicPlaceDetailsFields
+                activeKey={activeDetailsKey}
+                value={tDetails}
+                onChange={(patch) => setTDetails((prev) => ({ ...prev, ...patch }))}
+              />
+            </div>
 
             <JsonAutofillBox
               label="Paste Temple JSON (Autofill or Bulk Import)"
@@ -2118,7 +2342,34 @@ export default function AdminDashboardPage() {
               onChange={setTTranslations}
             />
 
-            {/* Temple Gallery (Photo & Video CDN URLs) */}
+            {/* Temple Gallery (Multi-Image Upload + Video/CDN URLs) */}
+            <MultiImageGalleryField
+              label="Upload Multiple Photos"
+              folder="temples"
+              items={tGalleryLines
+                .split("\n")
+                .map((l) => l.trim())
+                .filter(Boolean)
+                .map((line) => {
+                  const [url, typeRaw, caption] = line.split("|").map((s) => s.trim());
+                  return {
+                    url,
+                    type: typeRaw === "video" ? ("video" as const) : ("image" as const),
+                    ...(caption ? { caption } : {}),
+                  };
+                })}
+              onChange={(next) =>
+                setTGalleryLines(
+                  next
+                    .map((g) => [g.url, g.type, g.caption].filter(Boolean).join(" | "))
+                    .join("\n")
+                )
+              }
+              coverUrl={tImage}
+              onSetCover={setTImage}
+              disabled={busy}
+            />
+
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/60 p-3.5 space-y-2">
               <label className="block text-xs font-semibold text-[var(--foreground)]">
                 Photos &amp; Videos Gallery (CDN URLs, 1 per line)
@@ -2149,6 +2400,20 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
+            {/* Fellow Notes */}
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-[var(--muted)]">
+                Fellow Notes (local ground-reality bullets, 1 per line)
+              </label>
+              <textarea
+                rows={2}
+                value={tFellowNotesLines}
+                onChange={(e) => setTFellowNotesLines(e.target.value)}
+                placeholder="e.g., Avoid VIP touts near gate 2.\nMorning 7–8 AM has shortest queue."
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+              />
+            </div>
+
             <div className="flex gap-2 pt-3 border-t border-[#ecece9]">
               <button
                 type="submit"
@@ -2156,7 +2421,13 @@ export default function AdminDashboardPage() {
                 className="flex-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#111111] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2a2a2a] cursor-pointer disabled:opacity-60"
               >
                 <Plus className="h-4 w-4" />
-                <span>{busy ? "Saving..." : editingTempleId ? "Update Temple" : "Save Temple"}</span>
+                <span>
+                  {busy
+                    ? "Saving..."
+                    : editingTempleId
+                      ? `Update ${PLACE_TYPES.find((p) => p.value === tPlaceType)?.label || "Entry"}`
+                      : `Save ${PLACE_TYPES.find((p) => p.value === tPlaceType)?.label || "Entry"}`}
+                </span>
               </button>
               <button
                 type="button"
@@ -2190,6 +2461,11 @@ export default function AdminDashboardPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <p className="font-semibold text-[#111111] truncate">{t.name}</p>
+                      <span className="rounded-full bg-[#111111] px-2 py-0.5 text-[10px] font-semibold capitalize text-white">
+                        {t.placeType === "explore"
+                          ? t.exploreCategory || "explore"
+                          : t.placeType || "temple"}
+                      </span>
                       <span
                         className={cn(
                           "rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize",
@@ -2498,6 +2774,15 @@ export default function AdminDashboardPage() {
                 className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-xs"
               />
             </div>
+            <MultiImageGalleryField
+              label="Place Photos (Multiple)"
+              folder="local-places"
+              items={lGallery}
+              onChange={setLGallery}
+              coverUrl={lImage}
+              onSetCover={setLImage}
+              disabled={busy}
+            />
             <TranslationsEditor
               entityKind="localPlace"
               value={lTranslations}
@@ -2566,6 +2851,13 @@ export default function AdminDashboardPage() {
                       setLLat(typeof p.latitude === "number" ? String(p.latitude) : "");
                       setLLng(typeof p.longitude === "number" ? String(p.longitude) : "");
                       setLImage(p.image);
+                      setLGallery(
+                        (p.gallery || []).map((g) => ({
+                          url: g.url,
+                          type: g.type === "video" ? "video" : "image",
+                          ...(g.caption ? { caption: g.caption } : {}),
+                        }))
+                      );
                       setLTranslations(p.translations || {});
                       setLocalModalOpen(true);
                     }}

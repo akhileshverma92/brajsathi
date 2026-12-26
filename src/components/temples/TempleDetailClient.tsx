@@ -26,6 +26,7 @@ import {
 import { fetchPublishedTempleVideos, fetchTempleBySlug } from "@/lib/firestore-data";
 import { Temple, TempleGalleryVideo, TempleMediaItem } from "@/types";
 import { SafeImage } from "@/components/shared/SafeImage";
+import { HeroMediaGallery } from "@/components/shared/HeroMediaGallery";
 import { SaveButton } from "@/components/shared/SaveButton";
 import { VerificationBadge } from "@/components/shared/VerificationBadge";
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
@@ -163,52 +164,49 @@ function TempleDetailContent() {
 
   return (
     <div className="mx-auto max-w-5xl pb-28 md:pb-14 sm:px-6 lg:px-8 sm:pt-6">
-      {/* Hero Cover Image with Floating Back, Share & Save */}
-      <div className="relative h-60 sm:h-84 lg:h-[400px] w-full overflow-hidden bg-[var(--surface-muted)] sm:rounded-[30px] shadow-[var(--shadow-card)]">
-        <SafeImage src={temple.image} alt={temple.name} />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/10 to-black/25" />
-
-        {/* Top Overlay Controls */}
-        <div className="absolute left-4 right-4 top-4 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            aria-label="Go back"
-            className="flex h-10 w-10 items-center justify-center rounded-full glass-bubble-btn text-[#111111] ios-press hover:bg-white cursor-pointer"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-
-          <div className="flex items-center gap-2.5">
+      {/* Hero Cover Image with Interactive Thumbnail Strip */}
+      <HeroMediaGallery
+        coverImage={temple.image}
+        gallery={temple.gallery}
+        alt={temple.name}
+        heightClass="h-60 sm:h-84 lg:h-[400px]"
+        topOverlay={
+          <>
             <button
               type="button"
-              onClick={handleShare}
-              aria-label="Share temple"
+              onClick={() => router.back()}
+              aria-label="Go back"
               className="flex h-10 w-10 items-center justify-center rounded-full glass-bubble-btn text-[#111111] ios-press hover:bg-white cursor-pointer"
             >
-              {copied ? (
-                <Check className="h-4.5 w-4.5 text-emerald-700" />
-              ) : (
-                <Share2 className="h-4.5 w-4.5" />
-              )}
+              <ArrowLeft className="h-5 w-5" />
             </button>
-            <SaveButton
-              id={`temple-${temple.id}`}
-              type="temple"
-              title={temple.name}
-              subtitle={`${temple.destination} • ${temple.category}`}
-              image={temple.image}
-              href={`/temples/${temple.slug}`}
-              className="h-10 w-10 shadow-md"
-            />
-          </div>
-        </div>
 
-        {/* Verified Badge on bottom-left of temple image (cleared above overlapping sheet on mobile) */}
-        <div className="absolute left-4 bottom-9 sm:bottom-4 z-20">
-          <VerificationBadge status={temple.verificationStatus} />
-        </div>
-      </div>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleShare}
+                aria-label="Share temple"
+                className="flex h-10 w-10 items-center justify-center rounded-full glass-bubble-btn text-[#111111] ios-press hover:bg-white cursor-pointer"
+              >
+                {copied ? (
+                  <Check className="h-4.5 w-4.5 text-emerald-700" />
+                ) : (
+                  <Share2 className="h-4.5 w-4.5" />
+                )}
+              </button>
+              <SaveButton
+                id={`temple-${temple.id}`}
+                type="temple"
+                title={temple.name}
+                subtitle={`${temple.destination} • ${temple.category}`}
+                image={temple.image}
+                href={`/temples/${temple.slug}`}
+                className="h-10 w-10 shadow-md"
+              />
+            </div>
+          </>
+        }
+      />
 
       {/* Overlapping Rounded Content Sheet */}
       <div className="relative z-10 -mt-6 rounded-t-[28px] sm:rounded-[28px] sm:mt-6 bg-[var(--background)] sm:bg-white sm:border sm:border-[var(--border)] sm:shadow-[var(--shadow-card)] px-4 pt-6 pb-8 sm:p-8">
@@ -268,9 +266,12 @@ function TempleDetailContent() {
         {/* Tab 1: Overview — Calm, Scannable Monochrome Layout */}
         {activeTab === "overview" && (
           <div className="mt-4 space-y-5 sm:mt-5 sm:space-y-6">
-            {/* 1. Standard TeerthWise 5-Point Check Card */}
+            {/* 1. Standard TeerthWise Quick Check Card (Single source of truth for Winter/Summer Timings) */}
             <FivePointCheckCard
               timings={`${temple.morningTiming} · ${temple.eveningTiming}`}
+              morningTiming={temple.morningTiming}
+              eveningTiming={temple.eveningTiming}
+              seasonalTimings={temple.timingsBreakdown}
               lastVerifiedAt={temple.verification?.lastVerifiedAt ?? temple.lastUpdated}
               crowdLevel={
                 temple.visitGuide?.crowdInformation ||
@@ -281,130 +282,36 @@ function TempleDetailContent() {
                 temple.lastMileAccess?.stationExitGate ||
                 temple.howToReach?.parkingInformation ||
                 temple.howToReach?.nearestRailwayStation ||
-                "Auto / e-rickshaw access; confirm local barricades"
+                "Park outside congested temple lanes and continue on foot or by permitted local transport."
               }
-              nearestVerifiedLabel={`Browse verified stays & veg food in ${temple.destination}`}
+              nearestVerifiedLabel="Browse trusted stays & veg food"
+              nearestVerifiedSubLabel={temple.destination}
               nearestVerifiedHref="/braj-verified"
               keyRules={
                 temple.templeRules?.[0] ||
                 temple.visitorPolicies?.mobilePhones ||
                 temple.visitorPolicies?.dressCode ||
-                "Modest attire recommended; follow temple staff guidance."
+                "Follow the queue system and instructions given by temple staff."
               }
             />
 
-            {/* 3. Darshan Timings (Summer / Winter Switcher) */}
-            <section id="sec-timings" className="scroll-mt-20 space-y-3">
-              {(() => {
-                const seasons = temple.timingsBreakdown || [];
-                const hasSeasonalTabs = seasons.length > 1;
-                const safeIdx =
-                  activeSeasonIndex < seasons.length ? activeSeasonIndex : 0;
-                const activeSeason = seasons[safeIdx];
-                const displayMorning = activeSeason?.morning || temple.morningTiming;
-                const displayEvening = activeSeason?.evening || temple.eveningTiming;
-
-                return (
-                  <div className="overflow-hidden rounded-3xl border border-[var(--border)] bg-white">
-                    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--border)] bg-[#fafaf9] px-4 py-3 sm:px-5">
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-[#111111]" />
-                        <h2 className="text-sm sm:text-base font-semibold text-[#111111]">
-                          Darshan Timings
-                        </h2>
-                      </div>
-
-                      {hasSeasonalTabs ? (
-                        <div
-                          role="tablist"
-                          aria-label="Select season timings"
-                          className="inline-flex items-center rounded-full border border-[var(--border)] bg-white p-0.5"
-                        >
-                          {seasons.map((slot, idx) => {
-                            const isActive = idx === safeIdx;
-                            return (
-                              <button
-                                key={`${slot.season}-${idx}`}
-                                type="button"
-                                role="tab"
-                                aria-selected={isActive}
-                                onClick={() => setActiveSeasonIndex(idx)}
-                                className={cn(
-                                  "rounded-full px-3 py-1 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
-                                  isActive
-                                    ? "bg-[#111111] text-white"
-                                    : "text-[#525252] hover:text-[#111111]"
-                                )}
-                              >
-                                {slot.season}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      ) : activeSeason?.season ? (
-                        <span className="rounded-full bg-white border border-[var(--border)] px-2.5 py-0.5 text-[11px] font-medium text-[#111111]">
-                          {activeSeason.season}
-                        </span>
-                      ) : null}
-                    </div>
-
-                    <div className="grid grid-cols-1 divide-y divide-[var(--border)] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-                      <div className="flex items-center gap-3 px-4 py-4 sm:px-5">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f7f7f6] text-[#111111]">
-                          <Sun className="h-4 w-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
-                            Morning
-                          </p>
-                          <p className="mt-0.5 text-sm font-semibold text-[#111111] break-words">
-                            {displayMorning}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3 px-4 py-4 sm:px-5">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f7f7f6] text-[#111111]">
-                          <Moon className="h-4 w-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
-                            Evening
-                          </p>
-                          <p className="mt-0.5 text-sm font-semibold text-[#111111] break-words">
-                            {displayEvening}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {activeSeason?.note &&
-                      !/confirm\s+(live\s+)?(darshan\s+)?locally/i.test(activeSeason.note) && (
-                        <p className="border-t border-[var(--border)] bg-[#fafaf9] px-4 py-2.5 text-xs leading-relaxed text-[var(--muted)] sm:px-5">
-                          {activeSeason.note}
-                        </p>
-                      )}
-                  </div>
-                );
-              })()}
-
-              {/* Compact 3-Item Quick Fact Line */}
-              <div className="flex flex-wrap gap-2 pt-1 text-xs">
+            {/* Compact 3-Item Quick Fact Line */}
+            <div className="flex flex-wrap gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[#fafaf9] px-3 py-1.5 font-medium text-[#111111]">
+                <Ticket className="h-3.5 w-3.5 text-[var(--muted)]" />
+                <span>{temple.entryFee}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[#fafaf9] px-3 py-1.5 font-medium text-[#111111]">
+                <Compass className="h-3.5 w-3.5 text-[var(--muted)]" />
+                <span>{temple.category}</span>
+              </span>
+              {temple.bestVisitingTime && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[#fafaf9] px-3 py-1.5 font-medium text-[#111111]">
-                  <Ticket className="h-3.5 w-3.5 text-[var(--muted)]" />
-                  <span>{temple.entryFee}</span>
+                  <Clock className="h-3.5 w-3.5 text-[var(--muted)]" />
+                  <span>Best: {temple.bestVisitingTime}</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[#fafaf9] px-3 py-1.5 font-medium text-[#111111]">
-                  <Compass className="h-3.5 w-3.5 text-[var(--muted)]" />
-                  <span>{temple.category}</span>
-                </span>
-                {temple.bestVisitingTime && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[#fafaf9] px-3 py-1.5 font-medium text-[#111111]">
-                    <Clock className="h-3.5 w-3.5 text-[var(--muted)]" />
-                    <span>Best: {temple.bestVisitingTime}</span>
-                  </span>
-                )}
-              </div>
-            </section>
+              )}
+            </div>
 
             {/* 4. About & History — Scannable with Read More */}
             <section id="sec-overview" className="scroll-mt-20 border-t border-[#ecece9] pt-6">
@@ -429,19 +336,19 @@ function TempleDetailContent() {
                   )}
                 {(temple.description.length > 150 ||
                   (temple.history && temple.history !== temple.description)) && (
-                  <button
-                    type="button"
-                    onClick={() => setAboutExpanded((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#f2f2f0] px-3 py-1 text-xs font-semibold text-[#111111] hover:bg-[#e7e7e4] transition-colors cursor-pointer"
-                  >
-                    <span>{aboutExpanded ? "Show less" : "Read more"}</span>
-                    {aboutExpanded ? (
-                      <ChevronUp className="h-3.5 w-3.5" />
-                    ) : (
-                      <ChevronDown className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                )}
+                    <button
+                      type="button"
+                      onClick={() => setAboutExpanded((v) => !v)}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#f2f2f0] px-3 py-1 text-xs font-semibold text-[#111111] hover:bg-[#e7e7e4] transition-colors cursor-pointer"
+                    >
+                      <span>{aboutExpanded ? "Show less" : "Read more"}</span>
+                      {aboutExpanded ? (
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  )}
               </div>
             </section>
 
@@ -607,21 +514,21 @@ function TempleDetailContent() {
               (() => {
                 const facilityEntries = temple.facilities
                   ? ([
-                      ["Drinking Water", temple.facilities.drinkingWater],
-                      ["Toilets", temple.facilities.toilets],
-                      ["Footwear", temple.facilities.footwearStorage],
-                      ["Wheelchair", temple.facilities.wheelchairAccess],
-                      ["Seating", temple.facilities.seating],
-                      ["Cloakroom", temple.facilities.cloakroom],
-                    ].filter(([, v]) => Boolean(v)) as [string, string][])
+                    ["Drinking Water", temple.facilities.drinkingWater],
+                    ["Toilets", temple.facilities.toilets],
+                    ["Footwear", temple.facilities.footwearStorage],
+                    ["Wheelchair", temple.facilities.wheelchairAccess],
+                    ["Seating", temple.facilities.seating],
+                    ["Cloakroom", temple.facilities.cloakroom],
+                  ].filter(([, v]) => Boolean(v)) as [string, string][])
                   : [];
                 const policyEntries = temple.visitorPolicies
                   ? ([
-                      ["Photography", temple.visitorPolicies.photography],
-                      ["Mobile Phones", temple.visitorPolicies.mobilePhones],
-                      ["Dress Code", temple.visitorPolicies.dressCode],
-                      ["Luggage", temple.visitorPolicies.luggageRestrictions],
-                    ].filter(([, v]) => Boolean(v)) as [string, string][])
+                    ["Photography", temple.visitorPolicies.photography],
+                    ["Mobile Phones", temple.visitorPolicies.mobilePhones],
+                    ["Dress Code", temple.visitorPolicies.dressCode],
+                    ["Luggage", temple.visitorPolicies.luggageRestrictions],
+                  ].filter(([, v]) => Boolean(v)) as [string, string][])
                   : [];
                 if (facilityEntries.length === 0 && policyEntries.length === 0)
                   return null;

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BadgeCheck, Clock, Compass, MapPin, Ticket } from "lucide-react";
+import { Clock, Compass, MapPin, Ticket } from "lucide-react";
 import { Temple } from "@/types";
 import { SafeImage } from "@/components/shared/SafeImage";
 import { SaveButton } from "@/components/shared/SaveButton";
@@ -54,12 +54,6 @@ export function TempleCard({ temple, compact = false }: TempleCardProps) {
               {temple.name}
             </Link>
           </h3>
-          {temple.verificationStatus === "verified" && (
-            <BadgeCheck
-              className="mt-0.5 h-4.5 w-4.5 shrink-0 text-emerald-600"
-              aria-label="Verified"
-            />
-          )}
         </div>
 
         {!compact && (

@@ -87,9 +87,9 @@ export function MobileBottomNavigation() {
 
   const primaryTabs = [
     { href: "/", label: t.nav.home, icon: Home },
-    { href: "/explore", label: t.nav.explore, icon: Compass },
     { href: "/temples", label: t.nav.temples, icon: MandirIcon },
-    { href: "/braj-verified", label: language === "hi" ? "सत्यापित" : "Verified", icon: BadgeCheck },
+    { href: "/explore", label: t.nav.explore, icon: Compass },
+    { href: "/braj-verified", label: language === "hi" ? "भरोसेमंद" : "Trusted", icon: BadgeCheck },
   ];
 
   const isMoreActive =

@@ -240,9 +240,31 @@ export interface TempleMediaItem {
   caption?: string;
 }
 
+export type PlaceType = "temple" | "explore" | "trusted";
+
+export type ExploreCategory =
+  | "ghats"
+  | "kunds"
+  | "parikrama"
+  | "experiences"
+  | "ashrams"
+  | "markets"
+  | "heritage"
+  | "day_trips";
+
+export type BestTimeOfDay = "morning" | "afternoon" | "sunset" | "night";
+
 export interface Temple {
   id: string;
   place_id?: string;
+  placeType?: PlaceType;
+  exploreCategory?: ExploreCategory | string;
+  details?: Record<string, unknown>;
+  bestTimeOfDay?: BestTimeOfDay | string;
+  crowdLevel?: string;
+  fellowNotes?: string[];
+  badges?: string[];
+  verifiedBy?: "team" | "fellow" | "none";
   slug: string;
   name: string;
   destination: DestinationName;

@@ -18,6 +18,8 @@ import {
   fetchLocalPlaceReviews,
   voteLocalPlaceReview,
 } from "@/lib/firestore-data";
+import { teerthwiseApi } from "@/store/api/teerthwiseApi";
+import { useAppDispatch } from "@/store/hooks";
 import { useAppContext } from "@/components/shared/AppProviders";
 import { LocalPlace, LocalPlaceReview } from "@/types";
 import { cn } from "@/lib/utils";
@@ -41,6 +43,7 @@ export function LocalPlaceReviewsModal({
   onClose,
 }: LocalPlaceReviewsModalProps) {
   const { user, isAdmin } = useAppContext();
+  const dispatch = useAppDispatch();
   const [reviews, setReviews] = useState<LocalPlaceReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
@@ -105,6 +108,11 @@ export function LocalPlaceReviewsModal({
         rating,
       });
       setReviews((prev) => [created, ...prev]);
+      dispatch(
+        teerthwiseApi.util.invalidateTags([
+          { type: "LocalPlaceReviews", id: place.id },
+        ])
+      );
       setText("");
       setRating(5);
     } catch (err) {
@@ -179,6 +187,11 @@ export function LocalPlaceReviewsModal({
     try {
       await deleteLocalPlaceReview(place.id, reviewId);
       setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+      dispatch(
+        teerthwiseApi.util.invalidateTags([
+          { type: "LocalPlaceReviews", id: place.id },
+        ])
+      );
     } catch {
       setError("Could not delete review.");
     }

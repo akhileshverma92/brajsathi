@@ -6,12 +6,14 @@ import {
   deleteDoc,
   deleteField,
   doc,
+  documentId,
   getDoc,
   getDocs,
   limit,
   orderBy,
   query,
   setDoc,
+  startAfter,
   updateDoc,
   where,
   writeBatch,
@@ -633,6 +635,36 @@ export function normalizeTempleDoc(docId: string, raw: Record<string, any>): Tem
           ? raw.location.longitude
           : null,
     isPopular: raw.isPopular ?? raw.metadata?.isFeatured ?? false,
+    placeType:
+      raw.placeType === "temple" ||
+      raw.placeType === "explore" ||
+      raw.placeType === "trusted"
+        ? raw.placeType
+        : "temple",
+    exploreCategory:
+      typeof raw.exploreCategory === "string" && raw.exploreCategory.trim()
+        ? raw.exploreCategory.trim()
+        : undefined,
+    details:
+      raw.details && typeof raw.details === "object"
+        ? (raw.details as Record<string, unknown>)
+        : undefined,
+    bestTimeOfDay:
+      typeof raw.bestTimeOfDay === "string" ? raw.bestTimeOfDay : undefined,
+    crowdLevel:
+      typeof raw.crowdLevel === "string" ? raw.crowdLevel : undefined,
+    fellowNotes: Array.isArray(raw.fellowNotes)
+      ? raw.fellowNotes.map(String).filter(Boolean)
+      : undefined,
+    badges: Array.isArray(raw.badges)
+      ? raw.badges.map(String).filter(Boolean)
+      : undefined,
+    verifiedBy:
+      raw.verifiedBy === "team" ||
+      raw.verifiedBy === "fellow" ||
+      raw.verifiedBy === "none"
+        ? raw.verifiedBy
+        : undefined,
     visitGuide: raw.visitGuide
       ? {
           recommendedDuration: formatTempleDuration(raw.visitGuide.recommendedDuration),
@@ -1339,6 +1371,11 @@ export async function addLocalPlaceReview(
     collection(db, COLLECTIONS.localPlaces, placeId, "reviews"),
     payload
   );
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("teerthwise:reviews-updated", { detail: { placeId } })
+    );
+  }
   return {
     id: refDoc.id,
     placeId,
@@ -1370,11 +1407,72 @@ export async function voteLocalPlaceReview(
   }
 }
 
+export interface PaginatedResult<T> {
+  items: T[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+/**
+ * True Firestore cursor-based pagination (no composite index required).
+ * Reads at most `pageSize + 1` documents per request to detect `hasMore`.
+ */
+export async function fetchTemplesPage(options?: {
+  pageSize?: number;
+  cursorId?: string | null;
+}): Promise<PaginatedResult<Temple>> {
+  const pageSize = options?.pageSize ?? 9;
+  const cursorId = options?.cursorId ?? null;
+  const colRef = collection(db, COLLECTIONS.temples);
+  const q = cursorId
+    ? query(colRef, orderBy(documentId()), startAfter(cursorId), limit(pageSize + 1))
+    : query(colRef, orderBy(documentId()), limit(pageSize + 1));
+
+  const snap = await getDocs(q);
+  const docs = snap.docs;
+  const hasMore = docs.length > pageSize;
+  const slice = hasMore ? docs.slice(0, pageSize) : docs;
+  const items = slice.map((d) => normalizeTempleDoc(d.id, d.data()));
+  const nextCursor = hasMore ? slice[slice.length - 1]?.id ?? null : null;
+  return { items, nextCursor, hasMore };
+}
+
+export async function fetchLocalPlacesPage(options?: {
+  pageSize?: number;
+  cursorId?: string | null;
+}): Promise<PaginatedResult<LocalPlace>> {
+  const pageSize = options?.pageSize ?? 9;
+  const cursorId = options?.cursorId ?? null;
+  const colRef = collection(db, COLLECTIONS.localPlaces);
+  const q = cursorId
+    ? query(colRef, orderBy(documentId()), startAfter(cursorId), limit(pageSize + 1))
+    : query(colRef, orderBy(documentId()), limit(pageSize + 1));
+
+  const snap = await getDocs(q);
+  const docs = snap.docs;
+  const hasMore = docs.length > pageSize;
+  const slice = hasMore ? docs.slice(0, pageSize) : docs;
+  const items = slice.map((d) => {
+    const raw = d.data() as Record<string, unknown>;
+    return {
+      ...raw,
+      id: String(raw.id || d.id),
+    } as LocalPlace;
+  });
+  const nextCursor = hasMore ? slice[slice.length - 1]?.id ?? null : null;
+  return { items, nextCursor, hasMore };
+}
+
 export async function deleteLocalPlaceReview(
   placeId: string,
   reviewId: string
 ): Promise<void> {
   await deleteDoc(doc(db, COLLECTIONS.localPlaces, placeId, "reviews", reviewId));
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("teerthwise:reviews-updated", { detail: { placeId } })
+    );
+  }
 }
 
 async function compressImageToDataUrl(file: File, maxWidth = 900): Promise<string> {

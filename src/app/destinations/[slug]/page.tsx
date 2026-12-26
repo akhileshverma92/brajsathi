@@ -22,6 +22,7 @@ import { DEFAULT_PLACE_ID, matchesPlaceId } from "@/lib/places";
 import { Destination, LocalPlace, Temple } from "@/types";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { SafeImage } from "@/components/shared/SafeImage";
+import { HeroMediaGallery } from "@/components/shared/HeroMediaGallery";
 import { SaveButton } from "@/components/shared/SaveButton";
 import { TempleCard } from "@/components/temples/TempleCard";
 import { LocalPlaceCard } from "@/components/local-guide/LocalPlaceCard";
@@ -122,45 +123,49 @@ function DestinationDetailContent() {
         />
       </div>
 
-      {/* Unobstructed Hero Cover Image */}
-      <div className="relative h-60 sm:h-80 lg:h-[380px] w-full overflow-hidden sm:rounded-3xl sm:border sm:border-[var(--border)] bg-[var(--surface)] shadow-xs">
-        <SafeImage src={dest.image} alt={dest.name} />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-black/20" />
-
-        <div className="absolute left-4 right-4 top-4 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            aria-label="Go back"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[var(--foreground)] shadow-md backdrop-blur-sm hover:bg-white active:scale-95 transition-all cursor-pointer sm:hidden"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <span className="hidden sm:block" />
-
-          <div className="flex items-center gap-2">
-            <SaveButton
-              id={`dest-${dest.id}`}
-              type="destination"
-              title={dest.name}
-              subtitle={`${dest.attractionCount} attractions • ${dest.distanceFromMathura}`}
-              image={dest.image}
-              href={`/destinations/${dest.slug}`}
-              variant="pill"
-            />
-            <a
-              href={getGoogleMapsUrl(dest.mapQuery)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] shadow-md backdrop-blur-sm hover:bg-white transition-colors"
+      {/* Hero Cover Image with Interactive Thumbnail Strip */}
+      <HeroMediaGallery
+        coverImage={dest.image}
+        gallery={dest.gallery}
+        alt={dest.name}
+        heightClass="h-60 sm:h-80 lg:h-[380px]"
+        className="sm:rounded-3xl sm:border sm:border-[var(--border)]"
+        topOverlay={
+          <>
+            <button
+              type="button"
+              onClick={() => router.back()}
+              aria-label="Go back"
+              className="flex h-10 w-10 items-center justify-center rounded-full glass-bubble-btn text-[#111111] ios-press hover:bg-white cursor-pointer sm:hidden"
             >
-              <MapPin className="h-3.5 w-3.5 text-[var(--accent)]" />
-              <span>Maps</span>
-              <ExternalLink className="h-3 w-3 text-[var(--muted)]" />
-            </a>
-          </div>
-        </div>
-      </div>
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <span className="hidden sm:block" />
+
+            <div className="flex items-center gap-2">
+              <SaveButton
+                id={`dest-${dest.id}`}
+                type="destination"
+                title={dest.name}
+                subtitle={`${dest.attractionCount} attractions • ${dest.distanceFromMathura}`}
+                image={dest.image}
+                href={`/destinations/${dest.slug}`}
+                variant="pill"
+              />
+              <a
+                href={getGoogleMapsUrl(dest.mapQuery)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full glass-pill px-3.5 py-2 text-xs font-semibold text-[#111111] hover:bg-white transition-colors"
+              >
+                <MapPin className="h-3.5 w-3.5 text-[#111111]" />
+                <span>Maps</span>
+                <ExternalLink className="h-3 w-3 text-[#666666]" />
+              </a>
+            </div>
+          </>
+        }
+      />
 
       {/* Content Card Below Image */}
       <div className="relative z-10 -mt-6 sm:mt-5 overflow-hidden rounded-t-[28px] sm:rounded-3xl sm:border sm:border-[var(--border)] bg-[var(--background)] sm:bg-white sm:shadow-xs">

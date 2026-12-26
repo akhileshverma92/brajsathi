@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { AlertCircle, Search } from "lucide-react";
-import { fetchTemples, getLastFirestoreError } from "@/lib/firestore-data";
+import { useLazyGetTemplesPageQuery } from "@/store/api/teerthwiseApi";
 import { usePlace } from "@/components/shared/PlaceProvider";
 import { matchesPlaceId } from "@/lib/places";
 import { Temple, TempleFacilityFlags } from "@/types";
@@ -11,6 +11,7 @@ import { FilterSidebar } from "@/components/shared/FilterSidebar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { CardGridSkeleton } from "@/components/shared/LoadingSkeleton";
+import { LoadMorePagination } from "@/components/shared/LoadMorePagination";
 import { SuggestTempleModal } from "@/components/shared/SuggestTempleModal";
 import { cn } from "@/lib/utils";
 
@@ -68,7 +69,10 @@ function templeMatchesFacility(temple: Temple, key: FacilityKey): boolean {
 
 export default function TemplesDirectoryPage() {
   const { activePlaceId, activePlace } = usePlace();
+  const [fetchPage, { isFetching: isLoadingMore }] = useLazyGetTemplesPageQuery();
   const [temples, setTemples] = useState<Temple[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [dbError, setDbError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -76,21 +80,29 @@ export default function TemplesDirectoryPage() {
   const [typeFilter, setTypeFilter] = useState("All");
   const [darshanFilter, setDarshanFilter] = useState("All");
   const [activeFacilities, setActiveFacilities] = useState<FacilityKey[]>([]);
+  const [visibleCount, setVisibleCount] = useState(9);
   const [suggestOpen, setSuggestOpen] = useState(false);
 
-  const toggleFacility = (key: FacilityKey) => {
-    setActiveFacilities((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
-    );
-  };
-
+  // Initial Firestore read: fetches ONLY 9 documents (+1 sentinel) for fast load
   useEffect(() => {
     let mounted = true;
-    fetchTemples()
-      .then((t) => {
+    setLoading(true);
+    setDbError(null);
+    fetchPage({ pageSize: 9, cursorId: null })
+      .unwrap()
+      .then((res) => {
         if (!mounted) return;
-        setTemples(t);
-        setDbError(getLastFirestoreError());
+        setTemples(res.items);
+        setNextCursor(res.nextCursor);
+        setHasMore(res.hasMore);
+      })
+      .catch((err) => {
+        if (!mounted) return;
+        setDbError(
+          err && typeof err === "object" && "message" in err
+            ? String((err as { message: unknown }).message)
+            : "Failed to load temples."
+        );
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -98,7 +110,33 @@ export default function TemplesDirectoryPage() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [fetchPage]);
+
+  const handleLoadMore = async () => {
+    if (!hasMore || !nextCursor || isLoadingMore) return;
+    try {
+      const res = await fetchPage({ pageSize: 9, cursorId: nextCursor }).unwrap();
+      setTemples((prev) => {
+        const seen = new Set(prev.map((t) => t.id));
+        return [...prev, ...res.items.filter((t) => !seen.has(t.id))];
+      });
+      setNextCursor(res.nextCursor);
+      setHasMore(res.hasMore);
+      setVisibleCount((c) => c + 9);
+    } catch {
+      // Keep existing items on transient error
+    }
+  };
+
+  useEffect(() => {
+    setVisibleCount(9);
+  }, [activePlaceId, search, destinationFilter, typeFilter, darshanFilter, activeFacilities]);
+
+  const toggleFacility = (key: FacilityKey) => {
+    setActiveFacilities((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
 
   const placeTemples = useMemo(
     () => temples.filter((t) => matchesPlaceId(t.place_id, activePlaceId)),
@@ -222,11 +260,24 @@ export default function TemplesDirectoryPage() {
           onReset={activeFacilities.length > 0 ? resetAll : undefined}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredTemples.map((temple) => (
-            <TempleCard key={temple.id} temple={temple} />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredTemples.slice(0, visibleCount).map((temple) => (
+              <TempleCard key={temple.id} temple={temple} />
+            ))}
+          </div>
+          <LoadMorePagination
+            visibleCount={visibleCount}
+            totalCount={
+              hasMore
+                ? Math.max(filteredTemples.length, visibleCount + 9)
+                : filteredTemples.length
+            }
+            step={9}
+            itemLabel="temples"
+            onLoadMore={handleLoadMore}
+          />
+        </>
       )}
     </div>
   );

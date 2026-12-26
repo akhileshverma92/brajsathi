@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 const quickLinks = [
   { href: "/temples", label: "Temples", icon: MandirIcon },
   { href: "/explore", label: "Destinations", icon: MapPin },
-  { href: "/braj-verified", label: "Verified Places", icon: BadgeCheck },
+  { href: "/braj-verified", label: "Trusted", icon: BadgeCheck },
   { href: "/travel-guide", label: "Guides", icon: BookOpen },
 ];
 

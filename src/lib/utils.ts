@@ -12,7 +12,7 @@ export function getGoogleMapsUrl(query: string): string {
 export function formatVerificationLabel(status: "sample" | "unverified" | "verified"): string {
   switch (status) {
     case "verified":
-      return "Verified";
+      return "Trusted";
     case "unverified":
       return "Details not verified";
     case "sample":
