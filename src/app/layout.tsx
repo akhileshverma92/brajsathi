@@ -114,8 +114,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             __html: JSON.stringify(GLOBAL_JSON_LD).replace(/</g, "\\u003c"),
           }}
         />
-        <AppProviders>
-          <Suspense fallback={null}>
+        <Suspense fallback={null}>
+          <AppProviders>
             <EarlyAccessGate
               chromeTop={
                 <>
@@ -132,8 +132,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             >
               {children}
             </EarlyAccessGate>
-          </Suspense>
-        </AppProviders>
+          </AppProviders>
+        </Suspense>
       </body>
     </html>
   );
