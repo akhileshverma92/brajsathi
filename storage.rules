@@ -1,10 +1,29 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    function isVerifiedAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == "akhileshverma734867@gmail.com";
+    }
+
+    function isAllowedMedia() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 15 * 1024 * 1024
+        && (
+          request.resource.contentType == "image/jpeg"
+          || request.resource.contentType == "image/png"
+          || request.resource.contentType == "image/webp"
+          || request.resource.contentType == "image/avif"
+          || request.resource.contentType == "image/gif"
+        );
+    }
+
     match /{allPaths=**} {
       allow read: if true;
-      allow write: if request.auth != null
-        && request.auth.token.email == "akhileshverma734867@gmail.com";
+      allow create, update: if isVerifiedAdmin() && isAllowedMedia();
+      allow delete: if isVerifiedAdmin();
     }
   }
 }

@@ -1,3 +1,5 @@
+import { auth } from "@/lib/firebase";
+
 export type CloudinaryFolder =
   | "destinations"
   | "temples"
@@ -20,12 +22,21 @@ export async function uploadMediaToCloudinary(
   file: File,
   folder: CloudinaryFolder = "temples"
 ): Promise<CloudinaryUploadResult> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error("You must be signed in as an admin to upload media.");
+  }
+
+  const idToken = await currentUser.getIdToken();
   const body = new FormData();
   body.append("file", file);
   body.append("folder", folder);
 
   const resp = await fetch("/api/upload", {
     method: "POST",
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+    },
     body,
   });
 
@@ -40,7 +51,8 @@ export async function uploadMediaToCloudinary(
   return {
     url: data.url,
     publicId: data.publicId ?? null,
-    resourceType: data.resourceType ?? (file.type.startsWith("video/") ? "video" : "image"),
+    resourceType:
+      data.resourceType ?? (file.type.startsWith("video/") ? "video" : "image"),
     width: data.width ?? null,
     height: data.height ?? null,
     duration: data.duration ?? null,

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   fetchDestinations,
   fetchLocalPlaces,
@@ -381,6 +382,18 @@ function normalizeAiPlan(
 }
 
 export async function POST(request: Request) {
+  const clientIp = getClientIp(request.headers);
+  const rl = checkRateLimit(`plan-yatra:${clientIp}`, 8, 5 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many itinerary requests. Please wait a few minutes." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rl.retryAfterSeconds) },
+      }
+    );
+  }
+
   let body: PlanRequestBody;
   try {
     body = (await request.json()) as PlanRequestBody;
@@ -435,6 +448,7 @@ export async function POST(request: Request) {
   };
 
   if (!accountId || !apiToken) {
+    const isProd = process.env.NODE_ENV === "production";
     const missing = [
       !accountId ? "CLOUDFLARE_ACCOUNT_ID" : null,
       !apiToken ? "CLOUDFLARE_API_TOKEN" : null,
@@ -442,7 +456,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json(
       {
-        error: `Cloudflare AI is not configured. Missing ${missing.join(" and ")} in .env.local. Add a Cloudflare API token with Workers AI Read permission and restart the server.`,
+        error: isProd
+          ? "AI itinerary planner is temporarily unavailable."
+          : `Cloudflare AI is not configured. Missing ${missing.join(" and ")} in .env.local. Add a Cloudflare API token with Workers AI Read permission and restart the server.`,
         provider: "cloudflare-ai",
       },
       { status: 503 }

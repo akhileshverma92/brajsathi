@@ -1,22 +1,22 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function getClientIp(req: NextRequest): string {
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  const realIp = req.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
-  const cfIp = req.headers.get("cf-connecting-ip")?.trim();
-  if (cfIp) return cfIp;
-  return "127.0.0.1";
-}
-
 export async function POST(req: NextRequest) {
+  const clientIp = getClientIp(req.headers);
+  const rl = checkRateLimit(`early-access:${clientIp}`, 5, 10 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please try again later." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rl.retryAfterSeconds) },
+      }
+    );
+  }
+
   try {
     const body = (await req.json()) as { name?: unknown; email?: unknown };
     const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -46,9 +46,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const clientIp = getClientIp(req);
+    const ipSalt =
+      process.env.EARLY_ACCESS_IP_SALT?.trim() ||
+      process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
+      "teerthwise-waitlist";
     const ipHash = crypto
-      .createHash("sha256")
+      .createHmac("sha256", ipSalt)
       .update(clientIp)
       .digest("hex");
 

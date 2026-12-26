@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 /**
  * Decodes a Google-format encoded polyline string into [lng, lat] pairs
@@ -37,6 +38,18 @@ function decodePolyline(encoded: string): [number, number][] {
 }
 
 export async function POST(req: NextRequest) {
+  const clientIp = getClientIp(req.headers);
+  const rl = checkRateLimit(`ola-directions:${clientIp}`, 30, 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many routing requests. Please slow down." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rl.retryAfterSeconds) },
+      }
+    );
+  }
+
   const apiKey =
     process.env.OLA_MAPS_API_KEY?.trim() ||
     process.env.NEXT_PUBLIC_OLA_MAPS_API_KEY?.trim();
@@ -69,7 +82,15 @@ export async function POST(req: NextRequest) {
     !Number.isFinite(origin.lat) ||
     !Number.isFinite(origin.lng) ||
     !Number.isFinite(destination.lat) ||
-    !Number.isFinite(destination.lng)
+    !Number.isFinite(destination.lng) ||
+    origin.lat < -90 ||
+    origin.lat > 90 ||
+    destination.lat < -90 ||
+    destination.lat > 90 ||
+    origin.lng < -180 ||
+    origin.lng > 180 ||
+    destination.lng < -180 ||
+    destination.lng > 180
   ) {
     return NextResponse.json(
       { error: "Valid origin and destination coordinates are required." },

@@ -68,11 +68,11 @@ rules_version = '2';
 //     - updatedAt: timestamp | string | null (optional)
 //
 // Collection: earlyAccessWaitlist/{docId}
-//   - Publicly creatable (unauthenticated signup); admin-only read, update, delete.
+//   - Publicly creatable (unauthenticated signup via /api/early-access); admin-only read, update, delete.
 //   Fields:
 //     - name: string (required, 1..100 chars)
 //     - email: string (required, 5..160 chars, valid email format)
-//     - ipHash: string (optional, 1..128 chars)
+//     - ipHash: string (required, 64-char lowercase hex SHA-256 HMAC, == docId)
 //     - createdAt: string (required, 1..64 chars)
 //
 // Collection: temple_suggestions/{suggestionId}
@@ -121,7 +121,8 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated()
-        && request.auth.token.email == "akhileshverma734867@gmail.com";
+        && request.auth.token.email == "akhileshverma734867@gmail.com"
+        && request.auth.token.email_verified == true;
     }
 
     function isCityModeratorForPlace(placeId) {
@@ -147,6 +148,29 @@ service cloud.firestore {
 
     function isValidList(listVal, maxSize) {
       return listVal is list && listVal.size() <= maxSize;
+    }
+
+    function isSelfListToggle(oldList, newList) {
+      let oldSet = oldList.toSet();
+      let newSet = newList.toSet();
+      let added = newSet.difference(oldSet);
+      let removed = oldSet.difference(newSet);
+      let uid = request.auth.uid;
+      return isValidList(newList, 5000)
+        && added.hasOnly([uid])
+        && removed.hasOnly([uid])
+        && math.abs(newList.size() - oldList.size()) <= 1
+        && (
+          (added.size() == 1 && removed.size() == 0 && newList.size() == oldList.size() + 1)
+          || (added.size() == 0 && removed.size() == 1 && newList.size() == oldList.size() - 1)
+          || (added.size() == 0 && removed.size() == 0 && newList.size() == oldList.size())
+        );
+    }
+
+    function isSelfVoteUpdate(oldData, newData) {
+      return newData.diff(oldData).affectedKeys().hasOnly(['upvoterIds', 'downvoterIds'])
+        && isSelfListToggle(oldData.upvoterIds, newData.upvoterIds)
+        && isSelfListToggle(oldData.downvoterIds, newData.downvoterIds);
     }
 
     // ===============================================================
@@ -263,37 +287,117 @@ service cloud.firestore {
         && (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is timestamp || validStringLength(data.updatedAt, 1, 64));
     }
 
-    function isValidEarlyAccessWaitlistEntry(data) {
-      return hasRequiredFields(['name', 'email', 'createdAt'])
+    function isValidEarlyAccessWaitlistEntry(data, docId) {
+      return hasRequiredFields(['name', 'email', 'ipHash', 'createdAt'])
         && hasOnlyAllowedFields(['name', 'email', 'ipHash', 'createdAt'])
         && validStringLength(data.name, 1, 100)
         && validStringLength(data.email, 5, 160)
         && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
-        && (!('ipHash' in data) || validStringLength(data.ipHash, 1, 128))
+        && data.ipHash is string
+        && data.ipHash.matches('^[0-9a-f]{64}$')
+        && data.ipHash == docId
         && validStringLength(data.createdAt, 1, 64);
     }
 
     function isValidTempleSuggestion(data) {
       return hasRequiredFields(['place_id', 'templeName', 'submittedByUid', 'status'])
+        && hasOnlyAllowedFields([
+          'kind',
+          'templeId',
+          'place_id',
+          'templeName',
+          'destination',
+          'morningTiming',
+          'eveningTiming',
+          'winterMorningTiming',
+          'winterEveningTiming',
+          'rulesNote',
+          'phoneLockerNote',
+          'sourceNote',
+          'originalSnapshot',
+          'status',
+          'submittedByUid',
+          'submittedByName',
+          'submittedByEmail',
+          'createdAt',
+          'reviewedAt'
+        ])
         && validStringLength(data.place_id, 1, 128)
         && validStringLength(data.templeName, 1, 200)
         && validStringLength(data.submittedByUid, 1, 128)
-        && data.status in ['pending', 'approved', 'rejected'];
+        && data.status in ['pending', 'approved', 'rejected']
+        && (!('kind' in data) || data.kind in ['new', 'edit', 'destination'])
+        && (!('templeId' in data) || data.templeId == null || validStringLength(data.templeId, 1, 128))
+        && (!('destination' in data) || validStringLength(data.destination, 0, 120))
+        && (!('morningTiming' in data) || validStringLength(data.morningTiming, 0, 1000))
+        && (!('eveningTiming' in data) || validStringLength(data.eveningTiming, 0, 1000))
+        && (!('winterMorningTiming' in data) || validStringLength(data.winterMorningTiming, 0, 1000))
+        && (!('winterEveningTiming' in data) || validStringLength(data.winterEveningTiming, 0, 1000))
+        && (!('rulesNote' in data) || validStringLength(data.rulesNote, 0, 1000))
+        && (!('phoneLockerNote' in data) || validStringLength(data.phoneLockerNote, 0, 1000))
+        && (!('sourceNote' in data) || validStringLength(data.sourceNote, 0, 1000))
+        && (!('originalSnapshot' in data) || (data.originalSnapshot is map && data.originalSnapshot.size() <= 10))
+        && (!('submittedByName' in data) || validStringLength(data.submittedByName, 0, 120))
+        && (!('submittedByEmail' in data) || validStringLength(data.submittedByEmail, 0, 160))
+        && (!('createdAt' in data) || data.createdAt == null || validStringLength(data.createdAt, 1, 64))
+        && (!('reviewedAt' in data) || data.reviewedAt == null || validStringLength(data.reviewedAt, 1, 64));
     }
 
     function isValidPlaceClaim(data) {
       return hasRequiredFields(['place_id', 'businessName', 'category', 'submittedByUid', 'status'])
+        && hasOnlyAllowedFields([
+          'place_id',
+          'existingPlaceId',
+          'businessName',
+          'category',
+          'destination',
+          'address',
+          'priceRange',
+          'openingHours',
+          'whatsappNumber',
+          'pureVegConfirmed',
+          'noOnionGarlic',
+          'roomsSummary',
+          'description',
+          'photoUrls',
+          'status',
+          'submittedByUid',
+          'submittedByName',
+          'submittedByEmail',
+          'createdAt',
+          'reviewedAt'
+        ])
         && validStringLength(data.place_id, 1, 128)
         && validStringLength(data.businessName, 1, 200)
         && validStringLength(data.category, 1, 100)
         && validStringLength(data.submittedByUid, 1, 128)
-        && data.status in ['pending', 'approved', 'rejected'];
+        && data.status in ['pending', 'approved', 'rejected']
+        && (!('existingPlaceId' in data) || data.existingPlaceId == null || validStringLength(data.existingPlaceId, 1, 128))
+        && (!('destination' in data) || validStringLength(data.destination, 0, 120))
+        && (!('address' in data) || validStringLength(data.address, 0, 500))
+        && (!('priceRange' in data) || validStringLength(data.priceRange, 0, 120))
+        && (!('openingHours' in data) || validStringLength(data.openingHours, 0, 200))
+        && (!('whatsappNumber' in data) || validStringLength(data.whatsappNumber, 0, 40))
+        && (!('pureVegConfirmed' in data) || data.pureVegConfirmed is bool)
+        && (!('noOnionGarlic' in data) || data.noOnionGarlic is bool)
+        && (!('roomsSummary' in data) || validStringLength(data.roomsSummary, 0, 500))
+        && (!('description' in data) || validStringLength(data.description, 0, 2000))
+        && (!('photoUrls' in data) || isValidList(data.photoUrls, 10))
+        && (!('submittedByName' in data) || validStringLength(data.submittedByName, 0, 120))
+        && (!('submittedByEmail' in data) || validStringLength(data.submittedByEmail, 0, 160))
+        && (!('createdAt' in data) || data.createdAt == null || validStringLength(data.createdAt, 1, 64))
+        && (!('reviewedAt' in data) || data.reviewedAt == null || validStringLength(data.reviewedAt, 1, 64));
     }
 
     function isValidCityModerator(data) {
       return hasRequiredFields(['isActive', 'assignedCityIds'])
+        && hasOnlyAllowedFields(['name', 'email', 'role', 'assignedCityIds', 'isActive', 'createdAt'])
         && data.isActive is bool
-        && isValidList(data.assignedCityIds, 100);
+        && isValidList(data.assignedCityIds, 100)
+        && (!('name' in data) || validStringLength(data.name, 0, 120))
+        && (!('email' in data) || validStringLength(data.email, 0, 160))
+        && (!('role' in data) || data.role == 'city_moderator')
+        && (!('createdAt' in data) || validStringLength(data.createdAt, 1, 64));
     }
 
     // Public read access for Braj Saarthi catalog collections; admin-only write
@@ -314,7 +418,7 @@ service cloud.firestore {
         && request.resource.data.downvoterIds.size() == 0;
       allow update: if isAuthenticated()
         && isValidTempleReview(request.resource.data, templeId, reviewId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvoterIds', 'downvoterIds']);
+        && isSelfVoteUpdate(resource.data, request.resource.data);
       allow delete: if (isAuthenticated() && resource.data.authorId == request.auth.uid)
         || isAdmin();
     }
@@ -341,7 +445,7 @@ service cloud.firestore {
         && request.resource.data.downvoterIds.size() == 0;
       allow update: if isAuthenticated()
         && isValidLocalPlaceReview(request.resource.data, placeId, reviewId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvoterIds', 'downvoterIds']);
+        && isSelfVoteUpdate(resource.data, request.resource.data);
       allow delete: if (isAuthenticated() && resource.data.authorId == request.auth.uid)
         || isAdmin();
     }
@@ -360,9 +464,9 @@ service cloud.firestore {
 
     // Early access waitlist: public signup create with strict validation; admin-only read/update/delete
     match /earlyAccessWaitlist/{docId} {
-      allow create: if isValidEarlyAccessWaitlistEntry(request.resource.data);
+      allow create: if isValidEarlyAccessWaitlistEntry(request.resource.data, docId);
       allow read, delete: if isAdmin();
-      allow update: if isAdmin() && isValidEarlyAccessWaitlistEntry(request.resource.data);
+      allow update: if isAdmin() && isValidEarlyAccessWaitlistEntry(request.resource.data, docId);
     }
 
     // Community temple suggestions: authenticated submitter create; admin/city_moderator manage; submitter can read own
